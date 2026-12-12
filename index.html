@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- CAL CITY — VERSION 5.10.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
-<!-- CAL CITY — VERSION 5.10.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
+<!-- CAL CITY — VERSION 5.12.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
+<!-- CAL CITY — VERSION 5.12.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
 <!-- CALVIN'S CITY — VERSION 5.8.210: Clean Import/Export interface; IndexedDB-authoritative live storage; verified startup cutover; atomic backup import and durable export. Preserves existing UI and game systems. -->
 <!-- CALVIN'S CITY — VERSION 5.8.152: Restores interrupted JavaScript tokens and literals; preserves game logic and saved data and navigation refresh; spelling, markup, and CSS typo repairs; preserves existing game logic, CalBank investment framework, storage keys, share ownership, ledgers, and permanent records. -->
 <!-- CALVIN'S CITY — VERSION 5.8.96: prevent Season 29 opening-cash repairs from overwriting cash after CalBank activity. -->
@@ -15117,7 +15117,7 @@ window.addEventListener("load",setup);
 </div>
 </div>
  
-<script id="cc-2d-arena-v5-10">
+<script id="cc-2d-arena-v5-12">
 (function(){
 "use strict";
 var modal=document.getElementById("ccArenaModal"),canvas=document.getElementById("ccArenaCanvas");
@@ -15149,13 +15149,36 @@ document.getElementById("ccArenaBack").addEventListener("click",closeArena);
 modal.addEventListener("click",function(e){if(e.target===modal)closeArena();});
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 function text(t,x,y,size,color,align){ctx.fillStyle=color||"#fff";ctx.font="bold "+size+"px monospace";ctx.textAlign=align||"left";ctx.fillText(String(t),x,y);}
-function drawCrowd(){var palette=["#d7a26c","#a8b4c4","#6b8d7c","#b96e70","#e0d7bd","#645a79"];for(var x=16;x<W;x+=24){for(var row=0;row<2;row++){var y=row?632:20;rect(x,y,13,13,palette[(x/24+row*3|0)%palette.length]);rect(x+3,y+13,7,5,"#343d4b");}}}
+function drawCrowd(){
+var skin=["#b87959","#d39a72","#8e604b","#e0b18a"],shirts=["#1c3859","#a43a3a","#d6b16e","#446c58","#d8dce4","#55466c"];
+/* Three-deep spectator stands above and below the court. */
+for(var row=0;row<3;row++){
+ var yTop=5+row*15,yBottom=625+row*15;
+ for(var x=8;x<W-8;x+=17){
+  var k=(Math.floor(x/17)+row*5)%shirts.length;
+  rect(x,yTop,14,7,"#303b4d");rect(x+2,yTop+2,10,5,shirts[k]);
+  rect(x+3,yTop+7,8,5,skin[(k+row)%skin.length]);
+  rect(x,yBottom,14,7,"#303b4d");rect(x+2,yBottom+2,10,5,shirts[(k+2)%shirts.length]);
+  rect(x+3,yBottom+7,8,5,skin[(k+1)%skin.length]);
+ }
+}
+ 
+}
+ 
 function drawCourt(homeName){
 ctx.clearRect(0,0,W,H);rect(0,0,W,H,"#090e19");
-var crowdPalette=["#d7a26c","#a8b4c4","#6b8d7c","#b96e70","#e0d7bd","#645a79","#c18b48"];
-for(var row=0;row<3;row++){for(var x=12;x<W;x+=18){var c=crowdPalette[(Math.floor(x/18)+row*3)%crowdPalette.length];rect(x,7+row*14,10,9,c);rect(x+2,16+row*14,6,4,"#303949");rect(x,632+row*14,10,9,c);rect(x+2,641+row*14,6,4,"#303949");}}
+drawCrowd();
 rect(30,55,1140,565,"#704727");rect(38,63,1124,549,"#c99561");
 for(var y=66;y<610;y+=18){rect(40,y,1120,1,"#b77d4e");if((y/18|0)%2===0)rect(40,y+1,1120,16,"#d5a574");}
+/* Painted team-color keys and bold baseline markings, inspired by the reference game's broadcast court. */
+rect(42,239,168,196,homeName==="Lions"?"#a52b32":"#245a9a");
+rect(990,239,168,196,colors[homeName]==="#d64b43"?"#245a9a":"#a52b32");
+ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
+ctx.strokeRect(42,65,1116,545);
+/* Team identity rails outside the sidelines. */
+rect(5,65,25,545,"#111827");rect(1170,65,25,545,"#111827");
+ctx.save();ctx.translate(18,337);ctx.rotate(-Math.PI/2);ctx.fillStyle="#f2cf91";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(homeName||"HOME").toUpperCase(),0,0);ctx.restore();
+ctx.save();ctx.translate(1182,337);ctx.rotate(Math.PI/2);ctx.fillStyle="#f2cf91";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("AWAY",0,0);ctx.restore();
 ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;ctx.strokeRect(42,65,1116,545);
 ctx.beginPath();ctx.moveTo(600,66);ctx.lineTo(600,609);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
@@ -15175,30 +15198,27 @@ ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
  if(left){ctx.moveTo(cornerTop,65);ctx.lineTo(cornerTop,176);ctx.arc(hoop,337,272,-Math.PI/2,Math.PI/2,false);ctx.lineTo(cornerBottom,609);}
  else{ctx.moveTo(cornerTop,65);ctx.lineTo(cornerTop,176);ctx.arc(hoop,337,272,-Math.PI/2,Math.PI/2,true);ctx.lineTo(cornerBottom,609);}
  ctx.stroke();
- /* Clearly visible glass backboard, orange rim and hanging net. */
- ctx.save();
- ctx.shadowColor="#000";ctx.shadowBlur=5;
- /* Backboard, rigid support arm, rim mounting plate and net are drawn as one connected assembly. */
- var boardX=left?backboard-8:backboard+1,boardFace=left?backboard+2:backboard-2;
- rect(boardX,281,7,112,"#e8edf4");
+ /* Side-mounted pixel-art basket: wall/gantry support, glass board, projecting arm, orange rim and net. */
+ ctx.save();ctx.shadowColor="#0009";ctx.shadowBlur=4;
+ var boardX=left?70:1130,boardY=270,boardW=10,boardH=134;
+ rect(left?boardX-7:boardX,boardY,boardW,boardH,"#dce5ed");
+ rect(left?boardX-5:boardX+2,boardY+4,3,boardH-8,"#8fa4b8");
  ctx.shadowBlur=0;
- ctx.fillStyle="#b8d7ed";ctx.strokeStyle="#e9f2fa";ctx.lineWidth=2;
- ctx.fillRect(left?boardFace:boardFace-2,311,3,52);
- ctx.strokeRect(left?boardFace-2:boardFace-1,311,12,52);
- var rimCx=left?hoop+15:hoop-15,armY=337;
- ctx.strokeStyle="#7a4a24";ctx.lineWidth=8;ctx.lineCap="square";ctx.beginPath();
- ctx.moveTo(left?boardFace+1:boardFace-1,armY-2);ctx.lineTo(left?rimCx-12:rimCx+12,armY-2);ctx.stroke();
- ctx.strokeStyle="#d6dce3";ctx.lineWidth=4;ctx.beginPath();
- ctx.moveTo(left?boardFace+1:boardFace-1,armY-2);ctx.lineTo(left?rimCx-12:rimCx+12,armY-2);ctx.stroke();
- ctx.fillStyle="#e1e6ec";ctx.fillRect(left?boardFace-1:boardFace-2,armY-8,7,13);
- ctx.strokeStyle="#e66f25";ctx.lineWidth=5;ctx.beginPath();
- ctx.ellipse(rimCx,armY,17,8,0,0,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#ffb05b";ctx.lineWidth=1.5;ctx.beginPath();
- ctx.ellipse(rimCx,armY-1,15,6,0,Math.PI,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#f4eee2";ctx.lineWidth=1.4;ctx.beginPath();
- for(var n=0;n<=6;n++){var nx=rimCx+(n-3)*4.7;ctx.moveTo(nx,armY+5);ctx.lineTo(rimCx+(n-3)*2.6,armY+29);}
- for(var n=0;n<3;n++){ctx.moveTo(rimCx-12+n*8,armY+12);ctx.lineTo(rimCx+12-n*8,armY+12);}
- ctx.moveTo(rimCx-14,armY+5);ctx.lineTo(rimCx+14,armY+5);ctx.stroke();
+ ctx.strokeStyle="#cfe0ee";ctx.lineWidth=3;ctx.strokeRect(left?boardX-12:boardX-2,311,18,52);
+ /* Cantilever bracket visibly joins the backboard to the rim mount. */
+ ctx.strokeStyle="#313b49";ctx.lineWidth=12;ctx.lineCap="square";ctx.beginPath();
+ ctx.moveTo(left?boardX+2:boardX-2,337);ctx.lineTo(left?hoop+24:hoop-24,337);ctx.stroke();
+ ctx.strokeStyle="#9aa8b8";ctx.lineWidth=5;ctx.beginPath();
+ ctx.moveTo(left?boardX+2:boardX-2,337);ctx.lineTo(left?hoop+24:hoop-24,337);ctx.stroke();
+ var rimCx=hoop, rimY=337;
+ ctx.fillStyle="#e6e9ed";ctx.fillRect(left?rimCx+17:rimCx-23,rimY-8,8,16);
+ ctx.strokeStyle="#e8752a";ctx.lineWidth=6;ctx.beginPath();
+ ctx.ellipse(rimCx,rimY,21,9,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#ffb36c";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(rimCx,rimY-1,18,7,0,Math.PI,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#f7f0e4";ctx.lineWidth=1.6;ctx.beginPath();
+ for(var n=0;n<=8;n++){var nx=rimCx-17+n*4.25;ctx.moveTo(nx,rimY+6);ctx.lineTo(rimCx-12+n*3,rimY+38);}
+ for(var n=0;n<4;n++){ctx.moveTo(rimCx-14+n*9,rimY+16);ctx.lineTo(rimCx+14-n*9,rimY+16);}
+ ctx.moveTo(rimCx-17,rimY+6);ctx.lineTo(rimCx+17,rimY+6);ctx.stroke();
  ctx.restore();
  ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
 });
@@ -15230,26 +15250,38 @@ if(!logoDrawn){
 rect(465,42,270,11,"#182333");rect(470,44,260,3,"#d7b47e");
 rect(465,620,270,5,"#182333");
 }
-function sprite(p,x,y,team,frame,active,action){
-var c=colors[team]||"#8793a2",phase=frame/250+(Number(p.index)||0)*1.7,bob=Math.abs(Math.sin(phase))*.9;
-x=Math.round(x);y=Math.round(y+bob);
-var stride=Math.sin(phase*1.35)*(active?2.2:1.1),skin="#bd8665",hair="#24202a",shorts=c;
-if(active){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(x,y+19,13,4,0,0,Math.PI*2);ctx.fill();}
-ctx.fillStyle="#55412f88";ctx.beginPath();ctx.ellipse(x,y+17,8,3,0,0,Math.PI*2);ctx.fill();
-/* Compact top-down pixel-art athlete: distinct head/hair, shoulders, jersey, shorts, arms and stepping feet. */
-rect(x-4,y-18,8,7,skin);rect(x-5,y-21,10,4,hair);
-rect(x-5,y-17,2,2,hair);rect(x+3,y-17,2,2,hair);
-rect(x-7,y-11,14,8,c);rect(x-8,y-10,3,7,skin);rect(x+5,y-10,3,7,skin);
-rect(x-5,y-10,10,2,"#f4e5c8");rect(x-5,y-4,10,5,shorts);
-rect(x-5+stride,y+1,4,8,"#292d39");rect(x+1-stride,y+1,4,8,"#292d39");
-rect(x-6+stride,y+8,5,2,"#e7e3dc");rect(x+1-stride,y+8,5,2,"#e7e3dc");
+function sprite(p,x,y,team,frame,active,action,facing){
+var c=colors[team]||"#8793a2",phase=frame/210+(Number(p.index)||0)*1.7;
+var gait=Math.sin(phase*1.9),stride=gait*(active?4.5:2.6),bob=Math.abs(Math.sin(phase*1.1))*1.2;
+var jumping=active&&["shoot","three","jumper","layup","dunk","rebound"].indexOf(action)>=0?Math.abs(Math.sin(phase*.9))*10:0;
+var dir=facing||1,skin=p.skinColor||"#bd8665",hair=p.hairColor||"#29232a";
+x=Math.round(x);y=Math.round(y+bob-jumping);
+if(active){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(x,y+30,20,6,0,0,Math.PI*2);ctx.fill();}
+ctx.fillStyle="#392c2588";ctx.beginPath();ctx.ellipse(x,y+27,13,5,0,0,Math.PI*2);ctx.fill();
+/* Pixel-art athlete proportions: hair/head, shoulders, jersey, shorts, separated legs and court shoes. */
+rect(x-7,y-29,14,12,skin);rect(x-8,y-32,16,6,hair);rect(x-9,y-27,3,6,hair);
+rect(x-4,y-24,2,2,"#211c20");rect(x+2,y-24,2,2,"#211c20");
+rect(x-4,y-17,8,4,skin);
+rect(x-12,y-14,24,19,c);rect(x-13,y-12,4,13,skin);rect(x+9,y-12,4,13,skin);
+rect(x-9,y-12,18,3,"#f4e5c8");rect(x-9,y-3,18,3,"#f4e5c8");
+rect(x-10,y+5,9,9,c);rect(x+1,y+5,9,9,c);
+rect(x-9+stride,y+13,7,11,"#222a35");rect(x+2-stride,y+13,7,11,"#222a35");
+var shoe=(p.shoeContract&&p.shoeContract.color)||p.shoeColor||"#f0eee8";
+rect(x-11+stride,y+23,9,5,shoe);rect(x+1-stride,y+23,9,5,shoe);
 var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
-text(num,x,y-5,6,"#fff","center");
-if(action==="shoot"||action==="three"||action==="jumper"||action==="freeThrow"||action==="dunk"){rect(x+6,y-16,3,12,skin);rect(x+8,y-19,3,4,skin);}
-else if(action==="pass"){rect(x+6,y-9,7,3,skin);}
-else if(action==="drive"||action==="layup"){rect(x+6,y-7,6,3,skin);}
-var label=String(p.name||p.pos||"Player").split(" ").slice(-1)[0].slice(0,9);
-rect(x-22,y+11,44,10,"#101827ee");text(label,x,y+19,7,"#fff","center");
+text(num,x,y+1,9,"#fff","center");
+/* Arms change pose with the event: dribble low, pass outward, shot overhead, rebound raised. */
+var armL={x:x-14,y:y-7},armR={x:x+14,y:y-7};
+if(action==="pass"){armR={x:x+24*dir,y:y-4};}
+else if(action==="drive"||action==="layup"){armR={x:x+19*dir,y:y-16};}
+else if(["shoot","three","jumper","freeThrow","dunk"].indexOf(action)>=0){armR={x:x+10*dir,y:y-34};armL={x:x-10*dir,y:y-28};}
+else if(action==="rebound"){armR={x:x+9,y:y-34};armL={x:x-9,y:y-34};}
+else{armR={x:x+17*dir,y:y-3+Math.abs(gait)*4};armL={x:x-17*dir,y:y-3-Math.abs(gait)*3};}
+rect(x-14,y-9,4,8,skin);rect(armL.x-2,armL.y,5,5,skin);
+rect(x+10,y-9,4,8,skin);rect(armR.x-2,armR.y,5,5,skin);
+if(action==="dribble"||action==="drive"){ctx.beginPath();ctx.arc(x+17*dir,y+8+Math.abs(gait)*7,5,0,Math.PI*2);ctx.fillStyle="#c87532";ctx.fill();ctx.strokeStyle="#542b16";ctx.lineWidth=1;ctx.stroke();}
+var label=String(p.name||p.pos||"Player").split(" ").slice(-1)[0].slice(0,10);
+rect(x-28,y+29,56,12,"#101827ee");text(label,x,y+38,8,"#fff","center");
 }
 function qPoints(team,q){return (team.players||[]).reduce(function(sum,p){var qs=Array.isArray(p.quarters)?p.quarters:[];return sum+Number(qs[q]&&qs[q].pts||0);},0);}
 function quarterScore(team,q){var n=0;for(var i=0;i<q;i++)n+=qPoints(team,i);return n;}
@@ -15269,6 +15301,7 @@ for(var q=0;q<4;q++){
     if(value>remaining)value=1;
     var kind=value===3?"three":value===1?"freeThrow":((seq+pi)%4===0?"dunk":((seq%2)?"layup":"jumper"));
     if(seq%2===0)lane.push({q:q,team:ti,player:(pi+1)%Math.max(1,team.players.length),target:pi,kind:"pass",points:0});
+    lane.push({q:q,team:ti,player:pi,kind:"dribble",points:0});
     if(kind==="layup"||kind==="dunk")lane.push({q:q,team:ti,player:pi,kind:"drive",points:0});
     lane.push({q:q,team:ti,player:pi,kind:kind,points:value});
     remaining-=value;seq++;
@@ -15301,29 +15334,42 @@ data.teams.forEach(function(team,ti){
 return plays;
 }
 function formations(data,t,progress,play){
-var result=[],attack=play?play.team:Math.floor(t/5200)%2,seconds=t/1000;
+var result=[],attack=play?play.team:Math.floor(t/12000)%2,seconds=t/1000;
 data.teams.forEach(function(team,ti){
- var offense=ti===attack,dir=ti===0?1:-1,homeX=ti===0?260:940,attackX=ti===0?1010:190;
+ var offense=ti===attack,dir=ti===0?1:-1,homeX=ti===0?270:930,attackX=ti===0?1060:140;
  (team.players||[]).forEach(function(p,i){
-  var lane=i-1,orbit=Math.sin(seconds*.48+i*1.9),sway=Math.cos(seconds*.38+i*1.55);
-  var x,y;
+  var lane=i-1,clock=seconds*.2+i*1.6,osc=Math.sin(clock),x,y;
   if(offense){
-   var base=homeX+dir*(i===0?15:i===1?95:155);
-   x=base+dir*(Math.sin(seconds*.32+i*1.3)*22);
-   y=337+lane*112+sway*18;
-   /* The ball-handler advances; teammates cut, spread and fill lanes. */
-   if(play&&play.team===ti&&play.player===i){x+=dir*(42+Math.sin(seconds*.8)*14);y+=orbit*22;}
-   else{x+=dir*Math.max(0,Math.sin(seconds*.22+i))*12;}
+   /* Three-player spacing: one high handler, two wide lanes, then coordinated cuts. */
+   var spots=[{x:0,y:0},{x:110,y:-145},{x:110,y:145}];
+   var spot=spots[i]||spots[0];
+   x=homeX+dir*spot.x+dir*osc*13;
+   y=337+spot.y+Math.cos(clock*.7)*12;
+   if(play&&play.team===ti&&play.player===i){
+    var attacking=["drive","layup","dunk"].indexOf(play.kind)>=0;
+    x+=dir*(attacking?125:48);
+    y+=Math.sin(clock*1.1)*14;
+   }else{
+    var cut=Math.sin(clock*.42+i*2.1);
+    x+=dir*cut*20;
+    y+=Math.cos(clock*.36+i)*16;
+   }
   }else{
-   var defendX=ti===0?500:700;
-   x=defendX+dir*(lane*34)+orbit*12;y=337+lane*112+sway*12;
+   /* Each defender tracks a lane and shifts toward the current ball side. */
+   var ballIndex=play&&play.team!==ti?play.player:1;
+   var defensiveSpots=[{x:0,y:0},{x:85,y:-112},{x:85,y:112}];
+   var ds=defensiveSpots[i]||defensiveSpots[0];
+   var defendBase=ti===0?480:720;
+   x=defendBase+dir*ds.x+osc*8;
+   y=337+ds.y+Math.cos(clock*.65)*10;
+   if(i===ballIndex){x+=dir*25;y+=Math.sin(clock)*9;}
   }
   if(play&&play.team===ti&&i===play.player){
-   if(play.kind==="rebound"){x=600+lane*28;y=337+lane*34;}
-   else if(["three","jumper","layup","dunk","freeThrow"].indexOf(play.kind)>=0){x=attackX-dir*45;y=337+lane*24;}
+   if(play.kind==="rebound"){x=600+lane*32;y=337+lane*38;}
+   else if(["three","jumper","layup","dunk","freeThrow"].indexOf(play.kind)>=0){x=attackX-dir*105;y=337+lane*28;}
   }
-  x=Math.max(75,Math.min(1125,x));y=Math.max(115,Math.min(555,y));
-  result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense});
+  x=Math.max(90,Math.min(1110,x));y=Math.max(125,Math.min(550,y));
+  result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense,dir:offense?dir:-dir});
  });
 });
 return result;
@@ -15362,22 +15408,24 @@ var periodLabel=progress>=1?"FINAL":("Q"+(q+1));
 drawCourt(data.teams[0].name);drawScore(data,progress,periodLabel);drawLiveStats(data,plays,progress);renderBox(data,plays,progress);
 var actors=formations(data,elapsed,progress,play);
 var active=actors.find(function(a){return play&&a.ti===play.team&&a.index===play.player;})||actors[0];
-actors.forEach(function(a){sprite(a.p,a.x,a.y,a.team,elapsed,a===active,a===active&&play?play.kind:"");});
+actors.forEach(function(a){sprite(a.p,a.x,a.y,a.team,elapsed,a===active,a===active&&play?play.kind:"",a.dir);});
 if(active){
- var phase=(elapsed%4800)/4800,hoopX=active.ti===0?1108:92;
- var bx=active.x+(active.ti===0?1:-1)*Math.sin(phase*Math.PI)*55,by=active.y-8-Math.sin(phase*Math.PI)*18;
+ var phase=(elapsed%3200)/3200,hoopX=active.ti===0?1108:92;
+ var bx=active.x+active.dir*15,by=active.y+7+Math.abs(Math.sin(phase*Math.PI*2))*17;
  if(play){
   if(play.kind==="pass"){
    var receiver=actors.find(function(a){return a.ti===play.team&&a.index===play.target;});
-   if(receiver){var pu=(phase%1);bx=active.x+(receiver.x-active.x)*pu;by=active.y+(receiver.y-active.y)*pu-12*Math.sin(pu*Math.PI);}
-  }else if(play.kind==="rebound"){bx=active.x+(phase-.5)*48;by=300+Math.abs(Math.sin(phase*Math.PI))*88;}
+   if(receiver){var pu=(phase%1);bx=active.x+(receiver.x-active.x)*pu;by=active.y+(receiver.y-active.y)*pu-22*Math.sin(pu*Math.PI);}
+  }else if(play.kind==="dribble"||play.kind==="drive"){
+   bx=active.x+active.dir*15;by=active.y+10+Math.abs(Math.sin(phase*Math.PI*2))*20;
+  }else if(play.kind==="rebound"){bx=active.x+(phase-.5)*48;by=active.y-8-Math.abs(Math.sin(phase*Math.PI))*65;}
   else if(play.kind==="three"||play.kind==="jumper"||play.kind==="layup"||play.kind==="dunk"||play.kind==="freeThrow"){
-   var u=Math.max(0,Math.min(1,(phase-.18)/.64));bx=active.x+(hoopX-active.x)*u;by=active.y-8-125*Math.sin(u*Math.PI);
+   var u=Math.max(0,Math.min(1,(phase-.12)/.72));bx=active.x+(hoopX-active.x)*u;by=active.y-8-145*Math.sin(u*Math.PI);
   }
  }
  ctx.beginPath();ctx.arc(bx,by,9,0,Math.PI*2);ctx.fillStyle="#c87532";ctx.strokeStyle="#542b16";ctx.lineWidth=2;ctx.fill();ctx.stroke();
  ctx.beginPath();ctx.moveTo(bx-8,by);ctx.lineTo(bx+8,by);ctx.moveTo(bx,by-8);ctx.lineTo(bx,by+8);ctx.stroke();
- var labels={pass:"PASS",drive:"DRIVE TO THE RIM",three:"3-POINT SHOT",dunk:"DUNK",rebound:"REBOUND",layup:"LAYUP",jumper:"JUMP SHOT",freeThrow:"FREE THROW"};
+ var labels={pass:"PASS",dribble:"DRIBBLE",drive:"DRIVE TO THE RIM",three:"3-POINT SHOT",dunk:"DUNK",rebound:"REBOUND",layup:"LAYUP",jumper:"JUMP SHOT",freeThrow:"FREE THROW"};
  var label=play?(labels[play.kind]||"HALF-COURT SET"):"HALF-COURT SET";
  rect(420,570,360,29,"#101827dd");text(label,600,590,14,"#fff0d4","center");
 }
