@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <!-- CAL CITY — VERSION 5.27.0: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
 <!-- CAL CITY — VERSION 5.25.0: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
@@ -23015,7 +23016,7 @@ rect(40,y,1120,1,"#b77d4e");if((y/18|0)%2===0)rect(40,y+1,1120,16,"#d5a574");}
    The hardwood fill and its natural wood tone remain exactly the same. */
 var homeCourtColor=colors[homeName]||"#2874c7";
 var homeCourtDark=homeName==="Lions"?"#39351f":(homeName==="Dunks"?"#98701f":"#7f292b");
-var homeCourtLine=homeName==="Lions"?"#d0b64a":(homeName==="Dunks"?"#c59d12":"#b83d36");
+var homeCourtLine=homeName==="Lions"?"#f7f5ec":(homeName==="Dunks"?"#c59d12":"#b83d36");
 rect(30,55,1140,565,homeCourtDark);
 /* Natural hardwood is intentionally unchanged across all home teams. */
 rect(38,63,1124,549,"#c99561");
@@ -23034,6 +23035,8 @@ ctx.save();ctx.translate(18,337);ctx.rotate(-Math.PI/2);ctx.fillStyle="#fff0d5";
 ctx.save();ctx.translate(1182,337);ctx.rotate(Math.PI/2);ctx.fillStyle="#fff0d5";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(homeName||"HOME").toUpperCase(),0,0);ctx.restore();
 ctx.strokeStyle=homeCourtLine;ctx.lineWidth=3;ctx.strokeRect(42,65,1116,545);
 ctx.strokeStyle=homeCourtColor;ctx.lineWidth=5;ctx.strokeRect(45,68,1110,539);
+/* Court markings use the dedicated line color; Lions markings are white. */
+ctx.strokeStyle=homeCourtLine;ctx.lineWidth=3;
 ctx.beginPath();ctx.moveTo(600,66);ctx.lineTo(600,609);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
  
@@ -23136,13 +23139,11 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  rect(boardX-8,321,16,32,"#17263c");
  rect(left?boardX+3:boardX-23,rimY-9,20,18,"#8297aa");
  rect(left?boardX+6:boardX-26,rimY-6,17,12,"#354b63");
- /* Compact overhead net: the opening attaches to the rim and narrows
-    toward a short throat aligned with the court's length. */
- /* The net is a compact tapered cone extending from the rim toward the
-    playing surface. Its length is scaled for the landscape court view. */
- var netLength=52;
- var netTopRX=14,netTopRY=23,netBottomRX=6.5,netBottomRY=10.5;
- var netStrands=16;
+ /* Short, close-fitting net: it hangs immediately beneath the rim rather
+    than projecting across the court like a tube. */
+ var netLength=22;
+ var netTopRX=12.5,netTopRY=20,netBottomRX=8,netBottomRY=13;
+ var netStrands=12;
  ctx.lineCap="round";
  ctx.lineJoin="round";
  
@@ -23164,7 +23165,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  ctx.ellipse(rimCx,rimY,netTopRX,netTopRY,0,0,Math.PI*2);
  ctx.stroke();
  
- /* Twelve continuous cords curve inward instead of forming a long mesh tube. */
+ /* Twelve continuous cords form a compact, clearly visible hanging mesh. */
  ctx.strokeStyle="#f7f1e7";
  ctx.lineWidth=1.65;
  for(var strand=0;strand<netStrands;strand++){
@@ -23178,8 +23179,8 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  }
  
  /* Three oval woven bands follow the tapered net profile. */
- for(var ring=1;ring<=3;ring++){
-  var ringT=ring/4;
+ for(var ring=1;ring<=2;ring++){
+  var ringT=ring/3;
   var ringCurve=ringT*ringT*(3-2*ringT);
   var ringX=rimCx+basketDir*(netLength*ringT+2.5*Math.sin(Math.PI*ringT));
   var ringRX=netTopRX+(netBottomRX-netTopRX)*ringCurve;
@@ -23195,11 +23196,11 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
     the doubled cross-hatching that made the earlier net look tangled. */
  ctx.strokeStyle="#eee8de";
  ctx.lineWidth=1.05;
- for(var segment=0;segment<3;segment++){
+ for(var segment=0;segment<2;segment++){
   for(var weave=0;weave<netStrands;weave++){
    var next=(weave+1)%netStrands;
-   var p1=netPoint(weave,segment/4);
-   var p2=netPoint(next,(segment+1)/4);
+   var p1=netPoint(weave,segment/3);
+   var p2=netPoint(next,(segment+1)/3);
    ctx.beginPath();
    ctx.moveTo(p1.x,p1.y);
    ctx.lineTo(p2.x,p2.y);
@@ -23210,19 +23211,19 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  /* Rim: dark underside, orange metal tube, bright top highlight and
     mounting tabs aligned with the backboard-side rim connection. */
  ctx.strokeStyle="#713015";
- ctx.lineWidth=10;
+ ctx.lineWidth=8;
  ctx.beginPath();
- ctx.ellipse(rimCx,rimY,19,30,0,0,Math.PI*2);
+ ctx.ellipse(rimCx,rimY,17,27,0,0,Math.PI*2);
  ctx.stroke();
  ctx.strokeStyle="#e56f27";
- ctx.lineWidth=7;
+ ctx.lineWidth=6.5;
  ctx.beginPath();
- ctx.ellipse(rimCx,rimY-1,18,29,0,0,Math.PI*2);
+ ctx.ellipse(rimCx,rimY-1,16,26,0,0,Math.PI*2);
  ctx.stroke();
  ctx.strokeStyle="#ffbd70";
  ctx.lineWidth=2.2;
  ctx.beginPath();
- ctx.ellipse(rimCx-basketDir*1,rimY-2,14,25,0,Math.PI*1.08,Math.PI*1.92);
+ ctx.ellipse(rimCx-basketDir*1,rimY-2,13,23,0,Math.PI*1.08,Math.PI*1.92);
  ctx.stroke();
  rect(rimCx-basketDir*16-3,rimY-4,6,8,"#ffd08d");
  rect(rimCx-basketDir*16-2,rimY+5,5,6,"#d85e22");
