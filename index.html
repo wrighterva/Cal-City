@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- CAL CITY — VERSION 5.8.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
-<!-- CAL CITY — VERSION 5.8.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
+<!-- CAL CITY — VERSION 5.9.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
+<!-- CAL CITY — VERSION 5.9.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
 <!-- CALVIN'S CITY — VERSION 5.8.210: Clean Import/Export interface; IndexedDB-authoritative live storage; verified startup cutover; atomic backup import and durable export. Preserves existing UI and game systems. -->
 <!-- CALVIN'S CITY — VERSION 5.8.152: Restores interrupted JavaScript tokens and literals; preserves game logic and saved data and navigation refresh; spelling, markup, and CSS typo repairs; preserves existing game logic, CalBank investment framework, storage keys, share ownership, ledgers, and permanent records. -->
 <!-- CALVIN'S CITY — VERSION 5.8.96: prevent Season 29 opening-cash repairs from overwriting cash after CalBank activity. -->
@@ -15094,11 +15094,11 @@ window.addEventListener("load",setup);
  </div>
  <p id="ccArenaStatus" role="status" aria-live="polite">Arena ready. Press Play Game to enter the arena first. The official dice-based game will then be played out here.</p>
  <div id="ccArenaBoxScore"><h3>Official game statistics</h3><p class="tiny">Final statistics appear after the arena game ends.</p></div>
- <p class="cc-arena-note">The existing Cal City dice engine remains authoritative. The arena includes a marked court, team-color crest, identifiable player sprites, split team stat panels, and a live box score. It stages quarter-timed passing, driving, shot, dunk, and rebound presentation events from recorded points and rebounds. The existing dice engine remains authoritative; simulated play types do not create new official shooting or assist statistics. The arena is shown before the box score; skip controls fast-forward the presentation without changing the official result, player statistics, finances, or saved records.</p>
+ <p class="cc-arena-note">The existing Cal City dice engine remains authoritative. The arena includes a marked court, team-color crest, identifiable animated pixel-style player sprites, visible glass backboards and orange rims, raised readable team stat panels, and a live box score. It stages quarter-timed passing, driving, shot, dunk, and rebound presentation events from recorded points and rebounds. The existing dice engine remains authoritative; simulated play types do not create new official shooting or assist statistics. The arena is shown before the box score; skip controls fast-forward the presentation without changing the official result, player statistics, finances, or saved records.</p>
 </div>
 </div>
  
-<script id="cc-2d-arena-v5-8">
+<script id="cc-2d-arena-v5-9">
 (function(){
 "use strict";
 var modal=document.getElementById("ccArenaModal"),canvas=document.getElementById("ccArenaCanvas");
@@ -15142,12 +15142,19 @@ ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
  if(left){ctx.moveTo(cornerTop,65);ctx.lineTo(cornerTop,176);ctx.arc(hoop,337,272,-Math.PI/2,Math.PI/2,false);ctx.lineTo(cornerBottom,609);}
  else{ctx.moveTo(cornerTop,65);ctx.lineTo(cornerTop,176);ctx.arc(hoop,337,272,-Math.PI/2,Math.PI/2,true);ctx.lineTo(cornerBottom,609);}
  ctx.stroke();
- /* Backboard, rim and net */
- rect(backboard-3,289,6,96,"#e8edf4");
- ctx.strokeStyle="#f7f4eb";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(left?hoop+4:hoop-4,337);ctx.lineTo(left?hoop+24:hoop-24,337);ctx.stroke();
- ctx.strokeStyle="#dce3ed";ctx.lineWidth=2;ctx.beginPath();
- for(var n=0;n<=5;n++){var nx=(left?hoop+5:hoop-5)+(left?1:-1)*n*4;ctx.moveTo(nx,340);ctx.lineTo(nx+(left?1:-1)*8,361);}
- ctx.moveTo(left?hoop+5:hoop-5,340);ctx.lineTo(left?hoop+25:hoop-25,340);ctx.stroke();
+ /* Clearly visible glass backboard, orange rim and hanging net. */
+ ctx.save();
+ ctx.shadowColor="#000";ctx.shadowBlur=5;
+ rect(left?backboard-7:backboard+1,281,7,112,"#e8edf4");
+ ctx.shadowBlur=0;
+ ctx.strokeStyle="#b8d7ed";ctx.lineWidth=2;
+ ctx.strokeRect(left?backboard-13:backboard+2,311,12,52);
+ ctx.strokeStyle="#f28b35";ctx.lineWidth=5;ctx.beginPath();
+ ctx.ellipse(left?hoop+15:hoop-15,337,17,8,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#f4eee2";ctx.lineWidth=1.5;ctx.beginPath();
+ for(var n=0;n<=6;n++){var nx=(left?hoop+1:hoop-1)+(left?1:-1)*n*5;ctx.moveTo(nx,341);ctx.lineTo((left?hoop+15:hoop-15)+(left?1:-1)*(n-3)*3,365);}
+ ctx.moveTo(left?hoop+1:hoop-1,341);ctx.lineTo(left?hoop+29:hoop-29,341);ctx.stroke();
+ ctx.restore();
  ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
 });
 /* Use the exact team logo images already embedded in the Business tab.
@@ -15179,23 +15186,24 @@ rect(465,42,270,11,"#182333");rect(470,44,260,3,"#d7b47e");
 rect(465,620,270,5,"#182333");
 }
 function sprite(p,x,y,team,frame,active,action){
-var c=colors[team]||"#8793a2",bob=Math.sin(frame/115+(p.index||0))*1.5;
+var c=colors[team]||"#8793a2",phase=frame/95+(Number(p.index)||0)*1.7,bob=Math.abs(Math.sin(phase))*3;
 x=Math.round(x);y=Math.round(y+bob);
-if(active){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(x,y+20,18,6,0,0,Math.PI*2);ctx.fill();}
-ctx.fillStyle="#76502f66";ctx.beginPath();ctx.ellipse(x,y+18,12,4,0,0,Math.PI*2);ctx.fill();
-/* larger readable 2D player sprite with contrasting jersey trim */
-rect(x-9,y-17,18,14,"#d7a17c");rect(x-9,y-3,18,15,c);
-rect(x-11,y-2,3,12,"#d7a17c");rect(x+8,y-2,3,12,"#d7a17c");
-rect(x-8,y+11,7,10,"#f2eee6");rect(x+1,y+11,7,10,"#f2eee6");
-rect(x-10,y-4,20,2,"#f5e8d0");rect(x-7,y-20,14,5,"#20232b");
-rect(x-5,y-12,3,3,"#171b22");rect(x+3,y-12,3,3,"#171b22");
+if(active){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(x,y+22,20,7,0,0,Math.PI*2);ctx.fill();}
+ctx.fillStyle="#76502f66";ctx.beginPath();ctx.ellipse(x,y+19,13,5,0,0,Math.PI*2);ctx.fill();
+/* Chunky top-down pixel-athlete: head, shoulders, jersey, shorts and animated legs. */
+var stride=Math.sin(phase*2.1)*(active?5:2.5);
+rect(x-7,y-23,14,12,"#d7a17c");rect(x-8,y-26,16,5,"#252a34");
+rect(x-5,y-17,3,3,"#171b22");rect(x+2,y-17,3,3,"#171b22");
+rect(x-12,y-11,24,16,c);rect(x-12,y-10,3,12,"#f4e5c8");rect(x+9,y-10,3,12,"#f4e5c8");
+rect(x-9,y+4,18,9,"#202b3a");rect(x-8+stride,y+12,6,10,"#e9e6df");rect(x+2-stride,y+12,6,10,"#e9e6df");
+rect(x-6,y-7,12,2,"#f5e8d0");
 var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
-text(num,x,y+7,9,"#fff","center");
-if(action==="shoot"||action==="three"||action==="jumper"||action==="freeThrow"||action==="dunk"){rect(x+8,y-20,5,17,"#d7a17c");}
-if(action==="pass"){rect(x+8,y-7,9,4,"#d7a17c");}
-if(action==="drive"||action==="layup"||action==="dunk"){rect(x+8,y-3,7,4,"#d7a17c");}
+text(num,x,y+1,10,"#fff","center");
+if(action==="shoot"||action==="three"||action==="jumper"||action==="freeThrow"||action==="dunk"){rect(x+8,y-20,5,19,"#d7a17c");rect(x+10,y-23,5,5,"#d7a17c");}
+else if(action==="pass"){rect(x+8,y-8,12,5,"#d7a17c");}
+else if(action==="drive"||action==="layup"){rect(x+8,y-5,9,5,"#d7a17c");}
 var label=String(p.name||p.pos||"Player").split(" ").slice(-1)[0].slice(0,11);
-rect(x-27,y+23,54,13,"#101827dd");text(label,x,y+33,8,"#fff","center");
+rect(x-31,y+24,62,16,"#101827ee");text(label,x,y+36,10,"#fff","center");
 }
 function qPoints(team,q){return (team.players||[]).reduce(function(sum,p){var qs=Array.isArray(p.quarters)?p.quarters:[];return sum+Number(qs[q]&&qs[q].pts||0);},0);}
 function quarterScore(team,q){var n=0;for(var i=0;i<q;i++)n+=qPoints(team,i);return n;}
@@ -15247,20 +15255,29 @@ data.teams.forEach(function(team,ti){
 return plays;
 }
 function formations(data,t,progress,play){
-var result=[],attack=play?play.team:Math.floor(t/6500)%2;
+var result=[],attack=play?play.team:Math.floor(t/5200)%2,seconds=t/1000;
 data.teams.forEach(function(team,ti){
- /* Team 0 attacks the right basket; team 1 attacks the left basket. */
- var dir=ti===0?1:-1,base=ti===0?260:940;
+ var offense=ti===attack,dir=ti===0?1:-1,homeX=ti===0?260:940,attackX=ti===0?1010:190;
  (team.players||[]).forEach(function(p,i){
-  var x=base+(i-1)*70,y=245+i*82;
-  if(ti===attack){x+=dir*(25+Math.sin(t/700+i)*22);y+=Math.sin(t/520+i*1.8)*18;}
-  else{x+=(ti===0?1:-1)*Math.sin(t/900+i)*12;y+=Math.cos(t/700+i)*17;}
-  if(play&&ti===play.team&&i===play.player){
-   var target=play.kind==="rebound"?600:(ti===0?1030:170);
-   var u=Math.max(0,Math.min(1,(t%2400)/2400));
-   x=x+(target-x)*u*.28;y=y+(337-y)*u*.18;
+  var lane=i-1,orbit=Math.sin(seconds*1.15+i*1.9),sway=Math.cos(seconds*.92+i*1.55);
+  var x,y;
+  if(offense){
+   var base=homeX+dir*(i===0?15:i===1?95:155);
+   x=base+dir*(Math.sin(seconds*.72+i*1.3)*48);
+   y=337+lane*112+sway*35;
+   /* The ball-handler advances; teammates cut, spread and fill lanes. */
+   if(play&&play.team===ti&&play.player===i){x+=dir*(42+Math.sin(seconds*2.4)*34);y+=orbit*22;}
+   else{x+=dir*Math.max(0,Math.sin(seconds*.45+i))*24;}
+  }else{
+   var defendX=ti===0?500:700;
+   x=defendX+dir*(lane*34)+orbit*24;y=337+lane*112+sway*23;
   }
-  result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i});
+  if(play&&play.team===ti&&i===play.player){
+   if(play.kind==="rebound"){x=600+lane*28;y=337+lane*34;}
+   else if(["three","jumper","layup","dunk","freeThrow"].indexOf(play.kind)>=0){x=attackX-dir*45;y=337+lane*24;}
+  }
+  x=Math.max(75,Math.min(1125,x));y=Math.max(115,Math.min(555,y));
+  result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense});
  });
 });
 return result;
@@ -15268,25 +15285,20 @@ return result;
 function drawLiveStats(data,plays,progress){
 var totals={};data.teams.forEach(function(team,ti){(team.players||[]).forEach(function(p,pi){totals[ti+":"+pi]={pts:0,reb:0};});});
 for(var n=0;n<plays.length;n++){
- var ev=plays[n],eventProgress=(ev.q+ev.localTime)/4;
- if(eventProgress>progress)continue;
+ var ev=plays[n],eventProgress=(ev.q+ev.localTime)/4;if(eventProgress>progress)continue;
  var key=ev.team+":"+ev.player;if(!totals[key])continue;
- if(ev.kind==="rebound")totals[key].reb++;
- else if(ev.points>0)totals[key].pts+=Number(ev.points)||0;
+ if(ev.kind==="rebound")totals[key].reb++;else if(ev.points>0)totals[key].pts+=Number(ev.points)||0;
 }
 data.teams.forEach(function(team,ti){
- var x=ti===0?12:928,w=260,top=68;
- rect(x,top,w,126,"#101827eF");rect(x+3,top+3,w-6,120,"#1b2a3b");
- rect(x+3,top+3,w-6,23,colors[team.name]||"#34445a");
- text(String(team.name||"TEAM").toUpperCase(),x+10,top+19,11,"#fff");
- text("PLAYER",x+10,top+43,9,"#f1d39f");
- text("PTS",x+190,top+43,9,"#f1d39f","right");
- text("REB",x+245,top+43,9,"#f1d39f","right");
+ var x=ti===0?12:928,w=260,top=43;
+ rect(x,top,w,119,"#101827f2");rect(x+3,top+3,w-6,113,"#1b2a3b");
+ rect(x+3,top+3,w-6,25,colors[team.name]||"#34445a");
+ text(String(team.name||"TEAM").toUpperCase(),x+11,top+21,15,"#fff");
+ text("PLAYER",x+10,top+48,12,"#f1d39f");text("PTS",x+190,top+48,12,"#f1d39f","right");text("REB",x+245,top+48,12,"#f1d39f","right");
  (team.players||[]).forEach(function(p,pi){
-  var t=totals[ti+":"+pi]||{pts:0,reb:0},y=top+63+pi*17;
-  text(String(p.name||p.pos||"Player").slice(0,16),x+10,y,10,"#fff");
-  text(String(t.pts),x+190,y,10,"#fff","right");
-  text(String(t.reb),x+245,y,10,"#fff","right");
+  var t=totals[ti+":"+pi]||{pts:0,reb:0},y=top+70+pi*17;
+  text(String(p.name||p.pos||"Player").slice(0,16),x+10,y,13,"#fff");
+  text(String(t.pts),x+190,y,13,"#fff","right");text(String(t.reb),x+245,y,13,"#fff","right");
  });
 });
 }
