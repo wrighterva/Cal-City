@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- CAL CITY — VERSION 5.9.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
-<!-- CAL CITY — VERSION 5.9.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
+<!-- CAL CITY — VERSION 5.10.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
+<!-- CAL CITY — VERSION 5.10.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
 <!-- CALVIN'S CITY — VERSION 5.8.210: Clean Import/Export interface; IndexedDB-authoritative live storage; verified startup cutover; atomic backup import and durable export. Preserves existing UI and game systems. -->
 <!-- CALVIN'S CITY — VERSION 5.8.152: Restores interrupted JavaScript tokens and literals; preserves game logic and saved data and navigation refresh; spelling, markup, and CSS typo repairs; preserves existing game logic, CalBank investment framework, storage keys, share ownership, ledgers, and permanent records. -->
 <!-- CALVIN'S CITY — VERSION 5.8.96: prevent Season 29 opening-cash repairs from overwriting cash after CalBank activity. -->
@@ -15064,6 +15064,25 @@ window.addEventListener("load",setup);
 #ccArenaModal .cc-arena-head button{width:auto;margin:0;padding:8px 12px;background:#303947!important;color:#fff!important;border:1px solid #687386!important}
 #ccArenaModal .cc-arena-stage{background:#111722;border:1px solid #6e5739;border-radius:12px;padding:6px;box-shadow:0 12px 35px #0008}
 #ccArenaCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#111827;border-radius:7px;image-rendering:pixelated;touch-action:pan-y}
+#ccArenaModal .cc-arena-head-actions{display:flex;gap:7px;align-items:center}
+#ccArenaModal #ccArenaExpand{width:auto;margin:0;padding:8px 12px;background:#354b60!important;color:#fff!important;border:1px solid #71859a!important}
+#ccArenaModal.cc-arena-immersive{position:fixed;inset:0;z-index:2147483646;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;background:#05080e}
+#ccArenaModal.cc-arena-immersive .cc-arena-shell{width:100%;height:100%;min-height:0;max-width:none;margin:0;padding:4px;gap:5px;justify-content:center}
+#ccArenaModal.cc-arena-immersive .cc-arena-head{flex:0 0 auto;padding:5px 9px}
+#ccArenaModal.cc-arena-immersive .cc-arena-head h2{font-size:13px}
+#ccArenaModal.cc-arena-immersive .cc-arena-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px;overflow:hidden}
+#ccArenaModal.cc-arena-immersive #ccArenaCanvas{width:100%;height:100%;max-height:100%;object-fit:contain;aspect-ratio:16/9}
+#ccArenaModal.cc-arena-immersive .cc-arena-controls,
+#ccArenaModal.cc-arena-immersive .cc-arena-skip,
+#ccArenaModal.cc-arena-immersive #ccArenaStatus,
+#ccArenaModal.cc-arena-immersive #ccArenaBoxScore,
+#ccArenaModal.cc-arena-immersive .cc-arena-note{display:none!important}
+@media(orientation:portrait){
+#ccArenaModal.cc-arena-immersive .cc-arena-stage{min-height:0}
+#ccArenaModal.cc-arena-immersive #ccArenaCanvas{width:min(100vw,56.25vh);height:auto;max-height:calc(100vh - 42px)}
+#ccArenaModal.cc-arena-immersive .cc-arena-head{position:absolute;top:env(safe-area-inset-top);left:4px;right:4px;z-index:2;opacity:.9}
+}
+ 
 #ccArenaModal .cc-arena-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #ccArenaModal .cc-arena-skip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:center;background:#171e2b;border:1px solid #354255;border-radius:10px;padding:9px}#ccArenaModal .cc-arena-skip strong{grid-column:1/-1;color:#f2d29b;font-size:12px}#ccArenaModal .cc-arena-skip button{margin:0;min-height:38px;padding:7px 4px;font-size:11px;background:#303947!important;color:#fff!important;border:1px solid #687386!important}#ccArenaModal .cc-arena-skip button:disabled{opacity:.4;cursor:not-allowed}#ccArenaBoxScore[hidden]{display:none!important}#ccArenaBoxScore{display:block!important;box-sizing:border-box;background:#171e2b;border:1px solid #354255;border-radius:10px;padding:10px;overflow-x:hidden;width:100%;min-width:0}#ccArenaBoxScore table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px}#ccArenaBoxScore th,#ccArenaBoxScore td{box-sizing:border-box;padding:5px 4px;border-bottom:1px solid #354255;text-align:left;overflow-wrap:anywhere;word-break:normal}#ccArenaBoxScore th:not(:first-child),#ccArenaBoxScore td:not(:first-child){text-align:center}#ccArenaBoxScore .cc-arena-box-title{margin:0 0 2px;text-align:center;color:#f2d29b;font-size:15px;letter-spacing:.04em}#ccArenaBoxScore .cc-arena-box-period{text-align:center;margin:0 0 8px;color:#aeb9c8;font-size:11px}#ccArenaBoxScore .cc-arena-box-team{margin:8px 0 12px;min-width:0}#ccArenaBoxScore .cc-arena-team-score{font-weight:800;color:#f2d29b;margin-bottom:3px}#ccArenaBoxScore .cc-arena-team-total{font-size:11px}
 #ccArenaModal .cc-arena-controls button{margin:0;min-height:48px}
@@ -15077,7 +15096,7 @@ window.addEventListener("load",setup);
  
 <div id="ccArenaModal" aria-hidden="true">
 <div class="cc-arena-shell">
- <div class="cc-arena-head"><h2>🏀 CAL CITY — CENTRAL ARENA</h2><button type="button" id="ccArenaClose">✕ Close Arena</button></div>
+ <div class="cc-arena-head"><h2>🏀 CAL CITY — CENTRAL ARENA</h2><div class="cc-arena-head-actions"><button type="button" id="ccArenaExpand" aria-label="Expand arena for landscape view">⛶ Expand</button><button type="button" id="ccArenaClose">✕ Close Arena</button></div></div>
  <div class="cc-arena-stage"><canvas id="ccArenaCanvas" width="1200" height="675" aria-label="2D basketball arena showing the current Cal City teams"></canvas></div>
  <div class="cc-arena-controls">
   <button type="button" id="ccArenaPlay">▶ TIP OFF — PLAY NEXT SCHEDULED GAME</button>
@@ -15098,15 +15117,29 @@ window.addEventListener("load",setup);
 </div>
 </div>
  
-<script id="cc-2d-arena-v5-9">
+<script id="cc-2d-arena-v5-10">
 (function(){
 "use strict";
 var modal=document.getElementById("ccArenaModal"),canvas=document.getElementById("ccArenaCanvas");
 if(!modal||!canvas||modal.dataset.ccArenaReady==="2")return;
 modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
-var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=36000,finished=false,paused=false,frameLoop=null;
+var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=72000,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={Lions:"#d64b43",Rims:"#2874c7",Dunks:"#e5b23f"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
+var expandButton=document.getElementById("ccArenaExpand"),immersive=false;
+function setImmersive(on){
+immersive=!!on;modal.classList.toggle("cc-arena-immersive",immersive);
+if(expandButton)expandButton.textContent=immersive?"⤢ Exit View":"⛶ Expand";
+if(immersive&&modal.requestFullscreen){var req=modal.requestFullscreen();if(req&&req.catch)req.catch(function(){});}
+else if(!immersive&&document.fullscreenElement&&document.exitFullscreen){var ex=document.exitFullscreen();if(ex&&ex.catch)ex.catch(function(){});}
+if(immersive&&screen.orientation&&screen.orientation.lock){var lock=screen.orientation.lock("landscape");if(lock&&lock.catch)lock.catch(function(){});}
+else if(!immersive&&screen.orientation&&screen.orientation.unlock){try{screen.orientation.unlock();}catch(e){}}
+}
+if(expandButton)expandButton.addEventListener("click",function(){setImmersive(!immersive);});
+canvas.addEventListener("click",function(){if(!immersive)setImmersive(true);});
+document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement&&immersive){modal.classList.remove("cc-arena-immersive");immersive=false;if(expandButton)expandButton.textContent="⛶ Expand";}});
+window.addEventListener("orientationchange",function(){if(immersive){setTimeout(function(){if(!gameData)drawIdle();},180);}});
+ 
 function safe(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function openArena(){modal.classList.add("cc-arena-open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";drawIdle();}
 function closeArena(){if(waitingForResult||(!finished&&gameData)){status.textContent=waitingForResult?"The game is being prepared. Please keep the arena open until the replay starts.":"Game replay is still in progress. You can return after the final whistle.";return;}modal.classList.remove("cc-arena-open");modal.setAttribute("aria-hidden","true");document.body.style.overflow="";}
@@ -15145,15 +15178,27 @@ ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
  /* Clearly visible glass backboard, orange rim and hanging net. */
  ctx.save();
  ctx.shadowColor="#000";ctx.shadowBlur=5;
- rect(left?backboard-7:backboard+1,281,7,112,"#e8edf4");
+ /* Backboard, rigid support arm, rim mounting plate and net are drawn as one connected assembly. */
+ var boardX=left?backboard-8:backboard+1,boardFace=left?backboard+2:backboard-2;
+ rect(boardX,281,7,112,"#e8edf4");
  ctx.shadowBlur=0;
- ctx.strokeStyle="#b8d7ed";ctx.lineWidth=2;
- ctx.strokeRect(left?backboard-13:backboard+2,311,12,52);
- ctx.strokeStyle="#f28b35";ctx.lineWidth=5;ctx.beginPath();
- ctx.ellipse(left?hoop+15:hoop-15,337,17,8,0,0,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#f4eee2";ctx.lineWidth=1.5;ctx.beginPath();
- for(var n=0;n<=6;n++){var nx=(left?hoop+1:hoop-1)+(left?1:-1)*n*5;ctx.moveTo(nx,341);ctx.lineTo((left?hoop+15:hoop-15)+(left?1:-1)*(n-3)*3,365);}
- ctx.moveTo(left?hoop+1:hoop-1,341);ctx.lineTo(left?hoop+29:hoop-29,341);ctx.stroke();
+ ctx.fillStyle="#b8d7ed";ctx.strokeStyle="#e9f2fa";ctx.lineWidth=2;
+ ctx.fillRect(left?boardFace:boardFace-2,311,3,52);
+ ctx.strokeRect(left?boardFace-2:boardFace-1,311,12,52);
+ var rimCx=left?hoop+15:hoop-15,armY=337;
+ ctx.strokeStyle="#7a4a24";ctx.lineWidth=8;ctx.lineCap="square";ctx.beginPath();
+ ctx.moveTo(left?boardFace+1:boardFace-1,armY-2);ctx.lineTo(left?rimCx-12:rimCx+12,armY-2);ctx.stroke();
+ ctx.strokeStyle="#d6dce3";ctx.lineWidth=4;ctx.beginPath();
+ ctx.moveTo(left?boardFace+1:boardFace-1,armY-2);ctx.lineTo(left?rimCx-12:rimCx+12,armY-2);ctx.stroke();
+ ctx.fillStyle="#e1e6ec";ctx.fillRect(left?boardFace-1:boardFace-2,armY-8,7,13);
+ ctx.strokeStyle="#e66f25";ctx.lineWidth=5;ctx.beginPath();
+ ctx.ellipse(rimCx,armY,17,8,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#ffb05b";ctx.lineWidth=1.5;ctx.beginPath();
+ ctx.ellipse(rimCx,armY-1,15,6,0,Math.PI,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#f4eee2";ctx.lineWidth=1.4;ctx.beginPath();
+ for(var n=0;n<=6;n++){var nx=rimCx+(n-3)*4.7;ctx.moveTo(nx,armY+5);ctx.lineTo(rimCx+(n-3)*2.6,armY+29);}
+ for(var n=0;n<3;n++){ctx.moveTo(rimCx-12+n*8,armY+12);ctx.lineTo(rimCx+12-n*8,armY+12);}
+ ctx.moveTo(rimCx-14,armY+5);ctx.lineTo(rimCx+14,armY+5);ctx.stroke();
  ctx.restore();
  ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
 });
@@ -15186,24 +15231,25 @@ rect(465,42,270,11,"#182333");rect(470,44,260,3,"#d7b47e");
 rect(465,620,270,5,"#182333");
 }
 function sprite(p,x,y,team,frame,active,action){
-var c=colors[team]||"#8793a2",phase=frame/95+(Number(p.index)||0)*1.7,bob=Math.abs(Math.sin(phase))*3;
+var c=colors[team]||"#8793a2",phase=frame/250+(Number(p.index)||0)*1.7,bob=Math.abs(Math.sin(phase))*.9;
 x=Math.round(x);y=Math.round(y+bob);
-if(active){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(x,y+22,20,7,0,0,Math.PI*2);ctx.fill();}
-ctx.fillStyle="#76502f66";ctx.beginPath();ctx.ellipse(x,y+19,13,5,0,0,Math.PI*2);ctx.fill();
-/* Chunky top-down pixel-athlete: head, shoulders, jersey, shorts and animated legs. */
-var stride=Math.sin(phase*2.1)*(active?5:2.5);
-rect(x-7,y-23,14,12,"#d7a17c");rect(x-8,y-26,16,5,"#252a34");
-rect(x-5,y-17,3,3,"#171b22");rect(x+2,y-17,3,3,"#171b22");
-rect(x-12,y-11,24,16,c);rect(x-12,y-10,3,12,"#f4e5c8");rect(x+9,y-10,3,12,"#f4e5c8");
-rect(x-9,y+4,18,9,"#202b3a");rect(x-8+stride,y+12,6,10,"#e9e6df");rect(x+2-stride,y+12,6,10,"#e9e6df");
-rect(x-6,y-7,12,2,"#f5e8d0");
+var stride=Math.sin(phase*1.35)*(active?2.2:1.1),skin="#bd8665",hair="#24202a",shorts=c;
+if(active){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(x,y+19,13,4,0,0,Math.PI*2);ctx.fill();}
+ctx.fillStyle="#55412f88";ctx.beginPath();ctx.ellipse(x,y+17,8,3,0,0,Math.PI*2);ctx.fill();
+/* Compact top-down pixel-art athlete: distinct head/hair, shoulders, jersey, shorts, arms and stepping feet. */
+rect(x-4,y-18,8,7,skin);rect(x-5,y-21,10,4,hair);
+rect(x-5,y-17,2,2,hair);rect(x+3,y-17,2,2,hair);
+rect(x-7,y-11,14,8,c);rect(x-8,y-10,3,7,skin);rect(x+5,y-10,3,7,skin);
+rect(x-5,y-10,10,2,"#f4e5c8");rect(x-5,y-4,10,5,shorts);
+rect(x-5+stride,y+1,4,8,"#292d39");rect(x+1-stride,y+1,4,8,"#292d39");
+rect(x-6+stride,y+8,5,2,"#e7e3dc");rect(x+1-stride,y+8,5,2,"#e7e3dc");
 var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
-text(num,x,y+1,10,"#fff","center");
-if(action==="shoot"||action==="three"||action==="jumper"||action==="freeThrow"||action==="dunk"){rect(x+8,y-20,5,19,"#d7a17c");rect(x+10,y-23,5,5,"#d7a17c");}
-else if(action==="pass"){rect(x+8,y-8,12,5,"#d7a17c");}
-else if(action==="drive"||action==="layup"){rect(x+8,y-5,9,5,"#d7a17c");}
-var label=String(p.name||p.pos||"Player").split(" ").slice(-1)[0].slice(0,11);
-rect(x-31,y+24,62,16,"#101827ee");text(label,x,y+36,10,"#fff","center");
+text(num,x,y-5,6,"#fff","center");
+if(action==="shoot"||action==="three"||action==="jumper"||action==="freeThrow"||action==="dunk"){rect(x+6,y-16,3,12,skin);rect(x+8,y-19,3,4,skin);}
+else if(action==="pass"){rect(x+6,y-9,7,3,skin);}
+else if(action==="drive"||action==="layup"){rect(x+6,y-7,6,3,skin);}
+var label=String(p.name||p.pos||"Player").split(" ").slice(-1)[0].slice(0,9);
+rect(x-22,y+11,44,10,"#101827ee");text(label,x,y+19,7,"#fff","center");
 }
 function qPoints(team,q){return (team.players||[]).reduce(function(sum,p){var qs=Array.isArray(p.quarters)?p.quarters:[];return sum+Number(qs[q]&&qs[q].pts||0);},0);}
 function quarterScore(team,q){var n=0;for(var i=0;i<q;i++)n+=qPoints(team,i);return n;}
@@ -15259,18 +15305,18 @@ var result=[],attack=play?play.team:Math.floor(t/5200)%2,seconds=t/1000;
 data.teams.forEach(function(team,ti){
  var offense=ti===attack,dir=ti===0?1:-1,homeX=ti===0?260:940,attackX=ti===0?1010:190;
  (team.players||[]).forEach(function(p,i){
-  var lane=i-1,orbit=Math.sin(seconds*1.15+i*1.9),sway=Math.cos(seconds*.92+i*1.55);
+  var lane=i-1,orbit=Math.sin(seconds*.48+i*1.9),sway=Math.cos(seconds*.38+i*1.55);
   var x,y;
   if(offense){
    var base=homeX+dir*(i===0?15:i===1?95:155);
-   x=base+dir*(Math.sin(seconds*.72+i*1.3)*48);
-   y=337+lane*112+sway*35;
+   x=base+dir*(Math.sin(seconds*.32+i*1.3)*22);
+   y=337+lane*112+sway*18;
    /* The ball-handler advances; teammates cut, spread and fill lanes. */
-   if(play&&play.team===ti&&play.player===i){x+=dir*(42+Math.sin(seconds*2.4)*34);y+=orbit*22;}
-   else{x+=dir*Math.max(0,Math.sin(seconds*.45+i))*24;}
+   if(play&&play.team===ti&&play.player===i){x+=dir*(42+Math.sin(seconds*.8)*14);y+=orbit*22;}
+   else{x+=dir*Math.max(0,Math.sin(seconds*.22+i))*12;}
   }else{
    var defendX=ti===0?500:700;
-   x=defendX+dir*(lane*34)+orbit*24;y=337+lane*112+sway*23;
+   x=defendX+dir*(lane*34)+orbit*12;y=337+lane*112+sway*12;
   }
   if(play&&play.team===ti&&i===play.player){
    if(play.kind==="rebound"){x=600+lane*28;y=337+lane*34;}
@@ -15318,7 +15364,7 @@ var actors=formations(data,elapsed,progress,play);
 var active=actors.find(function(a){return play&&a.ti===play.team&&a.index===play.player;})||actors[0];
 actors.forEach(function(a){sprite(a.p,a.x,a.y,a.team,elapsed,a===active,a===active&&play?play.kind:"");});
 if(active){
- var phase=(elapsed%2400)/2400,hoopX=active.ti===0?1108:92;
+ var phase=(elapsed%4800)/4800,hoopX=active.ti===0?1108:92;
  var bx=active.x+(active.ti===0?1:-1)*Math.sin(phase*Math.PI)*55,by=active.y-8-Math.sin(phase*Math.PI)*18;
  if(play){
   if(play.kind==="pass"){
