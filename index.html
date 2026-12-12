@@ -15065,14 +15065,11 @@ window.addEventListener("load",setup);
 #ccArenaModal .cc-arena-stage{background:#111722;border:1px solid #6e5739;border-radius:12px;padding:6px;box-shadow:0 12px 35px #0008}
 #ccArenaCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#111827;border-radius:7px;image-rendering:pixelated;touch-action:pan-y}
 #ccArenaModal .cc-arena-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#ccArenaModal .cc-arena-skip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:center;background:#171e2b;border:1px solid #354255;border-radius:10px;padding:9px}#ccArenaModal .cc-arena-skip strong{grid-column:1/-1;color:#f2d29b;font-size:12px}#ccArenaModal .cc-arena-skip button{margin:0;min-height:38px;padding:7px 4px;font-size:11px;background:#303947!important;color:#fff!important;border:1px solid #687386!important}#ccArenaModal .cc-arena-skip button:disabled{opacity:.4;cursor:not-allowed}#ccArenaBoxScore[hidden]{display:none!important}#ccArenaBoxScore{display:block!important}#ccArenaBoxScore table{width:100%;border-collapse:collapse;font-size:12px}#ccArenaBoxScore th,#ccArenaBoxScore td{padding:5px 7px;border-bottom:1px solid #354255;text-align:left}#ccArenaBoxScore th:not(:first-child),#ccArenaBoxScore td:not(:first-child){text-align:right}
+#ccArenaModal .cc-arena-skip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:center;background:#171e2b;border:1px solid #354255;border-radius:10px;padding:9px}#ccArenaModal .cc-arena-skip strong{grid-column:1/-1;color:#f2d29b;font-size:12px}#ccArenaModal .cc-arena-skip button{margin:0;min-height:38px;padding:7px 4px;font-size:11px;background:#303947!important;color:#fff!important;border:1px solid #687386!important}#ccArenaModal .cc-arena-skip button:disabled{opacity:.4;cursor:not-allowed}#ccArenaBoxScore[hidden]{display:none!important}#ccArenaBoxScore{display:block!important;box-sizing:border-box;background:#171e2b;border:1px solid #354255;border-radius:10px;padding:10px;overflow-x:hidden;width:100%;min-width:0}#ccArenaBoxScore table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px}#ccArenaBoxScore th,#ccArenaBoxScore td{box-sizing:border-box;padding:5px 4px;border-bottom:1px solid #354255;text-align:left;overflow-wrap:anywhere;word-break:normal}#ccArenaBoxScore th:not(:first-child),#ccArenaBoxScore td:not(:first-child){text-align:center}#ccArenaBoxScore .cc-arena-box-title{margin:0 0 2px;text-align:center;color:#f2d29b;font-size:15px;letter-spacing:.04em}#ccArenaBoxScore .cc-arena-box-period{text-align:center;margin:0 0 8px;color:#aeb9c8;font-size:11px}#ccArenaBoxScore .cc-arena-box-team{margin:8px 0 12px;min-width:0}#ccArenaBoxScore .cc-arena-team-score{font-weight:800;color:#f2d29b;margin-bottom:3px}#ccArenaBoxScore .cc-arena-team-total{font-size:11px}
 #ccArenaModal .cc-arena-controls button{margin:0;min-height:48px}
 #ccArenaPlay{background:linear-gradient(180deg,#55c995,#24764f)!important;color:#07180f!important}
 #ccArenaStatus{margin:0;padding:10px 12px;background:#171e2b;border:1px solid #354255;border-radius:10px;color:#d9e1eb;font-size:13px;line-height:1.45}
-#ccArenaBoxScore{background:#171e2b;border:1px solid #354255;border-radius:10px;padding:12px;overflow-x:auto}
-#ccArenaBoxScore table{min-width:420px}
-#ccArenaBoxScore h3{margin:0 0 8px;color:#f2d29b}
-#ccArenaBoxScore .cc-arena-team-score{font-weight:800;color:#f2d29b}
+ 
 #ccArenaModal .cc-arena-note{font-size:11px;color:#9daaba;margin:0 2px;line-height:1.4}
 @media(max-width:700px){#ccArenaModal{padding-left:6px;padding-right:6px}#ccArenaModal .cc-arena-head h2{font-size:15px}#ccArenaModal .cc-arena-controls{grid-template-columns:1fr}#ccArenaModal .cc-arena-skip{grid-template-columns:repeat(3,minmax(0,1fr))}#ccArenaModal .cc-arena-stage{padding:3px}}
 #betsDoneBettingModal{z-index:2147483101!important}
@@ -15101,7 +15098,7 @@ window.addEventListener("load",setup);
 </div>
 </div>
  
-<script id="cc-2d-arena-v5-5">
+<script id="cc-2d-arena-v5-8">
 (function(){
 "use strict";
 var modal=document.getElementById("ccArenaModal"),canvas=document.getElementById("ccArenaCanvas");
@@ -15153,13 +15150,31 @@ ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
  ctx.moveTo(left?hoop+5:hoop-5,340);ctx.lineTo(left?hoop+25:hoop-25,340);ctx.stroke();
  ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
 });
-/* Small home-team crest at center court: text monogram fallback when no image asset exists. */
-var home=String(homeName||"CAL CITY").toUpperCase(),brand=colors[homeName]||"#25344b";
-ctx.save();ctx.globalAlpha=.96;ctx.fillStyle="#f3dfbd";ctx.beginPath();ctx.arc(600,337,43,0,Math.PI*2);ctx.fill();
-ctx.lineWidth=5;ctx.strokeStyle=brand;ctx.stroke();
-ctx.fillStyle=brand;ctx.font="bold 22px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
-var initials=home.split(/\s+/).map(function(w){return w.charAt(0);}).join("").slice(0,3);
-ctx.fillText(initials||"CC",600,336);ctx.restore();
+/* Use the exact team logo images already embedded in the Business tab.
+   Team 0 is the home side in the arena; retain the monogram if no match exists. */
+var home=String(homeName||"").trim(),brand=colors[homeName]||"#25344b";
+var logoImgs=Array.prototype.slice.call(document.querySelectorAll(".city-place-icon img[alt]"));
+var homeLogo=logoImgs.find(function(img){
+ var alt=String(img.getAttribute("alt")||"").replace(/\s+team\s+logo$/i,"").trim();
+ return alt.toLowerCase()===home.toLowerCase();
+});
+var logoDrawn=false;
+if(homeLogo&&homeLogo.complete&&homeLogo.naturalWidth>0){
+ ctx.save();ctx.globalAlpha=.96;
+ ctx.beginPath();ctx.arc(600,337,48,0,Math.PI*2);ctx.clip();
+ var iw=homeLogo.naturalWidth,ih=homeLogo.naturalHeight,scale=Math.min(88/iw,88/ih);
+ var dw=iw*scale,dh=ih*scale;
+ ctx.drawImage(homeLogo,600-dw/2,337-dh/2,dw,dh);
+ ctx.restore();logoDrawn=true;
+}
+if(!logoDrawn){
+ var homeLabel=home.toUpperCase();
+ ctx.save();ctx.globalAlpha=.96;ctx.fillStyle="#f3dfbd";ctx.beginPath();ctx.arc(600,337,43,0,Math.PI*2);ctx.fill();
+ ctx.lineWidth=5;ctx.strokeStyle=brand;ctx.stroke();
+ ctx.fillStyle=brand;ctx.font="bold 22px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+ var initials=homeLabel.split(/\s+/).map(function(w){return w.charAt(0);}).join("").slice(0,3);
+ ctx.fillText(initials||"CC",600,336);ctx.restore();
+}
 rect(465,42,270,11,"#182333");rect(470,44,260,3,"#d7b47e");
 rect(465,620,270,5,"#182333");
 }
@@ -15189,32 +15204,37 @@ function drawScore(data,progress,periodLabel){var a=data.teams[0],b=data.teams[1
 function buildPlays(data){
 var plays=[];
 for(var q=0;q<4;q++){
- var quarterEvents=[];
+ var lanes=[];
  data.teams.forEach(function(team,ti){
   (team.players||[]).forEach(function(p,pi){
-   var pts=Number((p.quarters||[])[q]&&p.quarters[q].pts)||0;
-   var reb=Number((p.quarters||[])[q]&&p.quarters[q].rebs)||0;
+   var lane=[],pts=Number((p.quarters||[])[q]&&(p.quarters[q].pts))||0;
+   var reb=Number((p.quarters||[])[q]&&(p.quarters[q].rebs))||0;
    var remaining=pts,seq=0;
    while(remaining>0){
     var value=(remaining>=3&&((seq+pi+q)%3===0))?3:2;
     if(value>remaining)value=1;
     var kind=value===3?"three":value===1?"freeThrow":((seq+pi)%4===0?"dunk":((seq%2)?"layup":"jumper"));
-    /* Passing and driving are presentation events before the scoring action. */
-    if(seq%2===0)quarterEvents.push({q:q,team:ti,player:(pi+1)%Math.max(1,team.players.length),target:pi,kind:"pass",points:0});
-    if(kind==="layup"||kind==="dunk")quarterEvents.push({q:q,team:ti,player:pi,kind:"drive",points:0});
-    quarterEvents.push({q:q,team:ti,player:pi,kind:kind,points:value});
+    if(seq%2===0)lane.push({q:q,team:ti,player:(pi+1)%Math.max(1,team.players.length),target:pi,kind:"pass",points:0});
+    if(kind==="layup"||kind==="dunk")lane.push({q:q,team:ti,player:pi,kind:"drive",points:0});
+    lane.push({q:q,team:ti,player:pi,kind:kind,points:value});
     remaining-=value;seq++;
    }
-   for(var r=0;r<reb;r++)quarterEvents.push({q:q,team:ti,player:pi,kind:"rebound",points:0});
+   for(var r=0;r<reb;r++)lane.push({q:q,team:ti,player:pi,kind:"rebound",points:0});
+   lanes.push(lane);
   });
  });
- /* Keep event timing inside its actual quarter; no cross-quarter drift. */
+ /* Interleave every player lane so the live box score advances across the
+    roster throughout the quarter instead of completing one player at a time. */
+ var quarterEvents=[],max=0;
+ lanes.forEach(function(lane){if(lane.length>max)max=lane.length;});
+ for(var step=0;step<max;step++){
+  lanes.forEach(function(lane){if(lane[step])quarterEvents.push(lane[step]);});
+ }
  quarterEvents.forEach(function(ev,i){ev.localTime=(i+1)/(quarterEvents.length+1);plays.push(ev);});
 }
 /* Overtime is already included in the official player totals. Add those points
-   and rebounds at the final whistle so the live replay never shows OT stats
-   during regulation, but the completed box score reconciles to the official
-   game result. q=3/localTime=1 makes these events visible only at progress 1. */
+   and rebounds at the final whistle so the replay never shows OT stats during
+   regulation. */
 data.teams.forEach(function(team,ti){
  (team.players||[]).forEach(function(p,pi){
   (Array.isArray(p.overtime)?p.overtime:[]).forEach(function(ot){
@@ -15247,15 +15267,26 @@ return result;
 }
 function drawLiveStats(data,plays,progress){
 var totals={};data.teams.forEach(function(team,ti){(team.players||[]).forEach(function(p,pi){totals[ti+":"+pi]={pts:0,reb:0};});});
-for(var n=0;n<plays.length;n++){var ev=plays[n],eventProgress=(ev.q+ev.localTime)/4;if(eventProgress>progress)continue;var key=ev.team+":"+ev.player;if(!totals[key])continue;if(ev.kind==="rebound")totals[key].reb++;else if(ev.points>0)totals[key].pts+=Number(ev.points)||0;}
+for(var n=0;n<plays.length;n++){
+ var ev=plays[n],eventProgress=(ev.q+ev.localTime)/4;
+ if(eventProgress>progress)continue;
+ var key=ev.team+":"+ev.player;if(!totals[key])continue;
+ if(ev.kind==="rebound")totals[key].reb++;
+ else if(ev.points>0)totals[key].pts+=Number(ev.points)||0;
+}
 data.teams.forEach(function(team,ti){
- var x=ti===0?14:916,w=270;rect(x,150,w,190,"#101827eF");rect(x+4,154,w-8,182,"#1b2a3b");
- rect(x+4,154,w-8,29,colors[team.name]||"#34445a");
- text(String(team.name||"TEAM").toUpperCase(),x+14,174,14,"#fff");
- text("PLAYER",x+12,199,10,"#f1d39f");text("PTS",x+188,199,10,"#f1d39f","right");text("REB",x+250,199,10,"#f1d39f","right");
- (team.players||[]).forEach(function(p,pi){var t=totals[ti+":"+pi]||{pts:0,reb:0},y=224+pi*34;
-  text(String(p.name||p.pos||"Player").slice(0,17),x+12,y,12,"#fff");
-  text(String(t.pts),x+188,y,13,"#fff","right");text(String(t.reb),x+250,y,13,"#fff","right");
+ var x=ti===0?12:928,w=260,top=68;
+ rect(x,top,w,126,"#101827eF");rect(x+3,top+3,w-6,120,"#1b2a3b");
+ rect(x+3,top+3,w-6,23,colors[team.name]||"#34445a");
+ text(String(team.name||"TEAM").toUpperCase(),x+10,top+19,11,"#fff");
+ text("PLAYER",x+10,top+43,9,"#f1d39f");
+ text("PTS",x+190,top+43,9,"#f1d39f","right");
+ text("REB",x+245,top+43,9,"#f1d39f","right");
+ (team.players||[]).forEach(function(p,pi){
+  var t=totals[ti+":"+pi]||{pts:0,reb:0},y=top+63+pi*17;
+  text(String(p.name||p.pos||"Player").slice(0,16),x+10,y,10,"#fff");
+  text(String(t.pts),x+190,y,10,"#fff","right");
+  text(String(t.reb),x+245,y,10,"#fff","right");
  });
 });
 }
@@ -15299,10 +15330,10 @@ function parseResult(){var output=document.getElementById("seasonOutput");if(!ou
 function renderBox(data,plays,progress){
 var totals={};data.teams.forEach(function(t,ti){(t.players||[]).forEach(function(p,pi){totals[ti+":"+pi]={pts:0,reb:0};});});
 if(plays){for(var n=0;n<plays.length;n++){var ev=plays[n],ep=(ev.q+ev.localTime)/4;if(ep>progress)continue;var k=ev.team+":"+ev.player;if(!totals[k])continue;if(ev.kind==="rebound")totals[k].reb++;else if(ev.points>0)totals[k].pts+=Number(ev.points)||0;}}
-var html="<h3>Live official box score — "+safe(data.stage)+"</h3>";
-data.teams.forEach(function(t,ti){var teamPts=0;html+='<div style="margin:10px 0"><div class="cc-arena-team-score">'+safe(t.name)+"</div><table><thead><tr><th>Player</th><th>PTS</th><th>REB</th></tr></thead><tbody>";
-t.players.forEach(function(p,pi){var v=totals[ti+":"+pi]||{pts:0,reb:0};teamPts+=v.pts;html+="<tr><td>"+safe(p.name)+" ("+safe(p.pos)+")</td><td>"+v.pts+"</td><td>"+v.reb+"</td></tr>";});
-html+="</tbody></table><strong>"+teamPts+" points so far</strong></div>";});
+var html="<h3 class=\"cc-arena-box-title\">OFFICIAL BOX SCORE</h3><p class=\"cc-arena-box-period\">"+safe(data.stage)+"</p>";
+data.teams.forEach(function(t,ti){var teamPts=0;html+='<div class="cc-arena-box-team"><div class="cc-arena-team-score">'+safe(t.name)+'</div><table><colgroup><col style="width:66%"><col style="width:17%"><col style="width:17%"></colgroup><thead><tr><th>Player</th><th>PTS</th><th>REB</th></tr></thead><tbody>';
+t.players.forEach(function(p,pi){var v=totals[ti+":"+pi]||{pts:0,reb:0};teamPts+=v.pts;html+="<tr><td>"+safe(p.name)+"</td><td>"+v.pts+"</td><td>"+v.reb+"</td></tr>";});
+html+="</tbody></table><strong class=\"cc-arena-team-total\">"+teamPts+" points so far</strong></div>";});
 if(data.ot)html+='<p class="tiny">Overtime periods: '+data.ot+'</p>';box.innerHTML=html;
 }
 function setSkipEnabled(on){skipButtons.forEach(function(b){b.disabled=!on;});}
