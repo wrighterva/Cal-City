@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- CAL CITY — VERSION 5.17.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
-<!-- CAL CITY — VERSION 5.17.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
+<!-- CAL CITY — VERSION 5.19.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
+<!-- CAL CITY — VERSION 5.19.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
 <!-- CALVIN'S CITY — VERSION 5.8.210: Clean Import/Export interface; IndexedDB-authoritative live storage; verified startup cutover; atomic backup import and durable export. Preserves existing UI and game systems. -->
 <!-- CALVIN'S CITY — VERSION 5.8.152: Restores interrupted JavaScript tokens and literals; preserves game logic and saved data and navigation refresh; spelling, markup, and CSS typo repairs; preserves existing game logic, CalBank investment framework, storage keys, share ownership, ledgers, and permanent records. -->
 <!-- CALVIN'S CITY — VERSION 5.8.96: prevent Season 29 opening-cash repairs from overwriting cash after CalBank activity. -->
@@ -15138,7 +15138,7 @@ window.addEventListener("load",setup);
 </div>
 </div>
  
-<script id="cc-2d-arena-v5-17">
+<script id="cc-2d-arena-v5-19">
 (function(){
 "use strict";
 var modal=document.getElementById("ccArenaModal"),canvas=document.getElementById("ccArenaCanvas");
@@ -15220,18 +15220,23 @@ for(var row=0;row<3;row++){
 function drawCourt(homeName){
 ctx.clearRect(0,0,W,H);rect(0,0,W,H,"#090e19");
 drawCrowd();
-rect(30,55,1140,565,"#704727");rect(38,63,1124,549,"#c99561");
 for(var y=66;y<610;y+=18){rect(40,y,1120,1,"#b77d4e");if((y/18|0)%2===0)rect(40,y+1,1120,16,"#d5a574");}
-/* Painted team-color keys and bold baseline markings, inspired by the reference game's broadcast court. */
-rect(42,239,168,196,homeName==="Lions"?"#a52b32":"#245a9a");
-rect(990,239,168,196,colors[homeName]==="#d64b43"?"#245a9a":"#a52b32");
+/* Home-court identity: both keys and both apron rails use the home team's colors. */
+var homeCourtColor=colors[homeName]||"#2874c7";
+var homeCourtDark=homeName==="Lions"?"#7f292b":(homeName==="Dunks"?"#98701f":"#194b80");
+rect(30,55,1140,565,homeCourtDark);
+rect(38,63,1124,549,"#c99561");
+for(var apronX=34;apronX<1166;apronX+=32){rect(apronX,56,20,5,homeCourtColor);rect(apronX,614,20,5,homeCourtColor);}
+rect(42,239,168,196,homeCourtDark);
+rect(990,239,168,196,homeCourtDark);
 ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
 ctx.strokeRect(42,65,1116,545);
 /* Team identity rails outside the sidelines. */
-rect(5,65,25,545,"#111827");rect(1170,65,25,545,"#111827");
-ctx.save();ctx.translate(18,337);ctx.rotate(-Math.PI/2);ctx.fillStyle="#f2cf91";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(homeName||"HOME").toUpperCase(),0,0);ctx.restore();
-ctx.save();ctx.translate(1182,337);ctx.rotate(Math.PI/2);ctx.fillStyle="#f2cf91";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("AWAY",0,0);ctx.restore();
+rect(5,65,25,545,homeCourtDark);rect(1170,65,25,545,homeCourtDark);
+ctx.save();ctx.translate(18,337);ctx.rotate(-Math.PI/2);ctx.fillStyle="#fff0d5";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(homeName||"HOME").toUpperCase(),0,0);ctx.restore();
+ctx.save();ctx.translate(1182,337);ctx.rotate(Math.PI/2);ctx.fillStyle="#fff0d5";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(homeName||"HOME").toUpperCase(),0,0);ctx.restore();
 ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;ctx.strokeRect(42,65,1116,545);
+ctx.strokeStyle=homeCourtColor;ctx.lineWidth=5;ctx.strokeRect(45,68,1110,539);
 ctx.beginPath();ctx.moveTo(600,66);ctx.lineTo(600,609);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
  
@@ -15331,7 +15336,7 @@ function sprite(p,x,y,team,frame,active,action,facing,actionPhase){
 var jersey=colors[team]||'#8793a2';
 var seed=(Number(p.index)||0)*1.73+(String(p.name||'').length*.31);
 var phase=frame/260+seed, gait=Math.sin(phase*2.1);
-var stride=gait*(active?10:7), bob=Math.abs(Math.sin(phase*1.05))*1.5;
+var stride=gait*(active?12:9), bob=Math.abs(Math.sin(phase*1.05))*2;
 var dir=facing||1, skin=p.skinColor||['#a96f50','#c58a68','#e0ad83'][Math.abs(Math.floor(seed*7))%3];
 var hair=p.hairColor||['#201c22','#30252a','#47352b'][Math.abs(Math.floor(seed*11))%3];
 var kind=action||'';
@@ -15343,25 +15348,57 @@ x=Math.round(x);y=Math.round(y+bob-jumping);
 ctx.fillStyle='#11182799';ctx.beginPath();ctx.ellipse(x,y+48+jumping,23,7,0,0,Math.PI*2);ctx.fill();
 if(active){ctx.strokeStyle='#ffe39b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+48+jumping,27,8,0,0,Math.PI*2);ctx.stroke();}
 /* Pixel-art head: ears, neck, face, hairline and hairstyle. */
-rect(x-9,y-48,18,20,skin);
-rect(x-11,y-52,22,8,hair);rect(x-12,y-47,4,10,hair);rect(x+8,y-47,4,10,hair);
-rect(x-8,y-53,16,3,hair);
-var hairStyle=Math.abs(Math.floor(seed*13))%3;
-if(hairStyle===0){rect(x-10,y-55,20,5,hair);rect(x-7,y-58,14,4,hair);}
-else if(hairStyle===1){rect(x-9,y-57,18,6,hair);rect(x+5,y-54,8,9,hair);}
-else{rect(x-12,y-53,24,5,hair);rect(x-8,y-59,16,5,hair);}
-rect(x-5,y-40,3,2,'#171820');rect(x+3,y-40,3,2,'#171820');
-rect(x-3,y-33,6,3,'#704b3c');rect(x-3,y-29,6,4,skin);
+/* Layered pixel head: shaped jaw, ears, facial planes and individual hair silhouettes. */
+rect(x-11,y-49,22,17,'#182131');
+rect(x-9,y-49,18,17,skin);rect(x-7,y-34,14,4,skin);
+rect(x-13,y-44,3,7,skin);rect(x+10,y-44,3,7,skin);
+rect(x-10,y-47,3,5,'#d69a78');rect(x+7,y-47,3,5,'#d69a78');
+var hairStyle=Math.abs(Math.floor(seed*13))%5;
+if(hairStyle===0){
+ rect(x-12,y-54,24,8,hair);rect(x-9,y-59,18,7,hair);rect(x-6,y-62,12,4,hair);
+ rect(x-13,y-49,4,9,hair);rect(x+9,y-49,4,8,hair);
+}else if(hairStyle===1){
+ rect(x-12,y-55,24,8,hair);rect(x-9,y-60,18,6,hair);
+ rect(x+7,y-53,7,15,hair);rect(x+10,y-40,4,7,hair);
+}else if(hairStyle===2){
+ rect(x-13,y-53,26,7,hair);rect(x-10,y-59,20,7,hair);
+ rect(x-13,y-47,5,9,hair);rect(x+8,y-47,5,9,hair);
+ rect(x-8,y-62,5,4,hair);rect(x+2,y-63,5,5,hair);
+}else if(hairStyle===3){
+ rect(x-12,y-54,24,8,hair);rect(x-10,y-59,20,6,hair);
+ rect(x-12,y-48,5,14,hair);rect(x+7,y-48,5,14,hair);
+ rect(x-5,y-62,10,4,hair);
+}else{
+ rect(x-12,y-54,24,8,hair);rect(x-9,y-59,18,6,hair);
+ rect(x-14,y-51,5,11,hair);rect(x+9,y-51,5,11,hair);
+ rect(x-7,y-62,14,4,hair);
+}
+/* Eyes, brows, nose, cheek highlights and mouth are readable at game scale. */
+rect(x-7,y-44,5,2,'#30252a');rect(x+2,y-44,5,2,'#30252a');
+rect(x-6,y-41,3,3,'#171820');rect(x+3,y-41,3,3,'#171820');
+rect(x-7,y-43,2,1,'#fff1df');rect(x+3,y-43,2,1,'#fff1df');
+rect(x-1,y-39,3,5,'#9b6551');rect(x+1,y-36,3,2,'#754b40');
+rect(x-7,y-35,4,2,'#d18a77');rect(x+4,y-35,4,2,'#d18a77');
+rect(x-4,y-32,8,2,'#583b37');
+rect(x-3,y-29,6,5,skin);
 /* Neck and broad shoulders. */
-rect(x-5,y-27,10,7,skin);
-rect(x-20,y-24,40,8,jersey);
-rect(x-23,y-20,7,20,skin);rect(x+16,y-20,7,20,skin);
-/* Sleeveless jersey with dark outline, side panels, collar and hem. */
-rect(x-19,y-22,38,31,'#172131');
-rect(x-16,y-21,32,27,jersey);
-rect(x-13,y-21,4,25,'#f1dfbd');rect(x+9,y-21,4,25,'#f1dfbd');
-rect(x-6,y-21,12,3,'#f6ead4');rect(x-15,y+2,30,3,'#f6ead4');
-rect(x-12,y-13,24,12,jersey);
+rect(x-5,y-27,10,8,skin);
+/* Pixel silhouette gives the shoulders, waist and jersey hem a more athletic shape. */
+rect(x-14,y-23,28,5,'#172131');
+rect(x-20,y-21,40,8,'#172131');
+rect(x-18,y-18,36,20,'#172131');
+rect(x-15,y-20,30,25,jersey);
+rect(x-18,y-18,5,19,jersey);rect(x+13,y-18,5,19,jersey);
+rect(x-13,y-20,4,23,'#f1dfbd');rect(x+9,y-20,4,23,'#f1dfbd');
+rect(x-6,y-22,12,4,'#f6ead4');
+rect(x-14,y+1,28,4,'#f6ead4');
+rect(x-11,y-14,22,12,jersey);
+rect(x-15,y-17,3,17,'#ffffff66');rect(x+12,y-17,3,17,'#11182788');
+rect(x-18,y-22,7,4,'#f4e6ca');rect(x+11,y-22,7,4,'#f4e6ca');
+rect(x-5,y-18,10,2,'#ffffff99');
+/* Team-color side panels and small chest trim. */
+rect(x-10,y-17,3,15,'#26364a');rect(x+7,y-17,3,15,'#26364a');
+rect(x-8,y-1,16,2,'#f4e6ca');
 /* Team-colored highlight and jersey number panel. */
 rect(x-8,y-15,16,13,'#ffffff22');
 var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
@@ -15380,12 +15417,20 @@ function limb(x1,y1,x2,y2,w){
  ctx.strokeStyle='#182131';ctx.lineWidth=w+3;ctx.lineCap='square';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
  ctx.strokeStyle=skin;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
 }
-limb(x-17,y-17,leftElbow.x,leftElbow.y,7);limb(leftElbow.x,leftElbow.y,leftHand.x,leftHand.y,6);
-limb(x+17,y-17,rightElbow.x,rightElbow.y,7);limb(rightElbow.x,rightElbow.y,rightHand.x,rightHand.y,6);
-rect(leftHand.x-4,leftHand.y-3,8,7,skin);rect(rightHand.x-4,rightHand.y-3,8,7,skin);
+limb(x-17,y-17,leftElbow.x,leftElbow.y,8);limb(leftElbow.x,leftElbow.y,leftHand.x,leftHand.y,6);
+limb(x+17,y-17,rightElbow.x,rightElbow.y,8);limb(rightElbow.x,rightElbow.y,rightHand.x,rightHand.y,6);
+/* Elbow highlights, wrist tape and palms separate the arm segments visually. */
+rect(leftElbow.x-4,leftElbow.y-3,8,6,skin);rect(rightElbow.x-4,rightElbow.y-3,8,6,skin);
+rect(leftHand.x-5,leftHand.y-4,10,3,'#f3eee3');rect(rightHand.x-5,rightHand.y-4,10,3,'#f3eee3');
+rect(leftHand.x-4,leftHand.y-2,8,7,skin);rect(rightHand.x-4,rightHand.y-2,8,7,skin);
 /* Shorts, waistband and separated legs with alternating running stride. */
-rect(x-19,y+7,38,22,'#172131');rect(x-16,y+8,32,18,jersey);
-rect(x-3,y+8,6,17,'#f1dfbd');rect(x-16,y+24,13,4,'#202a39');rect(x+3,y+24,13,4,'#202a39');
+rect(x-18,y+6,36,23,'#172131');
+rect(x-15,y+7,30,18,jersey);
+rect(x-17,y+8,6,17,'#26364a');rect(x+11,y+8,6,17,'#26364a');
+rect(x-4,y+8,8,17,'#f1dfbd');
+rect(x-15,y+24,12,4,'#202a39');rect(x+3,y+24,12,4,'#202a39');
+rect(x-14,y+11,3,11,'#ffffff66');rect(x+11,y+11,3,11,'#11182788');
+rect(x-7,y+6,14,2,'#f6ead4');
 var legL=x-10+stride,legR=x+5-stride;
 limb(legL,y+27,legL-1,y+42,8);limb(legR,y+27,legR+1,y+42,8);
 /* Socks and chunky pixel sneakers; contract color remains a future data hook. */
@@ -15393,6 +15438,8 @@ var shoe=(p.shoeContract&&p.shoeContract.color)||p.shoeColor||'#f0eee8';
 rect(legL-6,y+39,13,4,'#e8edf1');rect(legR-6,y+39,13,4,'#e8edf1');
 rect(legL-9,y+42,18,8,'#202a39');rect(legL-8,y+42,16,6,shoe);rect(legL-7,y+46,13,2,'#aeb9c6');
 rect(legR-9,y+42,18,8,'#202a39');rect(legR-8,y+42,16,6,shoe);rect(legR-7,y+46,13,2,'#aeb9c6');
+rect(legL-8,y+48,16,2,'#f4f0e7');rect(legR-8,y+48,16,2,'#f4f0e7');
+rect(legL-3,y+43,5,2,'#ffffff88');rect(legR-3,y+43,5,2,'#ffffff88');
 /* Nameplate remains below the feet and follows the player. */
 var label=String(p.name||p.pos||'Player').split(' ').slice(-1)[0].slice(0,10);
 rect(x-34,y+52,68,14,'#101827ee');text(label,x,y+62,9,'#fff','center');
@@ -15451,6 +15498,7 @@ function formations(data,t,progress,play,actionPhase){
 var result=[],attack=play?play.team:Math.floor(t/14000)%2,seconds=t/1000;
 var phase=Math.max(0,Math.min(1,actionPhase||0));
 var dir=attack===0?1:-1;
+var possessionPulse=(Math.sin(seconds*.22)+1)/2;
 /* Three attacking lanes deliberately stay spaced outside the paint until a play develops. */
 var offenseSpots=[
  {x:dir>0?430:770,y:337},
@@ -15468,8 +15516,8 @@ data.teams.forEach(function(team,ti){
   var seed=i*2.094+ti*.8,clock=seconds*.62+seed,x,y;
   if(offense){
    var spot=offenseSpots[i]||offenseSpots[0];
-   x=spot.x+Math.sin(clock*.45)*13;
-   y=spot.y+Math.cos(clock*.38)*10;
+   x=spot.x+Math.sin(clock*.45)*6;
+   y=spot.y+Math.cos(clock*.38)*5;
    if(play&&play.team===ti&&play.player===i){
     if(play.kind==='dribble'){
      x+=teamDir*(18+phase*95);
@@ -15489,18 +15537,18 @@ data.teams.forEach(function(team,ti){
     y+=(337-y)*receiveEase*.18;
    }else if(i===1){
     /* Wing makes a timed cut toward the elbow, then clears back to the sideline. */
-    var wingCut=(Math.sin(seconds*.29+seed)+1)/2;
-    x+=teamDir*wingCut*58;
-    y+=(337-y)*wingCut*.24;
+    var wingCut=(Math.sin(seconds*.19+seed)+1)/2;
+    x+=teamDir*wingCut*76;
+    y+=(337-y)*wingCut*.30;
    }else if(i===2){
     /* Weak-side corner player drifts along the baseline but preserves spacing. */
-    x-=teamDir*((Math.sin(clock*.31)+1)/2)*34;
-    y+=Math.sin(clock*.28)*18;
+    x-=teamDir*((Math.sin(clock*.23)+1)/2)*46;
+    y+=Math.sin(clock*.22)*13;
    }
   }else{
    var ds=defenseSpots[i]||defenseSpots[0];
-   x=ds.x+Math.sin(clock*.42)*9;
-   y=ds.y+Math.cos(clock*.35)*12;
+   x=ds.x+Math.sin(clock*.42)*5;
+   y=ds.y+Math.cos(clock*.35)*7;
    if(play&&play.team===attack){
     if(i===play.player){
      var pressure=play.kind==='drive'||play.kind==='layup'||play.kind==='dunk'?phase:.28+phase*.24;
@@ -15508,9 +15556,9 @@ data.teams.forEach(function(team,ti){
      y+=(337-y)*pressure*.14;
     }else{
      /* Help defense shades toward the lane without collapsing all defenders together. */
-     var help=(play.kind==='drive'||play.kind==='layup'||play.kind==='dunk')?phase*.32:.08;
-     x+=dir*help*34;
-     y+=(337-y)*help*.18;
+     var help=(play.kind==='drive'||play.kind==='layup'||play.kind==='dunk')?phase*.24:.05;
+     x+=dir*help*48;
+     y+=(337-y)*help*.16;
     }
    }
   }
