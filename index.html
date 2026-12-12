@@ -826,6 +826,17 @@ background:#182230!important;
 border:1px solid #526176!important;
 border-radius:8px!important;
 min-height:38px!important}
+.team-shoe-mark{
+display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:22px;
+padding:0 5px;border-radius:5px;background:#263449;border:1px solid #64748b;
+font-size:10px;font-weight:1000;letter-spacing:-.3px;line-height:1;white-space:nowrap;
+}
+.team-shoe-nike{font-size:19px;font-weight:900;transform:scaleX(1.2)}
+.team-shoe-reebok{font-size:10px;letter-spacing:-.5px}
+.team-shoe-puma{font-size:9px;letter-spacing:-.6px}
+.team-shoe-adidas{font-size:9px;letter-spacing:-.5px}
+.team-shoe-newbalance{font-size:11px}
+.team-shoe-none{color:#64748b}
 .team-note{
 color:#9eabba;
 font-size:11px;
@@ -6141,9 +6152,18 @@ const c=contracts[key]||{
 }
 ;
 const citizen=findCitizen(name), hist=findHistory(name);
+const currentSeason=Number(pageState.year)||29;
+const activeShoeDeal=(Array.isArray(citizen.shoeDeals)?citizen.shoeDeals:[]).find(deal=>{
+if(!deal)return false;
+const remaining=Number(deal.yearsRemaining!=null?deal.yearsRemaining:deal.years)||0;
+const start=deal.startYear==null?null:Number(deal.startYear);
+return remaining>0&&(start==null||!Number.isFinite(start)||start<=currentSeason);
+});
+const shoeCompany=activeShoeDeal?String(activeShoeDeal.company||""):"";
 return {
 pos,
 name:name||pos,
+shoeCompany,
 contract:c.value==null?0:Number(c.value)||0,
 years:c.years==null?0:Number(c.years)||0,
 pts:Number(citizen.careerPts??hist.careerPts??0)||0,
@@ -6161,10 +6181,25 @@ titles:Number(citizen.championships??hist.championships??0)||0
 });
 document.getElementById("teamPageTitle").textContent=t.name;
 const pct=(made,attempts)=>attempts>0?(100*made/attempts).toFixed(1)+"%":"—";
+const shoeBrandMark=company=>{
+const marks={"Nike":"✓","Reebok":"RBK","Puma":"PUMA","Adidas":"adidas","New Balance":"NB"};
+const colors={"Nike":"#fff","Reebok":"#d9e7f5","Puma":"#f5f5f5","Adidas":"#fff","New Balance":"#dce8f5"};
+if(!company)return '<span class="team-shoe-none">—</span>';
+const mark=marks[company]||String(company).slice(0,3).toUpperCase();
+return '<span class="team-shoe-mark team-shoe-'+String(company).toLowerCase().replace(/[^a-z]/g,'')+'" title="'+String(company).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" aria-label="'+String(company).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" style="color:'+(colors[company]||"#fff")+'">'+mark+'</span>';
+};
 const franchiseMap=pageState.franchisePlayers&&typeof pageState.franchisePlayers==="object"?pageState.franchisePlayers:(pageState.franchisePlayers={});
 const franchiseName=String(franchiseMap[t.key]||"");
+const currentFranchiseSeason=Number(pageState.year)||29;
+const franchiseGameCounts=pageState.franchisePlayerGameCounts&&typeof pageState.franchisePlayerGameCounts==="object"?pageState.franchisePlayerGameCounts:(pageState.franchisePlayerGameCounts={});
+const franchiseGamesThisSeason=(Array.isArray(pageState.gamesPlayed)?pageState.gamesPlayed:[]).filter(record=>record&&
+(String(record.a||"")===t.key||String(record.b||"")===t.key)).length;
+const franchiseLockedThisSeason=franchiseGamesThisSeason>=3;
 const franchiseOptions=rows.filter(p=>p.name&&p.name!==p.pos).map(p=>'<option value="'+String(p.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" '+(p.name===franchiseName?'selected':'')+'>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+' ('+p.pos+')</option>').join('');
-const rosterTable='<h3>Roster, Contracts &amp; Career Shooting</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Pos.</th><th>Player</th><th>Contract</th><th>Years Left</th><th>GP</th><th>Career PTS</th><th>Career REB</th><th>FGM/FGA</th><th>FG%</th><th>3PM/3PA</th><th>3P%</th><th>FTM/FTA</th><th>FT%</th><th>MVPs</th><th>Titles</th><th>TNR</th><th>Roster Action</th></tr>'+rows.map(p=>'<tr><td><b>'+p.pos+'</b></td><td><b>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>'+(p.name===franchiseName?' <span class="team-note">★ Franchise</span>':'')+'</td><td>'+(p.contract?'$'+p.contract+'M':'$0M')+'</td><td>'+p.years+'</td><td>'+p.games+'</td><td>'+p.pts+'</td><td>'+p.reb+'</td><td>'+p.fgm+'/'+p.fga+'</td><td>'+pct(p.fgm,p.fga)+'</td><td>'+p.tpm+'/'+p.tpa+'</td><td>'+pct(p.tpm,p.tpa)+'</td><td>'+p.ftm+'/'+p.fta+'</td><td>'+pct(p.ftm,p.fta)+'</td><td>'+p.mvps+'</td><td>'+p.titles+'</td><td>'+p.snr+'</td><td>'+(p.name!==p.pos?'<button type="button" class="secondary team-release-player" data-pos="'+p.pos+'">Release</button>':'—')+'</td></tr>').join('')+'</table></div><p class="team-note">Career shooting totals are cumulative official makes and attempts. Percentages are calculated from those totals.</p><div class="card" style="margin-top:12px"><h3>★ Franchise Player</h3><p class="team-note">Designate one player as this team&#39;s franchise player. The designation is saved with the team and can be changed at any time.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="teamFranchisePlayer" style="min-width:180px;flex:1"><option value="">No franchise player</option>'+franchiseOptions+'</select><button type="button" id="saveTeamFranchise" class="goodbtn">Save Franchise Player</button></div><p id="teamManagementMessage" class="team-note" role="status"></p></div>';
+const franchiseManagementControls=franchiseLockedThisSeason
+?'<p class="team-note">★ '+(franchiseName?String(franchiseName).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'No franchise player designated')+' — franchise designation locked after 3 team games this season.</p>'
+:'<p class="team-note">Franchise designation window: '+franchiseGamesThisSeason+' of 3 team games played. Keep the current franchise player by making no change. You may select or change the designation until this team completes its third game. Leaving the selection blank keeps the current designation.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="teamFranchisePlayer" style="min-width:180px;flex:1"><option value="">Keep current designation</option>'+franchiseOptions+'</select><button type="button" id="saveTeamFranchise" class="goodbtn">'+(franchiseName?'Update Franchise Player':'Save Franchise Player')+'</button></div><p id="teamManagementMessage" class="team-note" role="status"></p>';
+const rosterTable='<h3>Roster, Contracts &amp; Career Shooting</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Pos.</th><th>Player</th><th>Shoe</th><th>Contract</th><th>Years Left</th><th>GP</th><th>Career PTS</th><th>Career REB</th><th>FGM/FGA</th><th>FG%</th><th>3PM/3PA</th><th>3P%</th><th>FTM/FTA</th><th>FT%</th><th>MVPs</th><th>Titles</th><th>TNR</th><th>Roster Action</th></tr>'+rows.map(p=>'<tr><td><b>'+p.pos+'</b></td><td><b>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>'+(p.name===franchiseName?' <span class="team-note" title="Franchise Player">★ FP</span>':'')+'</td><td>'+shoeBrandMark(p.shoeCompany)+'</td><td>'+(p.contract?'$'+p.contract+'M':'$0M')+'</td><td>'+p.years+'</td><td>'+p.games+'</td><td>'+p.pts+'</td><td>'+p.reb+'</td><td>'+p.fgm+'/'+p.fga+'</td><td>'+pct(p.fgm,p.fga)+'</td><td>'+p.tpm+'/'+p.tpa+'</td><td>'+pct(p.tpm,p.tpa)+'</td><td>'+p.ftm+'/'+p.fta+'</td><td>'+pct(p.ftm,p.fta)+'</td><td>'+p.mvps+'</td><td>'+p.titles+'</td><td>'+p.snr+'</td><td>'+(p.name!==p.pos?'<button type="button" class="secondary team-release-player" data-pos="'+p.pos+'">Release</button>':'—')+'</td></tr>').join('')+'</table></div><p class="team-note">Career shooting totals are cumulative official makes and attempts. Percentages are calculated from those totals.</p><div class="card" style="margin-top:12px"><h3>★ Franchise Player</h3>'+franchiseManagementControls+'</div>';
 const marketDB=(()=>{
 try{
 return JSON.parse(localStorage.getItem("calvins_city_stock_market_v1")||"null")}
@@ -6185,11 +6220,17 @@ document.getElementById("teamPageModal").classList.add("show");
 const franchiseSave=document.getElementById("saveTeamFranchise");
 if(franchiseSave)franchiseSave.onclick=()=>{
 if(!liveState){const msg=document.getElementById("teamManagementMessage");if(msg)msg.textContent="Team data is in display-only mode; no changes were saved.";return;}
+const season=Number(liveState.year)||29;
+const teamGames=(Array.isArray(liveState.gamesPlayed)?liveState.gamesPlayed:[]).filter(record=>record&&
+ (String(record.a||"")===t.key||String(record.b||"")===t.key)).length;
+if(teamGames>=3){openTeamPage(k);return;}
 const selected=String(document.getElementById("teamFranchisePlayer")?.value||"").trim();
+/* An empty selection means keep the current designation; it is not a request to clear it. */
+if(!selected){const msg=document.getElementById("teamManagementMessage");if(msg)msg.textContent="Current franchise player kept. No change was made.";return;}
 const currentNames=Object.entries(liveState.roster||{}).filter(([key,name])=>key.startsWith(t.key+"_")&&name).map(([,name])=>String(name));
-if(selected&&!currentNames.includes(selected)){const msg=document.getElementById("teamManagementMessage");if(msg)msg.textContent="Choose a player currently on this roster.";return;}
+if(!currentNames.includes(selected)){const msg=document.getElementById("teamManagementMessage");if(msg)msg.textContent="Choose a player currently on this roster.";return;}
 liveState.franchisePlayers=liveState.franchisePlayers&&typeof liveState.franchisePlayers==="object"?liveState.franchisePlayers:{};
-if(selected)liveState.franchisePlayers[t.key]=selected;else delete liveState.franchisePlayers[t.key];
+liveState.franchisePlayers[t.key]=selected;
 if(bridge&&typeof bridge.save==="function")bridge.save();
 openTeamPage(k);
 };
