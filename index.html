@@ -23264,10 +23264,13 @@ rect(465,620,270,5,"#182333");
 }
 function sprite(p,x,y,team,frame,active,action,facing,actionPhase){
 var isHomeTeam=!!(gameData&&gameData.teams&&gameData.teams[0]&&team===gameData.teams[0].name);
-var jersey=isHomeTeam?"#f2e6b8":(colors[team]||"#8793a2");
-var trim=isHomeTeam?"#c9a94e":"#f1e7d5";
-var dark=isHomeTeam?"#8f7130":"#172131";
-var jerseyNumberColor=isHomeTeam?"#263247":"#fff";
+/* Rims keep their signature red uniform even when they are the home team.
+   The light home uniform remains available to distinguish Lions and Dunks. */
+var isRims=team==="Rims";
+var jersey=isRims?"#d64b43":(isHomeTeam?"#f2e6b8":(colors[team]||"#8793a2"));
+var trim=isRims?"#f7eee6":(isHomeTeam?"#c9a94e":"#f1e7d5");
+var dark=isRims?"#7f292b":(isHomeTeam?"#8f7130":"#172131");
+var jerseyNumberColor=isRims?"#fff":(isHomeTeam?"#263247":"#fff");
 var seed=(Number(p.index)||0)*1.73+(String(p.name||"").length*.31);
 var phase=frame/245+seed,gait=Math.sin(phase*2.1);
 var stride=gait*(active?7:5),bob=Math.abs(Math.sin(phase*1.05))*1.2;
@@ -23349,9 +23352,52 @@ function scoreAt(team,progress){
 if(progress>=1)return (team.players||[]).reduce(function(sum,p){
 return sum+(Number(p.pts)||0);},0);var q=Math.min(3,Math.floor(progress*4)),within=Math.max(0,Math.min(1,progress*4-q));return quarterScore(team,q)+Math.floor(qPoints(team,q)*within);}
 function drawScore(data,progress,periodLabel){
-var a=data.teams[0],b=data.teams[1],sa=scoreAt(a,progress),sb=scoreAt(b,progress);if(progress>=1){
-sa=a.score;sb=b.score;}
-rect(280,22,640,58,"#101923");rect(285,27,630,48,"#172c3d");rect(292,34,250,34,colors[a.name]||"#345");rect(658,34,250,34,colors[b.name]||"#345");text(a.name.toUpperCase(),306,58,22,"#fff");text(String(sa),530,59,25,"#fff","right");text(b.name.toUpperCase(),680,58,22,"#fff");text(String(sb),890,59,25,"#fff","right");text(periodLabel,600,57,18,"#f3d39e","center");}
+var a=data.teams[0],b=data.teams[1],sa=scoreAt(a,progress),sb=scoreAt(b,progress);
+if(progress>=1){sa=a.score;sb=b.score;}
+/* Compact horizontal broadcast scoreboard. Keep the existing top-center
+   placement, with each team logo beside its name and score. */
+rect(280,22,640,58,"#0b111b");
+rect(284,26,632,50,"#172333");
+rect(292,32,244,38,"#202d3e");
+rect(664,32,244,38,"#202d3e");
+var leftColor=colors[a.name]||"#52647a",rightColor=colors[b.name]||"#52647a";
+rect(292,32,5,38,leftColor);
+rect(903,32,5,38,rightColor);
+function teamLogo(team,cx,cy){
+ var name=String(team&&team.name||"").trim();
+ var imgs=Array.prototype.slice.call(document.querySelectorAll(".city-place-icon img[alt]"));
+ var logo=imgs.find(function(img){
+  var alt=String(img.getAttribute("alt")||"").replace(/\s+team\s+logo$/i,"").trim();
+  return alt.toLowerCase()===name.toLowerCase();
+ });
+ ctx.save();
+ ctx.fillStyle="#f2eadc";ctx.strokeStyle="#7c899a";ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.arc(cx,cy,13,0,Math.PI*2);ctx.fill();ctx.stroke();
+ if(logo&&logo.complete&&logo.naturalWidth>0){
+  var scale=Math.min(21/logo.naturalWidth,21/logo.naturalHeight);
+  var w=logo.naturalWidth*scale,h=logo.naturalHeight*scale;
+  ctx.drawImage(logo,cx-w/2,cy-h/2,w,h);
+ }else{
+  ctx.fillStyle=leftColor;ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(name.slice(0,1).toUpperCase(),cx,cy);
+ }
+ ctx.restore();
+}
+teamLogo(a,316,51);
+teamLogo(b,884,51);
+var leftName=String(a.name||"").toUpperCase();
+var rightName=String(b.name||"").toUpperCase();
+ctx.save();
+ctx.fillStyle="#f3ead8";ctx.font="bold 14px Arial";ctx.textAlign="left";ctx.textBaseline="middle";
+ctx.fillText(leftName,338,51,112);
+ctx.textAlign="right";ctx.fillText(rightName,862,51,112);
+ctx.restore();
+text(String(sa),518,59,24,"#ffffff","right");
+text(String(sb),682,59,24,"#ffffff","left");
+rect(548,31,104,40,"#101923");
+text(periodLabel,600,48,15,"#f3d39e","center");
+rect(565,62,70,2,"#8d9bad");
+}
 function buildPlays(data){
 var plays=[];
 for(var q=0;q<4;q++){
