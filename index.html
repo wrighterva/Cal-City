@@ -23126,9 +23126,11 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  rect(left?boardX+6:boardX-26,rimY-6,17,12,"#354b63");
  /* Compact overhead net: the opening attaches to the rim and narrows
     toward a short throat aligned with the court's length. */
- var netLength=18;
- var netTopRX=14,netTopRY=23,netBottomRX=7,netBottomRY=11;
- var netStrands=12;
+ /* The net is a compact tapered cone extending from the rim toward the
+    playing surface. Its length is scaled for the landscape court view. */
+ var netLength=34;
+ var netTopRX=14,netTopRY=23,netBottomRX=6.5,netBottomRY=10.5;
+ var netStrands=16;
  ctx.lineCap="round";
  ctx.lineJoin="round";
  
@@ -23138,7 +23140,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
   var rx=netTopRX+(netBottomRX-netTopRX)*curve;
   var ry=netTopRY+(netBottomRY-netTopRY)*curve;
   return {
-   x:rimCx+basketDir*netLength*t+Math.cos(angle)*rx,
+   x:rimCx+basketDir*(netLength*t+2.5*Math.sin(Math.PI*t))+Math.cos(angle)*rx,
    y:rimY+Math.sin(angle)*ry
   };
  }
@@ -23167,7 +23169,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  for(var ring=1;ring<=3;ring++){
   var ringT=ring/4;
   var ringCurve=ringT*ringT*(3-2*ringT);
-  var ringX=rimCx+basketDir*netLength*ringT;
+  var ringX=rimCx+basketDir*(netLength*ringT+2.5*Math.sin(Math.PI*ringT));
   var ringRX=netTopRX+(netBottomRX-netTopRX)*ringCurve;
   var ringRY=netTopRY+(netBottomRY-netTopRY)*ringCurve;
   ctx.strokeStyle=ring===3?"#d9d2c6":"#eee8dc";
@@ -23643,7 +23645,7 @@ else{
      /* The ball clears the rim center, then travels through the net throat
         toward the court. Shrinking slightly gives a convincing top-down
         depth cue without changing the official scoring result. */
-     bx=hoopX+teamDir*(drop*18);
+     bx=hoopX+teamDir*(drop*34);
      by=hoopY+Math.sin(drop*Math.PI)*2;
     }
    }
