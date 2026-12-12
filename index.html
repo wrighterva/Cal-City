@@ -23124,61 +23124,95 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  rect(boardX-8,321,16,32,"#17263c");
  rect(left?boardX+3:boardX-23,rimY-9,20,18,"#8297aa");
  rect(left?boardX+6:boardX-26,rimY-6,17,12,"#354b63");
- /* Rim and net share one top-down perspective. The rim is an oval whose
-    short axis follows the baseline-to-court direction; the net tapers
-    away from the rim toward the playing surface. */
- var netStartX=rimCx+basketDir*13;
- var netEndX=rimCx+basketDir*49;
- var netTopRX=18,netTopRY=29,netBottomRX=10,netBottomRY=19;
+ /* Compact overhead net: the opening attaches to the rim and narrows
+    toward a short throat aligned with the court's length. */
+ var netLength=18;
+ var netTopRX=14,netTopRY=23,netBottomRX=7,netBottomRY=11;
+ var netStrands=12;
  ctx.lineCap="round";
  ctx.lineJoin="round";
- /* Net is drawn first so the metal rim visibly sits over its attachment. */
- ctx.strokeStyle="#7d7468";ctx.lineWidth=4;
+ 
+ function netPoint(strandIndex,t){
+  var angle=(Math.PI*2*strandIndex)/netStrands;
+  var curve=t*t*(3-2*t);
+  var rx=netTopRX+(netBottomRX-netTopRX)*curve;
+  var ry=netTopRY+(netBottomRY-netTopRY)*curve;
+  return {
+   x:rimCx+basketDir*netLength*t+Math.cos(angle)*rx,
+   y:rimY+Math.sin(angle)*ry
+  };
+ }
+ 
+ /* A muted inner edge makes the cord appear tied beneath the orange rim. */
+ ctx.strokeStyle="#8c8173";
+ ctx.lineWidth=2.2;
  ctx.beginPath();
  ctx.ellipse(rimCx,rimY,netTopRX,netTopRY,0,0,Math.PI*2);
  ctx.stroke();
- ctx.strokeStyle="#f8f3e9";ctx.lineWidth=2.1;
- for(var strand=0;strand<12;strand++){
-  var a=(Math.PI*2*strand)/12;
-  var sx=rimCx+Math.cos(a)*netTopRX;
-  var sy=rimY+Math.sin(a)*netTopRY;
-  var ex=netEndX+Math.cos(a)*netBottomRX;
-  var ey=rimY+Math.sin(a)*netBottomRY;
+ 
+ /* Twelve continuous cords curve inward instead of forming a long mesh tube. */
+ ctx.strokeStyle="#f7f1e7";
+ ctx.lineWidth=1.65;
+ for(var strand=0;strand<netStrands;strand++){
+  var top=netPoint(strand,0);
+  var bottom=netPoint(strand,1);
+  var mid=netPoint(strand,.52);
   ctx.beginPath();
-  ctx.moveTo(sx,sy);
-  ctx.quadraticCurveTo((sx+ex)/2+basketDir*5,(sy+ey)/2,ex,ey);
+  ctx.moveTo(top.x,top.y);
+  ctx.quadraticCurveTo(mid.x,mid.y,bottom.x,bottom.y);
   ctx.stroke();
  }
- /* Two intermediate woven hoops create a tapered, diamond-mesh net. */
+ 
+ /* Three oval woven bands follow the tapered net profile. */
  for(var ring=1;ring<=3;ring++){
-  var t=ring/4;
-  var ringX=rimCx+(netEndX-rimCx)*t;
-  var rx=netTopRX+(netBottomRX-netTopRX)*t;
-  var ry=netTopRY+(netBottomRY-netTopRY)*t;
+  var ringT=ring/4;
+  var ringCurve=ringT*ringT*(3-2*ringT);
+  var ringX=rimCx+basketDir*netLength*ringT;
+  var ringRX=netTopRX+(netBottomRX-netTopRX)*ringCurve;
+  var ringRY=netTopRY+(netBottomRY-netTopRY)*ringCurve;
+  ctx.strokeStyle=ring===3?"#d9d2c6":"#eee8dc";
+  ctx.lineWidth=ring===3?1.9:1.35;
   ctx.beginPath();
-  ctx.ellipse(ringX,rimY,rx,ry,0,0,Math.PI*2);
+  ctx.ellipse(ringX,rimY,ringRX,ringRY,0,0,Math.PI*2);
   ctx.stroke();
  }
- /* Fine diagonal weave between neighboring longitudinal strands. */
- for(var weave=0;weave<12;weave++){
-  var a1=(Math.PI*2*weave)/12;
-  var a2=(Math.PI*2*(weave+1))/12;
-  var sx1=rimCx+Math.cos(a1)*netTopRX;
-  var sy1=rimY+Math.sin(a1)*netTopRY;
-  var ex2=netEndX+Math.cos(a2)*netBottomRX;
-  var ey2=rimY+Math.sin(a2)*netBottomRY;
-  ctx.beginPath();ctx.moveTo(sx1,sy1);ctx.lineTo(ex2,ey2);ctx.stroke();
+ 
+ /* Alternating single diagonals create small diamond openings without
+    the doubled cross-hatching that made the earlier net look tangled. */
+ ctx.strokeStyle="#eee8de";
+ ctx.lineWidth=1.05;
+ for(var segment=0;segment<3;segment++){
+  for(var weave=0;weave<netStrands;weave++){
+   var next=(weave+1)%netStrands;
+   var p1=netPoint(weave,segment/4);
+   var p2=netPoint(next,(segment+1)/4);
+   ctx.beginPath();
+   ctx.moveTo(p1.x,p1.y);
+   ctx.lineTo(p2.x,p2.y);
+   ctx.stroke();
+  }
  }
+ 
  /* Rim: dark underside, orange metal tube, bright top highlight and
-    small mounting tabs aligned with the board-side rim connection. */
- ctx.strokeStyle="#713015";ctx.lineWidth=10;
- ctx.beginPath();ctx.ellipse(rimCx,rimY,19,30,0,0,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#e56f27";ctx.lineWidth=7;
- ctx.beginPath();ctx.ellipse(rimCx,rimY-1,18,29,0,0,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#ffbd70";ctx.lineWidth=2.2;
- ctx.beginPath();ctx.ellipse(rimCx-basketDir*1,rimY-2,14,25,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+    mounting tabs aligned with the backboard-side rim connection. */
+ ctx.strokeStyle="#713015";
+ ctx.lineWidth=10;
+ ctx.beginPath();
+ ctx.ellipse(rimCx,rimY,19,30,0,0,Math.PI*2);
+ ctx.stroke();
+ ctx.strokeStyle="#e56f27";
+ ctx.lineWidth=7;
+ ctx.beginPath();
+ ctx.ellipse(rimCx,rimY-1,18,29,0,0,Math.PI*2);
+ ctx.stroke();
+ ctx.strokeStyle="#ffbd70";
+ ctx.lineWidth=2.2;
+ ctx.beginPath();
+ ctx.ellipse(rimCx-basketDir*1,rimY-2,14,25,0,Math.PI*1.08,Math.PI*1.92);
+ ctx.stroke();
  rect(rimCx-basketDir*16-3,rimY-4,6,8,"#ffd08d");
  rect(rimCx-basketDir*16-2,rimY+5,5,6,"#d85e22");
+ 
  /* Board bolts and a small floor-level brace finish the assembly. */
  rect(boardX-5,291,10,4,"#f3f5ed");
  rect(boardX-5,379,10,4,"#f3f5ed");
@@ -23609,7 +23643,7 @@ else{
      /* The ball clears the rim center, then travels through the net throat
         toward the court. Shrinking slightly gives a convincing top-down
         depth cue without changing the official scoring result. */
-     bx=hoopX+teamDir*(drop*34);
+     bx=hoopX+teamDir*(drop*18);
      by=hoopY+Math.sin(drop*Math.PI)*2;
     }
    }
