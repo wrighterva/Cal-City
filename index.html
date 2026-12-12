@@ -22,6 +22,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <meta name="calvins-city-build" content="5.8.230">
+<meta name="cal-city-arena-revision" content="5.33.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -22855,7 +22856,7 @@ modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
 var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=180000,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
-Lions:"#d64b43",Rims:"#2874c7",Dunks:"#e5b23f"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
+Lions:"#b59a32",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 var expandButton=document.getElementById("ccArenaExpand"),immersive=false;
 function setImmersive(on){
 immersive=!!on;modal.classList.toggle("cc-arena-immersive",immersive);
@@ -23010,21 +23011,28 @@ drawCrowd();
 for(var y=66;y<610;y+=18){
 rect(40,y,1120,1,"#b77d4e");if((y/18|0)%2===0)rect(40,y+1,1120,16,"#d5a574");}
 /* Home-court identity: both keys and both apron rails use the home team's colors. */
+/* Home identity palette: only painted court areas and the apron change.
+   The hardwood fill and its natural wood tone remain exactly the same. */
 var homeCourtColor=colors[homeName]||"#2874c7";
-var homeCourtDark=homeName==="Lions"?"#7f292b":(homeName==="Dunks"?"#98701f":"#194b80");
+var homeCourtDark=homeName==="Lions"?"#39351f":(homeName==="Dunks"?"#98701f":"#7f292b");
+var homeCourtLine=homeName==="Lions"?"#d0b64a":(homeName==="Dunks"?"#c59d12":"#b83d36");
 rect(30,55,1140,565,homeCourtDark);
+/* Natural hardwood is intentionally unchanged across all home teams. */
 rect(38,63,1124,549,"#c99561");
+/* Colored apron rails frame the hardwood without tinting the wood itself. */
+rect(34,56,1132,5,homeCourtColor);
+rect(34,614,1132,5,homeCourtColor);
 for(var apronX=34;apronX<1166;apronX+=32){
 rect(apronX,56,20,5,homeCourtColor);rect(apronX,614,20,5,homeCourtColor);}
 rect(42,239,168,196,homeCourtDark);
 rect(990,239,168,196,homeCourtDark);
-ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
+ctx.strokeStyle=homeCourtLine;ctx.lineWidth=3;
 ctx.strokeRect(42,65,1116,545);
 /* Team identity rails outside the sidelines. */
 rect(5,65,25,545,homeCourtDark);rect(1170,65,25,545,homeCourtDark);
 ctx.save();ctx.translate(18,337);ctx.rotate(-Math.PI/2);ctx.fillStyle="#fff0d5";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(homeName||"HOME").toUpperCase(),0,0);ctx.restore();
 ctx.save();ctx.translate(1182,337);ctx.rotate(Math.PI/2);ctx.fillStyle="#fff0d5";ctx.font="bold 22px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(homeName||"HOME").toUpperCase(),0,0);ctx.restore();
-ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;ctx.strokeRect(42,65,1116,545);
+ctx.strokeStyle=homeCourtLine;ctx.lineWidth=3;ctx.strokeRect(42,65,1116,545);
 ctx.strokeStyle=homeCourtColor;ctx.lineWidth=5;ctx.strokeRect(45,68,1110,539);
 ctx.beginPath();ctx.moveTo(600,66);ctx.lineTo(600,609);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
@@ -23042,21 +23050,25 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  /* Regulation-style three-point line for a court viewed from above.
     The straight corner sections run parallel to the sidelines; the arc
     joins them at the exact circle intersection on each side. */
- var threeRadius=272,cornerDepth=161;
+ /* 5.35: Regulation-style corner geometry. The corner segments sit close
+    to and parallel with the sidelines, then meet the circular arc exactly. */
+ var threeRadius=272;
+ var cornerTopY=96,cornerBottomY=578;
+ var cornerDepth=(cornerBottomY-cornerTopY)/2;
  var cornerOffset=Math.sqrt(threeRadius*threeRadius-cornerDepth*cornerDepth);
  var cornerX=hoop+(left?cornerOffset:-cornerOffset);
- var topAngle=Math.atan2(-cornerDepth,cornerX-hoop);
- var bottomAngle=Math.atan2(cornerDepth,cornerX-hoop);
- var sidelineX=left?42:1158;
+ var topAngle=Math.atan2(cornerTopY-337,cornerX-hoop);
+ var bottomAngle=Math.atan2(cornerBottomY-337,cornerX-hoop);
+ var baselineX=left?42:1158;
  ctx.beginPath();
- ctx.moveTo(sidelineX,176);
- ctx.lineTo(cornerX,176);
+ ctx.moveTo(baselineX,cornerTopY);
+ ctx.lineTo(cornerX,cornerTopY);
  if(left){
   ctx.arc(hoop,337,threeRadius,topAngle,bottomAngle,false);
  }else{
   ctx.arc(hoop,337,threeRadius,topAngle,bottomAngle-2*Math.PI,true);
  }
- ctx.lineTo(sidelineX,498);
+ ctx.lineTo(baselineX,cornerBottomY);
  ctx.stroke();
  /* Complete, mirrored basket assembly. The glass, rim, net and support
     share one coordinate system so the net visibly hangs from the rim. */
@@ -23128,7 +23140,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
     toward a short throat aligned with the court's length. */
  /* The net is a compact tapered cone extending from the rim toward the
     playing surface. Its length is scaled for the landscape court view. */
- var netLength=34;
+ var netLength=52;
  var netTopRX=14,netTopRY=23,netBottomRX=6.5,netBottomRY=10.5;
  var netStrands=16;
  ctx.lineCap="round";
@@ -23645,7 +23657,7 @@ else{
      /* The ball clears the rim center, then travels through the net throat
         toward the court. Shrinking slightly gives a convincing top-down
         depth cue without changing the official scoring result. */
-     bx=hoopX+teamDir*(drop*34);
+     bx=hoopX-teamDir*(drop*52);
      by=hoopY+Math.sin(drop*Math.PI)*2;
     }
    }
