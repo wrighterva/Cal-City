@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- CAL CITY — VERSION 5.12.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
-<!-- CAL CITY — VERSION 5.12.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
+<!-- CAL CITY — VERSION 5.13.230: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
+<!-- CAL CITY — VERSION 5.13.230: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
 <!-- CALVIN'S CITY — VERSION 5.8.210: Clean Import/Export interface; IndexedDB-authoritative live storage; verified startup cutover; atomic backup import and durable export. Preserves existing UI and game systems. -->
 <!-- CALVIN'S CITY — VERSION 5.8.152: Restores interrupted JavaScript tokens and literals; preserves game logic and saved data and navigation refresh; spelling, markup, and CSS typo repairs; preserves existing game logic, CalBank investment framework, storage keys, share ownership, ledgers, and permanent records. -->
 <!-- CALVIN'S CITY — VERSION 5.8.96: prevent Season 29 opening-cash repairs from overwriting cash after CalBank activity. -->
@@ -15117,7 +15117,7 @@ window.addEventListener("load",setup);
 </div>
 </div>
  
-<script id="cc-2d-arena-v5-12">
+<script id="cc-2d-arena-v5-13">
 (function(){
 "use strict";
 var modal=document.getElementById("ccArenaModal"),canvas=document.getElementById("ccArenaCanvas");
@@ -15163,6 +15163,18 @@ for(var row=0;row<3;row++){
  }
 }
  
+/* Courtside team benches: paired seated figures and dark bench rails. */
+[0,1].forEach(function(side){
+ var start=side===0?430:690,benchY=side===0?43:618;
+ rect(start-12,benchY-5,116,11,"#15243a");
+ for(var n=0;n<4;n++){
+  var bx=start+n*24,k=(n+side*2)%shirts.length;
+  rect(bx,benchY-10,12,8,skin[k%skin.length]);
+  rect(bx-2,benchY-2,16,8,shirts[k]);
+  rect(bx-1,benchY+5,14,3,"#303b4d");
+ }
+});
+ 
 }
  
 function drawCourt(homeName){
@@ -15198,27 +15210,52 @@ ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
  if(left){ctx.moveTo(cornerTop,65);ctx.lineTo(cornerTop,176);ctx.arc(hoop,337,272,-Math.PI/2,Math.PI/2,false);ctx.lineTo(cornerBottom,609);}
  else{ctx.moveTo(cornerTop,65);ctx.lineTo(cornerTop,176);ctx.arc(hoop,337,272,-Math.PI/2,Math.PI/2,true);ctx.lineTo(cornerBottom,609);}
  ctx.stroke();
- /* Side-mounted pixel-art basket: wall/gantry support, glass board, projecting arm, orange rim and net. */
- ctx.save();ctx.shadowColor="#0009";ctx.shadowBlur=4;
- var boardX=left?70:1130,boardY=270,boardW=10,boardH=134;
- rect(left?boardX-7:boardX,boardY,boardW,boardH,"#dce5ed");
- rect(left?boardX-5:boardX+2,boardY+4,3,boardH-8,"#8fa4b8");
- ctx.shadowBlur=0;
- ctx.strokeStyle="#cfe0ee";ctx.lineWidth=3;ctx.strokeRect(left?boardX-12:boardX-2,311,18,52);
- /* Cantilever bracket visibly joins the backboard to the rim mount. */
- ctx.strokeStyle="#313b49";ctx.lineWidth=12;ctx.lineCap="square";ctx.beginPath();
- ctx.moveTo(left?boardX+2:boardX-2,337);ctx.lineTo(left?hoop+24:hoop-24,337);ctx.stroke();
- ctx.strokeStyle="#9aa8b8";ctx.lineWidth=5;ctx.beginPath();
- ctx.moveTo(left?boardX+2:boardX-2,337);ctx.lineTo(left?hoop+24:hoop-24,337);ctx.stroke();
- var rimCx=hoop, rimY=337;
- ctx.fillStyle="#e6e9ed";ctx.fillRect(left?rimCx+17:rimCx-23,rimY-8,8,16);
- ctx.strokeStyle="#e8752a";ctx.lineWidth=6;ctx.beginPath();
- ctx.ellipse(rimCx,rimY,21,9,0,0,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#ffb36c";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(rimCx,rimY-1,18,7,0,Math.PI,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#f7f0e4";ctx.lineWidth=1.6;ctx.beginPath();
- for(var n=0;n<=8;n++){var nx=rimCx-17+n*4.25;ctx.moveTo(nx,rimY+6);ctx.lineTo(rimCx-12+n*3,rimY+38);}
- for(var n=0;n<4;n++){ctx.moveTo(rimCx-14+n*9,rimY+16);ctx.lineTo(rimCx+14-n*9,rimY+16);}
- ctx.moveTo(rimCx-17,rimY+6);ctx.lineTo(rimCx+17,rimY+6);ctx.stroke();
+ /* Pixel-art arena basket assembly, inspired by the reference: padded stanchion,
+    angled steel support, transparent glass board, orange projecting rim and tapered net. */
+ ctx.save();
+ var s=left?1:-1,postX=left?48:1152,boardX=left?82:1118,rimCx=left?116:1084,rimY=337;
+ /* Heavy padded base and upright stanchion behind the baseline. */
+ rect(postX-5,274,22,126,"#17263c");
+ rect(postX-2,279,15,116,"#344b68");
+ rect(postX+1,284,5,106,"#506985");
+ rect(postX-9,392,31,13,"#101827");
+ rect(postX-6,395,25,5,"#78889a");
+ /* Angled support truss with visible joints. */
+ ctx.strokeStyle="#17263c";ctx.lineWidth=16;ctx.lineCap="square";ctx.beginPath();
+ ctx.moveTo(postX+8*s,300);ctx.lineTo(boardX-4*s,325);ctx.lineTo(boardX-4*s,349);ctx.stroke();
+ ctx.strokeStyle="#70859c";ctx.lineWidth=7;ctx.beginPath();
+ ctx.moveTo(postX+8*s,300);ctx.lineTo(boardX-4*s,325);ctx.lineTo(boardX-4*s,349);ctx.stroke();
+ rect(boardX-10,319,20,31,"#24354c");
+ rect(boardX-6,323,12,23,"#8799aa");
+ /* Glass backboard: dark frame, blue-tinted face, inner target square. */
+ rect(boardX-5,284,10,106,"#1c2c43");
+ rect(boardX-3,287,6,100,"#d8e6ef");
+ rect(boardX-2,289,3,96,"#9ebed0");
+ ctx.strokeStyle="#f4f6f5";ctx.lineWidth=2;
+ ctx.strokeRect(left?boardX-2:boardX-10,316,12,42);
+ ctx.strokeStyle="#68869d";ctx.lineWidth=1;ctx.strokeRect(left?boardX-1:boardX-9,318,10,38);
+ /* Rim mount joins the board to the hoop; orange ring is drawn in perspective. */
+ ctx.fillStyle="#aebdca";ctx.fillRect(left?boardX+2:boardX-19,rimY-7,17,14);
+ ctx.fillStyle="#28394f";ctx.fillRect(left?boardX+4:boardX-17,rimY-4,14,8);
+ ctx.strokeStyle="#bd4e1d";ctx.lineWidth=9;ctx.beginPath();
+ ctx.ellipse(rimCx,rimY,24,11,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#ff9b45";ctx.lineWidth=5;ctx.beginPath();
+ ctx.ellipse(rimCx,rimY-2,21,8,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#ffd08d";ctx.lineWidth=1.5;ctx.beginPath();
+ ctx.ellipse(rimCx,rimY-4,17,5,0,Math.PI,Math.PI*2);ctx.stroke();
+ /* Net hangs from the complete circumference, narrowing toward its bottom opening. */
+ ctx.strokeStyle="#f5f0e6";ctx.lineWidth=2;ctx.beginPath();
+ for(var n=0;n<=8;n++){
+  var topX=rimCx-19+n*4.75,bottomX=rimCx-10+n*2.5;
+  ctx.moveTo(topX,rimY+5);ctx.lineTo(bottomX,rimY+42);
+ }
+ for(var row=1;row<=3;row++){
+  var yy=rimY+row*10,half=19-row*2.2;
+  ctx.moveTo(rimCx-half,yy);ctx.lineTo(rimCx+half,yy);
+ }
+ ctx.moveTo(rimCx-10,rimY+42);ctx.lineTo(rimCx+10,rimY+42);ctx.stroke();
+ /* Small floor shadow grounds the basket in the court. */
+ ctx.fillStyle="#1b2638aa";ctx.beginPath();ctx.ellipse(rimCx+3,rimY+47,28,6,0,0,Math.PI*2);ctx.fill();
  ctx.restore();
  ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
 });
@@ -15251,37 +15288,49 @@ rect(465,42,270,11,"#182333");rect(470,44,260,3,"#d7b47e");
 rect(465,620,270,5,"#182333");
 }
 function sprite(p,x,y,team,frame,active,action,facing){
-var c=colors[team]||"#8793a2",phase=frame/210+(Number(p.index)||0)*1.7;
-var gait=Math.sin(phase*1.9),stride=gait*(active?4.5:2.6),bob=Math.abs(Math.sin(phase*1.1))*1.2;
-var jumping=active&&["shoot","three","jumper","layup","dunk","rebound"].indexOf(action)>=0?Math.abs(Math.sin(phase*.9))*10:0;
+var c=colors[team]||"#8793a2",phase=frame/190+(Number(p.index)||0)*1.7;
+var gait=Math.sin(phase*1.7),stride=gait*(active?5.5:3.2),bob=Math.abs(Math.sin(phase*1.15))*1.4;
 var dir=facing||1,skin=p.skinColor||"#bd8665",hair=p.hairColor||"#29232a";
-x=Math.round(x);y=Math.round(y+bob-jumping);
-if(active){ctx.fillStyle="#fff1a8";ctx.beginPath();ctx.ellipse(x,y+30,20,6,0,0,Math.PI*2);ctx.fill();}
-ctx.fillStyle="#392c2588";ctx.beginPath();ctx.ellipse(x,y+27,13,5,0,0,Math.PI*2);ctx.fill();
-/* Pixel-art athlete proportions: hair/head, shoulders, jersey, shorts, separated legs and court shoes. */
-rect(x-7,y-29,14,12,skin);rect(x-8,y-32,16,6,hair);rect(x-9,y-27,3,6,hair);
-rect(x-4,y-24,2,2,"#211c20");rect(x+2,y-24,2,2,"#211c20");
-rect(x-4,y-17,8,4,skin);
-rect(x-12,y-14,24,19,c);rect(x-13,y-12,4,13,skin);rect(x+9,y-12,4,13,skin);
-rect(x-9,y-12,18,3,"#f4e5c8");rect(x-9,y-3,18,3,"#f4e5c8");
-rect(x-10,y+5,9,9,c);rect(x+1,y+5,9,9,c);
-rect(x-9+stride,y+13,7,11,"#222a35");rect(x+2-stride,y+13,7,11,"#222a35");
+var jump=active&&["shoot","three","jumper","layup","dunk","rebound"].indexOf(action)>=0?Math.abs(Math.sin(phase*.85))*13:0;
+x=Math.round(x);y=Math.round(y+bob-jump);
+/* Ground shadow and selection ring. */
+ctx.fillStyle="#18202c88";ctx.beginPath();ctx.ellipse(x,y+34,17,6,0,0,Math.PI*2);ctx.fill();
+if(active){ctx.strokeStyle="#ffe49a";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+33,22,7,0,0,Math.PI*2);ctx.stroke();}
+/* Pixel-art athlete: neck, shaped head, hair, ears and face. */
+rect(x-8,y-34,16,15,skin);rect(x-9,y-37,18,7,hair);
+rect(x-10,y-32,3,8,hair);rect(x+7,y-32,3,8,hair);
+rect(x-5,y-28,3,2,"#171b22");rect(x+3,y-28,3,2,"#171b22");
+rect(x-3,y-22,6,3,skin);
+/* Jersey with contrasting trim, side panels and chest number. */
+rect(x-14,y-19,28,22,c);rect(x-16,y-16,4,13,skin);rect(x+12,y-16,4,13,skin);
+rect(x-11,y-18,3,18,"#f4e5c8");rect(x+8,y-18,3,18,"#f4e5c8");
+rect(x-8,y-18,16,3,"#fff0d5");rect(x-8,y-1,16,3,"#fff0d5");
+rect(x-4,y-15,8,3,"#f8f1df");
+/* Shorts and legs are separate so the running stride reads clearly at game scale. */
+rect(x-12,y+4,10,12,c);rect(x+2,y+4,10,12,c);
+rect(x-10+stride,y+14,8,13,"#222b39");rect(x+2-stride,y+14,8,13,"#222b39");
 var shoe=(p.shoeContract&&p.shoeContract.color)||p.shoeColor||"#f0eee8";
-rect(x-11+stride,y+23,9,5,shoe);rect(x+1-stride,y+23,9,5,shoe);
+rect(x-12+stride,y+26,11,6,shoe);rect(x+1-stride,y+26,11,6,shoe);
+rect(x-11+stride,y+28,8,2,"#aeb8c5");rect(x+2-stride,y+28,8,2,"#aeb8c5");
 var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
-text(num,x,y+1,9,"#fff","center");
-/* Arms change pose with the event: dribble low, pass outward, shot overhead, rebound raised. */
-var armL={x:x-14,y:y-7},armR={x:x+14,y:y-7};
-if(action==="pass"){armR={x:x+24*dir,y:y-4};}
-else if(action==="drive"||action==="layup"){armR={x:x+19*dir,y:y-16};}
-else if(["shoot","three","jumper","freeThrow","dunk"].indexOf(action)>=0){armR={x:x+10*dir,y:y-34};armL={x:x-10*dir,y:y-28};}
-else if(action==="rebound"){armR={x:x+9,y:y-34};armL={x:x-9,y:y-34};}
-else{armR={x:x+17*dir,y:y-3+Math.abs(gait)*4};armL={x:x-17*dir,y:y-3-Math.abs(gait)*3};}
-rect(x-14,y-9,4,8,skin);rect(armL.x-2,armL.y,5,5,skin);
-rect(x+10,y-9,4,8,skin);rect(armR.x-2,armR.y,5,5,skin);
-if(action==="dribble"||action==="drive"){ctx.beginPath();ctx.arc(x+17*dir,y+8+Math.abs(gait)*7,5,0,Math.PI*2);ctx.fillStyle="#c87532";ctx.fill();ctx.strokeStyle="#542b16";ctx.lineWidth=1;ctx.stroke();}
+text(num,x,y-4,10,"#fff","center");
+/* Action-specific arm silhouettes. */
+var leftArm={x:x-18,y:y-10},rightArm={x:x+18,y:y-10};
+if(action==="pass"){rightArm={x:x+29*dir,y:y-4};leftArm={x:x-18,y:y-5};}
+else if(action==="drive"||action==="layup"){rightArm={x:x+24*dir,y:y-17};leftArm={x:x-18,y:y-1};}
+else if(["shoot","three","jumper","freeThrow","dunk"].indexOf(action)>=0){rightArm={x:x+13*dir,y:y-42};leftArm={x:x-12*dir,y:y-34};}
+else if(action==="rebound"){rightArm={x:x+13,y:y-42};leftArm={x:x-13,y:y-42};}
+else if(action==="dribble"){rightArm={x:x+21*dir,y:y+7};leftArm={x:x-19*dir,y:y-7};}
+else{rightArm={x:x+22*dir,y:y-7+Math.abs(gait)*5};leftArm={x:x-22*dir,y:y-7-Math.abs(gait)*4};}
+rect(x-16,y-16,5,10,skin);rect(leftArm.x-3,leftArm.y,7,7,skin);
+rect(x+11,y-16,5,10,skin);rect(rightArm.x-3,rightArm.y,7,7,skin);
+/* Ball is drawn near the dribbling hand; the main ball path is drawn by the replay layer. */
+if(action==="dribble"||action==="drive"){
+ ctx.beginPath();ctx.arc(x+23*dir,y+12+Math.abs(gait)*7,6,0,Math.PI*2);
+ ctx.fillStyle="#c87532";ctx.fill();ctx.strokeStyle="#542b16";ctx.lineWidth=1.5;ctx.stroke();
+}
 var label=String(p.name||p.pos||"Player").split(" ").slice(-1)[0].slice(0,10);
-rect(x-28,y+29,56,12,"#101827ee");text(label,x,y+38,8,"#fff","center");
+rect(x-31,y+34,62,13,"#101827ee");text(label,x,y+44,9,"#fff","center");
 }
 function qPoints(team,q){return (team.players||[]).reduce(function(sum,p){var qs=Array.isArray(p.quarters)?p.quarters:[];return sum+Number(qs[q]&&qs[q].pts||0);},0);}
 function quarterScore(team,q){var n=0;for(var i=0;i<q;i++)n+=qPoints(team,i);return n;}
