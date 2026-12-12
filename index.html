@@ -6148,6 +6148,10 @@ contract:c.value==null?0:Number(c.value)||0,
 years:c.years==null?0:Number(c.years)||0,
 pts:Number(citizen.careerPts??hist.careerPts??0)||0,
 reb:Number(citizen.careerRebs??hist.careerRebs??0)||0,
+fgm:Number(citizen.careerFGM??hist.careerFGM??0)||0,fga:Number(citizen.careerFGA??hist.careerFGA??0)||0,
+tpm:Number(citizen.careerTPM??hist.careerTPM??0)||0,tpa:Number(citizen.careerTPA??hist.careerTPA??0)||0,
+ftm:Number(citizen.careerFTM??hist.careerFTM??0)||0,fta:Number(citizen.careerFTA??hist.careerFTA??0)||0,
+games:Number(citizen.careerGamesPlayed??hist.careerGamesPlayed??0)||0,
 mvps:Number(citizen.mvps??hist.mvps??0)||0,
 /* TNR displays the player's current consecutive-title streak. */
 snr:Number(citizen.currentChampStreak??hist.currentChampStreak??0)||0,
@@ -6156,7 +6160,11 @@ titles:Number(citizen.championships??hist.championships??0)||0
 ;
 });
 document.getElementById("teamPageTitle").textContent=t.name;
-const rosterTable='<h3>Roster &amp; Contracts</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Pos.</th><th>Player</th><th>Contract</th><th>Years Left</th><th>Career PTS</th><th>Career REB</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>'+rows.map(p=>'<tr><td><b>'+p.pos+'</b></td><td><input class="team-player-name" data-team="'+t.key+'" data-pos="'+p.pos+'" value="'+String(p.name).replace(/"/g,'&quot;')+'" style="margin:0;padding:7px;font-size:14px;font-weight:900;width:100%;box-sizing:border-box"></td><td>'+(p.contract?'$'+p.contract+'M':'$0M')+'</td><td>'+p.years+'</td><td>'+p.pts+'</td><td>'+p.reb+'</td><td>'+p.mvps+'</td><td>'+p.titles+'</td><td>'+p.snr+'</td></tr>').join('')+'</table></div><button id="saveTeamRoster" class="goodbtn">Save Player Names</button><p id="teamRosterSaved" class="team-note">Roster slots and contract information are connected to the same live contract database used by Offseason and the Citizen Ledger.</p>';
+const pct=(made,attempts)=>attempts>0?(100*made/attempts).toFixed(1)+"%":"—";
+const franchiseMap=pageState.franchisePlayers&&typeof pageState.franchisePlayers==="object"?pageState.franchisePlayers:(pageState.franchisePlayers={});
+const franchiseName=String(franchiseMap[t.key]||"");
+const franchiseOptions=rows.filter(p=>p.name&&p.name!==p.pos).map(p=>'<option value="'+String(p.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" '+(p.name===franchiseName?'selected':'')+'>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+' ('+p.pos+')</option>').join('');
+const rosterTable='<h3>Roster, Contracts &amp; Career Shooting</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Pos.</th><th>Player</th><th>Contract</th><th>Years Left</th><th>GP</th><th>Career PTS</th><th>Career REB</th><th>FGM/FGA</th><th>FG%</th><th>3PM/3PA</th><th>3P%</th><th>FTM/FTA</th><th>FT%</th><th>MVPs</th><th>Titles</th><th>TNR</th><th>Roster Action</th></tr>'+rows.map(p=>'<tr><td><b>'+p.pos+'</b></td><td><b>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>'+(p.name===franchiseName?' <span class="team-note">★ Franchise</span>':'')+'</td><td>'+(p.contract?'$'+p.contract+'M':'$0M')+'</td><td>'+p.years+'</td><td>'+p.games+'</td><td>'+p.pts+'</td><td>'+p.reb+'</td><td>'+p.fgm+'/'+p.fga+'</td><td>'+pct(p.fgm,p.fga)+'</td><td>'+p.tpm+'/'+p.tpa+'</td><td>'+pct(p.tpm,p.tpa)+'</td><td>'+p.ftm+'/'+p.fta+'</td><td>'+pct(p.ftm,p.fta)+'</td><td>'+p.mvps+'</td><td>'+p.titles+'</td><td>'+p.snr+'</td><td>'+(p.name!==p.pos?'<button type="button" class="secondary team-release-player" data-pos="'+p.pos+'">Release</button>':'—')+'</td></tr>').join('')+'</table></div><p class="team-note">Career shooting totals are cumulative official makes and attempts. Percentages are calculated from those totals.</p><div class="card" style="margin-top:12px"><h3>★ Franchise Player</h3><p class="team-note">Designate one player as this team&#39;s franchise player. The designation is saved with the team and can be changed at any time.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="teamFranchisePlayer" style="min-width:180px;flex:1"><option value="">No franchise player</option>'+franchiseOptions+'</select><button type="button" id="saveTeamFranchise" class="goodbtn">Save Franchise Player</button></div><p id="teamManagementMessage" class="team-note" role="status"></p></div>';
 const marketDB=(()=>{
 try{
 return JSON.parse(localStorage.getItem("calvins_city_stock_market_v1")||"null")}
@@ -6174,20 +6182,38 @@ document.getElementById("teamPageBody").innerHTML=
 Lions:12,Rims:9,Dunks:7})[t.key]||0)+(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards.filter(a=>Number(a&&a.season||0)>28&&a.champion===t.key).length:0))+'</strong></div></div>'+stakePanel+rosterTable;
 lockTeamPageScroll();
 document.getElementById("teamPageModal").classList.add("show");
-const saveTeamRoster=document.getElementById("saveTeamRoster");
-if(saveTeamRoster)saveTeamRoster.onclick=()=>{
-if(!liveState){
-const note=document.getElementById("teamRosterSaved");if(note)note.textContent="Team page opened in safe display mode; live data is unavailable, so changes were not saved.";return;}
-document.querySelectorAll(".team-player-name").forEach(input=>{
-const team=input.dataset.team,pos=input.dataset.pos,value=input.value.trim();
-if(value)liveState.roster[team+"_"+pos]=value;
-});
+const franchiseSave=document.getElementById("saveTeamFranchise");
+if(franchiseSave)franchiseSave.onclick=()=>{
+if(!liveState){const msg=document.getElementById("teamManagementMessage");if(msg)msg.textContent="Team data is in display-only mode; no changes were saved.";return;}
+const selected=String(document.getElementById("teamFranchisePlayer")?.value||"").trim();
+const currentNames=Object.entries(liveState.roster||{}).filter(([key,name])=>key.startsWith(t.key+"_")&&name).map(([,name])=>String(name));
+if(selected&&!currentNames.includes(selected)){const msg=document.getElementById("teamManagementMessage");if(msg)msg.textContent="Choose a player currently on this roster.";return;}
+liveState.franchisePlayers=liveState.franchisePlayers&&typeof liveState.franchisePlayers==="object"?liveState.franchisePlayers:{};
+if(selected)liveState.franchisePlayers[t.key]=selected;else delete liveState.franchisePlayers[t.key];
+if(bridge&&typeof bridge.save==="function")bridge.save();
+openTeamPage(k);
+};
+document.querySelectorAll(".team-release-player").forEach(button=>button.onclick=()=>{
+if(!liveState){const msg=document.getElementById("teamManagementMessage");if(msg)msg.textContent="Team data is in display-only mode; no changes were saved.";return;}
+const pos=button.dataset.pos,rosterKey=t.key+"_"+pos,name=String((liveState.roster||{})[rosterKey]||"").trim();
+if(!name)return;
+if(!window.confirm("Release "+name+" from "+t.name+"? They will become a free agent. Their career statistics, cash, and historical records will be preserved."))return;
+const normalized=name.toLowerCase(),citizen=(liveState.citizens||[]).find(c=>c&&String(c.name||"").trim().toLowerCase()===normalized);
+if(citizen){
+ citizen.status="Free Agent";citizen.currentTeam=null;citizen.position=null;
+ citizen.contracts=Array.isArray(citizen.contracts)?citizen.contracts:[];
+ citizen.contracts.forEach(record=>{if(record&&record.current===true&&(!record.team||record.team===t.key)){record.current=false;record.endYear=Number(liveState.year)||29;record.endReason="Released";}});
+ citizen.history=Array.isArray(citizen.history)?citizen.history:[];
+ if(!citizen.history.some(record=>record&&record.type==="Team Release"&&record.name===name&&Number(record.year)===(Number(liveState.year)||29)&&record.team===t.key)){
+  citizen.history.push({type:"Team Release",name,year:Number(liveState.year)||29,team:t.key,position:pos,releasedAt:new Date().toISOString()});
+ }
+}
+delete liveState.roster[rosterKey];if(liveState.contracts)delete liveState.contracts[rosterKey];
+if(liveState.franchisePlayers&&liveState.franchisePlayers[t.key]===name)delete liveState.franchisePlayers[t.key];
 if(bridge&&typeof bridge.syncCitizenLedger==="function")bridge.syncCitizenLedger();
 if(bridge&&typeof bridge.save==="function")bridge.save();
-document.getElementById("teamRosterSaved").textContent="Player names saved on this device.";
 openTeamPage(k);
-}
-;
+});
 }
 window.openTeamPage=openTeamPage;
 const citizenLedgerHomeBtn=document.getElementById("openCitizenLedgerHome");
@@ -10684,8 +10710,18 @@ status:"Active Player",position:p.pos,currentTeam:p.team});
 if(!citizen)return;
 citizen.careerPts=(Number(citizen.careerPts)||0)+(Number(p.pts)||0);
 citizen.careerRebs=(Number(citizen.careerRebs)||0)+(Number(p.rebs)||0);
+/* Career shooting totals are accumulated from official completed-game stats.
+  Attempts and makes are stored as counts; percentages are always derived. */
+["fgm","fga","tpm","tpa","ftm","fta"].forEach(key=>{
+const careerKey="career"+key.toUpperCase();
+citizen[careerKey]=(Number(citizen[careerKey])||0)+(Number(p[key])||0);
+});
+citizen.careerGamesPlayed=(Number(citizen.careerGamesPlayed)||0)+1;
 citizen.lastGamePts=Number(p.pts)||0;
 citizen.lastGameRebs=Number(p.rebs)||0;
+citizen.lastGameFGM=Number(p.fgm)||0;citizen.lastGameFGA=Number(p.fga)||0;
+citizen.lastGame3PM=Number(p.tpm)||0;citizen.lastGame3PA=Number(p.tpa)||0;
+citizen.lastGameFTM=Number(p.ftm)||0;citizen.lastGameFTA=Number(p.fta)||0;
 citizen.lastGameSeason=Number(state.year)||0;
 citizen.lastGameStage=String(g.stage||"");
 });
@@ -11361,7 +11397,7 @@ out.innerHTML=query?'<p class="muted">No free agents match that search.</p>':'<p
 return;
 }
 let h='<p class="tiny">'+available.length+' available player'+(available.length===1?'':'s')+'. This is a review-only list; no roster or contract changes are made here.</p>';
-h+='<div class="team-table-wrap"><table class="team-table"><tr><th>Citizen ID</th><th>Player</th><th>Position</th><th>Career PTS</th><th>Career REB</th><th>Cash</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>';
+h+='<div class="team-table-wrap"><table class="team-table"><tr><th>Citizen ID</th><th>Player</th><th>Position</th><th>GP</th><th>Career PTS</th><th>Career REB</th><th>FGM/FGA</th><th>FG%</th><th>3PM/3PA</th><th>3P%</th><th>FTM/FTA</th><th>FT%</th><th>Cash</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>';
 available.forEach(c=>{
 const cashValue=c.cash==null?"Unconfirmed":"$"+(Number(c.cash)||0)+"M";
 /* Display the player's saved career record directly. Do not hide valid stats
@@ -11369,10 +11405,13 @@ merely because the participation scan cannot match an older historical format. *
 const displayStat=value=>(value===null||value===undefined||value==="")?"—":(Number.isFinite(Number(value))?Number(value):"—");
 const careerPts=displayStat(c.careerPts);
 const careerRebs=displayStat(c.careerRebs);
+const fgm=Number(c.careerFGM)||0,fga=Number(c.careerFGA)||0,tpm=Number(c.careerTPM)||0,tpa=Number(c.careerTPA)||0,ftm=Number(c.careerFTM)||0,fta=Number(c.careerFTA)||0;
+const pct=(made,attempts)=>attempts>0?(100*made/attempts).toFixed(1)+"%":"—";
+const games=displayStat(c.careerGamesPlayed);
 const mvps=displayStat(c.mvps);
 const titles=displayStat(c.championships);
 const streak=displayStat(c.currentChampStreak);
-h+='<tr><td>'+escapeFreeAgentText(c.id||"—")+'</td><td><b>'+escapeFreeAgentText(c.name)+'</b></td><td>'+escapeFreeAgentText(c.position||"—")+'</td><td>'+careerPts+'</td><td>'+careerRebs+'</td><td>'+escapeFreeAgentText(cashValue)+'</td><td>'+mvps+'</td><td>'+titles+'</td><td>'+streak+'</td></tr>';
+h+='<tr><td>'+escapeFreeAgentText(c.id||"—")+'</td><td><b>'+escapeFreeAgentText(c.name)+'</b></td><td>'+escapeFreeAgentText(c.position||"—")+'</td><td>'+games+'</td><td>'+careerPts+'</td><td>'+careerRebs+'</td><td>'+fgm+'/'+fga+'</td><td>'+pct(fgm,fga)+'</td><td>'+tpm+'/'+tpa+'</td><td>'+pct(tpm,tpa)+'</td><td>'+ftm+'/'+fta+'</td><td>'+pct(ftm,fta)+'</td><td>'+escapeFreeAgentText(cashValue)+'</td><td>'+mvps+'</td><td>'+titles+'</td><td>'+streak+'</td></tr>';
 });
 h+='</table></div><p class="team-note">To sign or replace a player, use Offseason Management. Retired players are excluded from this list.</p>';
 out.innerHTML=h;
