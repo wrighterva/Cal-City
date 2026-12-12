@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY — VERSION 5.25.0: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
+<!-- CAL CITY — VERSION 5.27.0: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
 <!-- CAL CITY — VERSION 5.25.0: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
 <!-- CALVIN'S CITY — VERSION 5.8.210: Clean Import/Export interface; IndexedDB-authoritative live storage; verified startup cutover; atomic backup import and durable export. Preserves existing UI and game systems. -->
 <!-- CALVIN'S CITY — VERSION 5.8.152: Restores interrupted JavaScript tokens and literals; preserves game logic and saved data and navigation refresh; spelling, markup, and CSS typo repairs; preserves existing game logic, CalBank investment framework, storage keys, share ownership, ledgers, and permanent records. -->
@@ -1882,12 +1882,12 @@ padding:10px!important}
 font-size:14px!important}
 }
 </style>
-
-
-
-
-
-
+ 
+ 
+ 
+ 
+ 
+ 
 <style id="cc-business-slideup-panels-v58224">
 /* Business detail sheets: same compact card language as the existing stock-market overlays.
  Only business panels are targeted; stock-market markup, styles, and behavior are untouched. */
@@ -22423,7 +22423,7 @@ console.error("Calvin's City IndexedDB startup blocked safely:",error);
 start();
 })();
 </script>
-
+ 
 <script id="cc-business-slideup-interactions-v581220">
 /* Swipe-down dismissal is attached only to the grab handle, never to business controls. */
 (function(){
@@ -22504,8 +22504,8 @@ once:true});else setup();
 window.addEventListener("load",setup);
 })();
 </script>
-
-
+ 
+ 
 <style id="cc-2d-arena-v2-styles">
 #ccArenaOpenButton{
 margin:10px 0 0;
@@ -22633,7 +22633,7 @@ right:4px;
 z-index:2;
 opacity:.9}
 }
-
+ 
 #ccArenaModal .cc-arena-controls{
 display:grid;
 grid-template-columns:repeat(2,minmax(0,1fr));
@@ -22724,7 +22724,7 @@ border-radius:10px;
 color:#d9e1eb;
 font-size:13px;
 line-height:1.45}
-
+ 
 #ccArenaModal .cc-arena-note{
 font-size:11px;
 color:#9daaba;
@@ -22810,7 +22810,7 @@ padding:3px}
 #betsDoneBettingModal{
 z-index:2147483101!important}
 </style>
-
+ 
 <div id="ccArenaModal" aria-hidden="true">
 <div class="cc-arena-shell">
  <div class="cc-arena-head"><h2>🏀 CAL CITY — CENTRAL ARENA</h2><div class="cc-arena-head-actions"><button type="button" id="ccArenaExpand" aria-label="Expand arena for landscape view">⛶ Expand</button><button type="button" id="ccArenaClose">✕ Close Arena</button></div></div>
@@ -22845,8 +22845,8 @@ z-index:2147483101!important}
  <p class="cc-arena-note">The existing Cal City dice engine remains authoritative. The arena includes a marked court, team-color crest, identifiable animated pixel-style player sprites, visible glass backboards and orange rims, raised readable team stat panels, and a live box score. It stages quarter-timed passing, driving, shot, dunk, and rebound presentation events from recorded points and rebounds. The existing dice engine remains authoritative; simulated play types do not create new official shooting or assist statistics. The arena is shown before the box score; skip controls fast-forward the presentation without changing the official result, player statistics, finances, or saved records.</p>
 </div>
 </div>
-
-<script id="cc-2d-arena-v5-25">
+ 
+<script id="cc-2d-arena-v5-27">
 (function(){
 "use strict";
 var modal=document.getElementById("ccArenaModal"),canvas=document.getElementById("ccArenaCanvas");
@@ -22889,7 +22889,7 @@ if(immersive){
 setTimeout(function(){
 if(!gameData)drawIdle();},180);}
 });
-
+ 
 function safe(s){
 return String(s==null?"":s).replace(/[&<>"']/g,function(c){
 return {
@@ -22958,7 +22958,7 @@ rect(x+14,bottomY+10,3,7,face);rect(x+8,bottomY+2,2,4,"#d7edff");}
  }
 });
 }
-
+ 
 function drawCourt(homeName){
 ctx.clearRect(0,0,W,H);rect(0,0,W,H,"#090e19");
 drawCrowd();
@@ -22983,7 +22983,7 @@ ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;ctx.strokeRect(42,65,1116,545);
 ctx.strokeStyle=homeCourtColor;ctx.lineWidth=5;ctx.strokeRect(45,68,1110,539);
 ctx.beginPath();ctx.moveTo(600,66);ctx.lineTo(600,609);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
-
+ 
 /* Realistic half-court geometry: key, free-throw line/circle, restricted arc and three-point line. */
 [0,1].forEach(function(side){
  var left=side===0,hoop=left?92:1108,backboard=left?72:1128,keyX=left?42:988,arcX=left?212:988;
@@ -23012,67 +23012,118 @@ else{
  }
  ctx.lineTo(cornerX,609);
  ctx.stroke();
- /* Full basket assembly: broad glass board, projecting rim, hanging net,
-    triangulated support arm and floor-level padded stanchion. Mirrored at both ends. */
+ /* Complete, mirrored basket assembly. The glass, rim, net and support
+    share one coordinate system so the net visibly hangs from the rim. */
  ctx.save();
- var s=left?1:-1,postX=left?18:1182,boardX=left?82:1118,rimCx=left?116:1084,rimY=337;
- function poly(points,fill,stroke,lineWidth){
-  ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
-  for(var pi=1;pi<points.length;pi++)ctx.lineTo(points[pi][0],points[pi][1]);
-  ctx.closePath();if(fill){
-ctx.fillStyle=fill;ctx.fill();}
-  if(stroke){
-ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth||1;ctx.stroke();}
+ var basketDir=left?1:-1;
+ var postX=left?18:1182;
+ var boardX=left?82:1118;
+ var rimCx=left?116:1084;
+ var rimY=337;
+ function basketPoly(points,fill,stroke,lineWidth){
+  ctx.beginPath();
+  ctx.moveTo(points[0][0],points[0][1]);
+  for(var bp=1;bp<points.length;bp++)ctx.lineTo(points[bp][0],points[bp][1]);
+  ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth||1;ctx.stroke();}
  }
- /* Floor shadow and wide padded base, both kept behind the playing surface. */
- ctx.fillStyle="#10182799";ctx.beginPath();ctx.ellipse(postX+16*s,337,31,78,0,0,Math.PI*2);ctx.fill();
- poly([[postX-12*s,280],[postX+25*s,280],[postX+32*s,294],[postX+32*s,380],[postX+25*s,394],[postX-12*s,394]],"#142238","#080f1b",3);
- poly([[postX-8*s,286],[postX+21*s,286],[postX+26*s,299],[postX+26*s,375],[postX+21*s,388],[postX-8*s,388]],"#344b68","#71869c",2);
- rect(postX-10*s,303,20,68,"#263b55");
- rect(postX-7*s,309,14,56,"#526b84");
- /* Large triangular steel truss: two rails and cross-bracing visibly connect
-    the floor support to the backboard mounting plate. */
- poly([[postX+23*s,291],[boardX-7*s,306],[boardX-7*s,368],[postX+23*s,383]],"#1b2d45","#0a1422",3);
- ctx.strokeStyle="#71869c";ctx.lineWidth=11;ctx.lineCap="square";
- ctx.beginPath();ctx.moveTo(postX+19*s,297);ctx.lineTo(boardX-8*s,316);ctx.stroke();
- ctx.beginPath();ctx.moveTo(postX+19*s,377);ctx.lineTo(boardX-8*s,358);ctx.stroke();
+ /* Floor shadow, anchor plate and padded stanchion. */
+ ctx.fillStyle="#10182799";
+ ctx.beginPath();
+ ctx.ellipse(postX+16*basketDir,337,34,83,0,0,Math.PI*2);
+ ctx.fill();
+ basketPoly([
+  [postX-13*basketDir,278],[postX+24*basketDir,278],
+  [postX+33*basketDir,293],[postX+33*basketDir,381],
+  [postX+24*basketDir,396],[postX-13*basketDir,396]
+ ],"#142238","#080f1b",3);
+ basketPoly([
+  [postX-9*basketDir,285],[postX+20*basketDir,285],
+  [postX+26*basketDir,300],[postX+26*basketDir,374],
+  [postX+20*basketDir,389],[postX-9*basketDir,389]
+ ],"#344b68","#71869c",2);
+ rect(postX-9*basketDir,306,18,62,"#263b55");
+ rect(postX-6*basketDir,312,12,50,"#526b84");
+ /* Heavy triangular support with two rails and visible cross-bracing. */
+ basketPoly([
+  [postX+23*basketDir,291],[boardX-8*basketDir,306],
+  [boardX-8*basketDir,368],[postX+23*basketDir,383]
+ ],"#1b2d45","#0a1422",3);
+ ctx.lineCap="square";
+ ctx.strokeStyle="#71869c";ctx.lineWidth=12;
+ ctx.beginPath();ctx.moveTo(postX+19*basketDir,297);ctx.lineTo(boardX-8*basketDir,316);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(postX+19*basketDir,377);ctx.lineTo(boardX-8*basketDir,358);ctx.stroke();
  ctx.strokeStyle="#344d68";ctx.lineWidth=5;
- ctx.beginPath();ctx.moveTo(postX+20*s,299);ctx.lineTo(boardX-8*s,358);ctx.moveTo(postX+20*s,375);ctx.lineTo(boardX-8*s,316);ctx.stroke();
- rect(postX+12*s-4,330,8,14,"#9aabba");
- /* Broad transparent backboard: thickness in court direction, full width
-    across the lane, with frame, clamps and a clearly visible target box. */
- rect(boardX-8,276,16,122,"#142238");
- rect(boardX-6,279,12,116,"#b8d0dc");
- rect(boardX-4,282,8,110,"#dce9ee");
- rect(boardX-3,285,6,104,"#8fb2c8");
- rect(boardX-2,287,4,100,"#c9dce5");
- ctx.strokeStyle="#f7f5ec";ctx.lineWidth=2;ctx.strokeRect(boardX-3,316,6,42);
- ctx.strokeStyle="#6c879d";ctx.lineWidth=1;ctx.strokeRect(boardX-2,318,4,38);
- rect(boardX-10,294,20,8,"#243b55");rect(boardX-8,296,16,3,"#9aabba");
- rect(boardX-10,372,20,8,"#243b55");rect(boardX-8,374,16,3,"#9aabba");
- /* Rim mount and larger orange metal hoop projecting into the court. */
- rect(left?boardX+2:boardX-24,rimY-13,22,26,"#17263c");
- rect(left?boardX+5:boardX-27,rimY-10,19,20,"#8297aa");
- rect(left?boardX+8:boardX-30,rimY-7,17,14,"#354b63");
- ctx.strokeStyle="#713015";ctx.lineWidth=11;ctx.beginPath();ctx.ellipse(rimCx,rimY,30,18,0,0,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#e56f27";ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(rimCx,rimY-1,29,17,0,0,Math.PI*2);ctx.stroke();
- ctx.strokeStyle="#ffbd70";ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(rimCx,rimY-5,24,13,0,Math.PI,Math.PI*2);ctx.stroke();
- /* Net is drawn in the direction of play, narrowing away from the rim.
-    This reads as a hanging basket from the arena's elevated camera. */
- var netStart=rimCx+s*8,netEnd=rimCx+s*58;
- ctx.strokeStyle="#f8f3e9";ctx.lineWidth=2;ctx.beginPath();
- for(var n=0;n<=10;n++){
-  var nt=n/10,topY=rimY-15+nt*30,bottomY=rimY-9+nt*18;
-  ctx.moveTo(netStart,topY);ctx.lineTo(netEnd,bottomY);
+ ctx.beginPath();
+ ctx.moveTo(postX+20*basketDir,299);ctx.lineTo(boardX-8*basketDir,358);
+ ctx.moveTo(postX+20*basketDir,375);ctx.lineTo(boardX-8*basketDir,316);
+ ctx.moveTo(postX+28*basketDir,318);ctx.lineTo(boardX-8*basketDir,337);
+ ctx.moveTo(postX+28*basketDir,356);ctx.lineTo(boardX-8*basketDir,337);
+ ctx.stroke();
+ /* Backboard mounting plate, glass panel, perimeter frame and target. */
+ rect(boardX-10,274,20,126,"#142238");
+ rect(boardX-7,278,14,118,"#8fb2c8");
+ rect(boardX-5,281,10,112,"#dce9ee");
+ rect(boardX-3,284,6,106,"#c9dce5");
+ ctx.strokeStyle="#f7f5ec";ctx.lineWidth=2;
+ ctx.strokeRect(boardX-3,315,6,44);
+ ctx.strokeStyle="#6c879d";ctx.lineWidth=1;
+ ctx.strokeRect(boardX-2,317,4,40);
+ /* Metal clamps physically join the board to the support and rim mount. */
+ rect(boardX-12,291,24,9,"#243b55");
+ rect(boardX-10,294,20,3,"#9aabba");
+ rect(boardX-12,374,24,9,"#243b55");
+ rect(boardX-10,377,20,3,"#9aabba");
+ rect(boardX-8,321,16,32,"#17263c");
+ rect(left?boardX+3:boardX-23,rimY-9,20,18,"#8297aa");
+ rect(left?boardX+6:boardX-26,rimY-6,17,12,"#354b63");
+ /* Net: a tapered mesh whose upper mouth is attached to the rim's inner
+    edge and whose lower throat narrows toward the playing side. */
+ var netTopX=rimCx+basketDir*13;
+ var netBottomX=rimCx+basketDir*49;
+ var netTopHalf=13;
+ var netBottomHalf=7;
+ ctx.lineCap="round";
+ ctx.strokeStyle="#f8f3e9";ctx.lineWidth=2.2;
+ ctx.beginPath();
+ for(var strand=0;strand<=8;strand++){
+  var u=strand/8;
+  var yTop=rimY-netTopHalf+u*netTopHalf*2;
+  var yBottom=rimY-netBottomHalf+u*netBottomHalf*2;
+  ctx.moveTo(netTopX,yTop);
+  ctx.quadraticCurveTo(netTopX+basketDir*19,(yTop+yBottom)/2,netBottomX,yBottom);
  }
- for(var nr=1;nr<=4;nr++){
-  var nx=netStart+s*nr*10,half=15-nr*1.5;
-  ctx.moveTo(nx,rimY-half);ctx.quadraticCurveTo(nx+s*2,rimY,nx,rimY+half);
+ /* Four woven cross-rings form the familiar diamond net pattern. */
+ for(var ring=1;ring<=4;ring++){
+  var t=ring/5;
+  var ringX=netTopX+(netBottomX-netTopX)*t;
+  var half=netTopHalf+(netBottomHalf-netTopHalf)*t;
+  ctx.moveTo(ringX,rimY-half);
+  ctx.quadraticCurveTo(ringX+basketDir*3,rimY,ringX,rimY+half);
  }
- ctx.moveTo(netEnd,rimY-9);ctx.quadraticCurveTo(netEnd+s*3,rimY,netEnd,rimY+9);ctx.stroke();
- /* Rim highlights, bolts and padded lower end complete the assembly. */
- rect(rimCx-24,rimY-4,5,3,"#ffd08d");rect(rimCx+19,rimY-4,5,3,"#ffd08d");
- rect(boardX-5,291,10,4,"#f3f5ed");rect(boardX-5,379,10,4,"#f3f5ed");
+ /* Diagonal cross-weave adds visible net diamonds rather than straight bars. */
+ for(var weave=0;weave<8;weave++){
+  var topA=rimY-netTopHalf+(weave/8)*netTopHalf*2;
+  var botB=rimY-netBottomHalf+((weave+1)/8)*netBottomHalf*2;
+  var topB=rimY-netTopHalf+((weave+1)/8)*netTopHalf*2;
+  var botA=rimY-netBottomHalf+(weave/8)*netBottomHalf*2;
+  ctx.moveTo(netTopX,topA);ctx.lineTo(netBottomX,botB);
+  ctx.moveTo(netTopX,topB);ctx.lineTo(netBottomX,botA);
+ }
+ ctx.stroke();
+ /* Rim is drawn after the net attachment so its metal lip stays crisp. */
+ ctx.strokeStyle="#713015";ctx.lineWidth=11;
+ ctx.beginPath();ctx.ellipse(rimCx,rimY,30,18,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#e56f27";ctx.lineWidth=7;
+ ctx.beginPath();ctx.ellipse(rimCx,rimY-1,29,17,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#ffbd70";ctx.lineWidth=2.5;
+ ctx.beginPath();ctx.ellipse(rimCx,rimY-5,24,13,0,Math.PI,Math.PI*2);ctx.stroke();
+ rect(rimCx-24,rimY-4,5,3,"#ffd08d");
+ rect(rimCx+19,rimY-4,5,3,"#ffd08d");
+ /* Board bolts and a small floor-level brace finish the assembly. */
+ rect(boardX-5,291,10,4,"#f3f5ed");
+ rect(boardX-5,379,10,4,"#f3f5ed");
  ctx.restore();
  ctx.strokeStyle="#fff0d5";ctx.lineWidth=3;
 });
@@ -23619,5 +23670,5 @@ window.addEventListener("resize",function(){
 if(!gameData)drawIdle();});drawIdle();
 })();
 </script>
-
+ 
 </body></html>
