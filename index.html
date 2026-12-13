@@ -5,7 +5,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.280">
+<meta name="calvins-city-build" content="5.8.281">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -379,7 +379,7 @@ console.error("Calvin's City compressed storage did not initialize; original sto
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.280</title>
+<title>Cal City 5.8.281</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -23276,7 +23276,7 @@ ctx.beginPath();ctx.arc(600,337,65,0,Math.PI*2);ctx.stroke();
 }
  
  
-/* v5.8.280: add a first pass of seated pixel-art spectators to the two
+/* v5.8.281: add a first pass of seated pixel-art spectators to the two
   lower side-bowl sections marked for fan seating. The crowd stays clipped
   to the existing stands and never enters the playing floor. */
 function drawSideSeatingFans(){
@@ -23284,41 +23284,38 @@ var skin=["#9b624b","#bd8060","#d59a76","#e7b58e","#f0c9a4","#754b3d"];
 var shirts=["#263b59","#a43a3a","#d6b16e","#446c58","#d8dce4","#55466c","#28718a","#b45c36"];
 var hair=["#211d24","#49352b","#302b38","#a27a43","#c7b9a2","#161b25"];
 var seat=["#24334a","#34445a","#1b293d","#46566a"];
-function fan(x,y,seed,flip){
- var sk=skin[(seed*3)%skin.length],sh=shirts[(seed*5+1)%shirts.length],hr=hair[(seed*7+2)%hair.length];
- /* Seat back, seated torso, head and occasional raised cheering arms. */
- rect(x,y+5,9,3,seat[seed%seat.length]);
- rect(x+2,y+2,5,5,sh);
- rect(x+3,y,4,4,sk);
- rect(x+2,y,6,2,hr);
- rect(x+1,y+3,2,4,sh);rect(x+6,y+3,2,4,sh);
- if(seed%5===0){
-  rect(x,y+1,2,4,sk);rect(x+7,y+1,2,4,sk);
- }else if(seed%7===0){
-  rect(x+7,y-2,2,4,"#dcecff");rect(x+7,y-3,2,1,"#ffffff");
- }
+function fan(x,y,seed){
+ var sk=skin[Math.abs(seed*3)%skin.length],sh=shirts[Math.abs(seed*5+1)%shirts.length],hr=hair[Math.abs(seed*7+2)%hair.length];
+ /* Larger seated spectator silhouette, sized to remain readable at phone scale. */
+ rect(x,y+8,12,4,seat[Math.abs(seed)%seat.length]);
+ rect(x+2,y+4,8,7,sh);
+ rect(x+4,y,5,6,sk);
+ rect(x+3,y,7,2,hr);
+ rect(x+1,y+5,3,5,sh);rect(x+8,y+5,3,5,sh);
+ if(seed%5===0){rect(x,y+2,2,5,sk);rect(x+10,y+2,2,5,sk);}
+ else if(seed%7===0){rect(x+10,y-3,2,5,"#dcecff");rect(x+10,y-4,2,1,"#ffffff");}
 }
 ctx.save();
-/* Clip tightly to the curved side seating blocks shown in the reference. */
+/* Each side polygon follows the lower side-bowl seating, away from the floor. */
 ctx.beginPath();
-ctx.moveTo(0,326);ctx.lineTo(92,337);ctx.lineTo(145,430);
-ctx.lineTo(132,565);ctx.lineTo(78,625);ctx.lineTo(0,625);ctx.closePath();
-ctx.moveTo(1200,326);ctx.lineTo(1108,337);ctx.lineTo(1055,430);
-ctx.lineTo(1068,565);ctx.lineTo(1122,625);ctx.lineTo(1200,625);ctx.closePath();
+ctx.moveTo(0,320);ctx.lineTo(88,330);ctx.lineTo(142,420);
+ctx.lineTo(136,558);ctx.lineTo(82,626);ctx.lineTo(0,626);ctx.closePath();
+ctx.moveTo(1200,320);ctx.lineTo(1112,330);ctx.lineTo(1058,420);
+ctx.lineTo(1064,558);ctx.lineTo(1118,626);ctx.lineTo(1200,626);ctx.closePath();
 ctx.clip();
-for(var row=0;row<10;row++){
- var y=340+row*27;
- for(var col=0;col<5;col++){
-  var seed=row*29+col*13+41;
-  var lx=8+col*18+Math.round(row*1.4);
-  var rx=1192-lx-9;
-  fan(lx,y,seed,false);
-  fan(rx,y,seed+101,true);
+/* Eight staggered rows, six seats per row, with perspective following the bowl. */
+for(var row=0;row<8;row++){
+ var y=338+row*34;
+ for(var col=0;col<6;col++){
+  var seed=row*31+col*17+53;
+  var lx=5+col*17+Math.round(row*1.65);
+  var rx=1195-lx-12;
+  fan(lx,y,seed);
+  fan(rx,y,seed+109);
  }
 }
 ctx.restore();
 }
- 
 drawSideSeatingFans();
 /* Rebuild the center-court markings as one geometrically aligned overlay.
   This keeps the half-court stripe and center circle perfectly concentric. */
@@ -24014,7 +24011,11 @@ formation/setup -> handler control -> screen/action -> pass/catch or shot
 dice result remains authoritative; these phases are visual only. */
 /* Referees are presentation-only officials. They never enter rosters or stats. */
 function drawReferee(x,y,frame,pose,identity){
-var bob=Math.sin((frame||0)/260)*.65,yy=y+bob;
+var walkPhase=(frame||0)/185;
+var walking=pose==="ready";
+var stride=walking?Math.sin(walkPhase)*3.2:0;
+var armSwing=walking?Math.sin(walkPhase+Math.PI)*2.2:0;
+var bob=walking?Math.abs(Math.sin(walkPhase))*1.15:Math.sin((frame||0)/260)*.45,yy=y+bob;
 var isBlack=identity==="black";
 var skin=isBlack?"#754a32":"#d8ad8c";
 var skinLight=isBlack?"#986747":"#f0c9a7";
@@ -24026,9 +24027,12 @@ ctx.save();ctx.translate(Math.round(x),Math.round(yy));
    Both wear traditional striped referee shirts, black trousers and whistles. */
 ctx.fillStyle="#080b10";ctx.beginPath();ctx.ellipse(0,31,14,4,0,0,Math.PI*2);ctx.fill();
 /* Legs and shoes, scaled to the same visual proportions as player sprites. */
-rect(-10,12,8,18,"#171b22");rect(2,12,8,18,"#171b22");
-rect(-13,28,13,5,"#090c11");rect(1,28,13,5,"#090c11");
-rect(-13,31,13,2,"#d6d9dc");rect(1,31,13,2,"#d6d9dc");
+rect(-10,12,8,17+Math.max(0,stride),"#171b22");
+rect(2,12,8,17+Math.max(0,-stride),"#171b22");
+rect(-13,28+Math.max(0,-stride),13,5,"#090c11");
+rect(1,28+Math.max(0,stride),13,5,"#090c11");
+rect(-13,31+Math.max(0,-stride),13,2,"#d6d9dc");
+rect(1,31+Math.max(0,stride),13,2,"#d6d9dc");
 /* Striped official shirt with dark collar and small chest badge. */
 rect(-13,-13,26,27,"#f4f3ed");
 for(var sx=-11;sx<=9;sx+=5)rect(sx,-11,2,23,"#202630");
@@ -24069,7 +24073,9 @@ if(pose==="toss"){
  rect(11,-9,5,6,"#f4f3ed");rect(15,-5,10,5,skin);
  rect(-17,-9,5,6,"#f4f3ed");rect(-22,-5,8,5,skin);
 }else{
- rect(11,-9,5,14,"#f4f3ed");rect(-16,-9,5,14,"#f4f3ed");
+ /* Patrol gait: opposite arm swing coordinates with alternating leg stride. */
+ rect(11+armSwing,-9,5,14,"#f4f3ed");
+ rect(-16-armSwing,-9,5,14,"#f4f3ed");
 }
 /* Whistle and lanyard. */
 rect(0,-13,1,8,"#d7dce2");rect(1,-7,3,3,"#d5bd63");
@@ -24551,6 +24557,6 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.8.276: right-basket free-throw lane spacing refined. Upper near-side player moved 18 units right to open the upper pair. Both lower lane players moved right (far slot +66, near slot +16); their horizontal separation now matches the upper pair. Lower black referee patrol line moved down 6 units, from Y=491 to Y=497. Left-side free-throw layout remains intentionally separate. -->
  
 <!-- v5.8.277: right-basket free-throw shooter moved 12 court units upward (Y 312 -> 300) and 12 units left/back (X offset -12) to sit more naturally inside the semicircle. Other right-side lane spacing, referee positions, coordinated patrol logic, and separate left-side FT placeholder remain unchanged. -->
-\n<!-- v5.8.280: both basket ends now have dedicated free-throw formations. Right-side lower lane pair raised from Y=384 to Y=372; left-side formation added with separately authored court coordinates and matching spacing. Left shooter is placed inside the left free-throw semicircle. -->\n
-<!-- v5.8.280: removed the CAL CITY BASKETBALL text drawn along the lower edge of the arena; no court, gameplay, score, or seating logic changed. -->
-\n<!-- v5.8.280: first-pass seated spectator sprites added to the marked lower left/right side seating sections. -->\n
+\n<!-- v5.8.281: both basket ends now have dedicated free-throw formations. Right-side lower lane pair raised from Y=384 to Y=372; left-side formation added with separately authored court coordinates and matching spacing. Left shooter is placed inside the left free-throw semicircle. -->\n
+<!-- v5.8.281: removed the CAL CITY BASKETBALL text drawn along the lower edge of the arena; no court, gameplay, score, or seating logic changed. -->
+\n<!-- v5.8.281: first-pass seated spectator sprites added to the marked lower left/right side seating sections. -->\n\n<!-- v5.8.281: enlarged and densified seated fans in the marked lower side-bowl sections; added alternating arm/leg patrol gait to both referee sprites while preserving referee identities and routes. -->\n
