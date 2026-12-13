@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- CAL CITY — ARENA UPDATE v5.74.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.73.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
+<!-- CAL CITY — ARENA UPDATE v5.77.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.77.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
 <html lang="en">
 <!-- CALVIN'S CITY — VERSION 5.8.85:
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.241">
-<meta name="cal-city-arena-revision" content="5.72.0">
+<meta name="calvins-city-build" content="5.8.246">
+<meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -379,7 +379,7 @@ console.error("Calvin's City compressed storage did not initialize; original sto
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.241</title>
+<title>Cal City 5.8.246</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -23379,6 +23379,8 @@ var leftEl={x:x-18,y:y-18+stride*.12},leftHand={x:x-22,y:y-5+stride*.18};
 var rightEl={x:x+18,y:y-18-stride*.12},rightHand={x:x+22,y:y-5-stride*.18};
 if(kind==="screen"){leftEl={x:x-23,y:y-31};leftHand={x:x-29,y:y-31};rightEl={x:x+23,y:y-31};rightHand={x:x+29,y:y-31};}
 else if(kind==="pass"){rightEl={x:x+dir*22,y:y-30};rightHand={x:x+dir*32,y:y-27};}
+else if(kind==="jumpBall"){leftEl={x:x-dir*18,y:y-43};leftHand={x:x-dir*19,y:y-58};rightEl={x:x+dir*18,y:y-43};rightHand={x:x+dir*19,y:y-58};}
+else if(kind==="tipBall"){rightEl={x:x+dir*20,y:y-42};rightHand={x:x+dir*34,y:y-51};leftEl={x:x-dir*16,y:y-35};leftHand={x:x-dir*22,y:y-44};}
 else if(kind==="drive"||kind==="layup"||kind==="dunk"){rightEl={x:x+dir*19,y:y-27};rightHand={x:x+dir*27,y:y-16};}
 else if(shooting){rightEl={x:x+dir*15,y:y-43};rightHand={x:x+dir*10,y:y-55};leftEl={x:x-dir*15,y:y-35};leftHand={x:x-dir*10,y:y-46};}
 else if(kind==="rebound"||kind==="reboundCatch"){
@@ -23825,39 +23827,40 @@ x=clampX(x);y=clampY(y);
 result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense,dir:teamDir,role:role===0?"handler":(role===1?"wing":"forward")});
 });
 });
-/* Free-throw alignment follows standard lane-space principles.
-   The shooter stands alone at the stripe. Two defenders take the lane
-   spaces nearest the basket, two offensive teammates take the next spaces,
-   and the fifth non-shooter waits outside the lane/arc at a remote wing.
-   The remote defender alternates left/right by recorded sequence and
-   possession so nobody crowds the shooter. */
+/* Free-throw alignment: court is drawn horizontally, with baskets at left/right.
+   Shooter stands behind the free-throw line at the top of the key. Two defenders
+   occupy the first lane spaces nearest the basket; two shooter teammates occupy
+   the next spaces. The fifth non-shooter stays beyond the free-throw line extended
+   and outside the arc, alternating wings between attempts/possessions. */
 if(play&&play.kind==="possession"&&play.scoringType==="freeThrow"){
  var ftDir=(play.team===0?1:-1)*(play.q<2?1:-1);
  var ftHoop=ftDir>0?1030:170;
- var offenseSlots=[
-  {x:ftHoop-ftDir*174,y:298},
-  {x:ftHoop-ftDir*174,y:376}
+ var ftShooterX=ftHoop-ftDir*230;
+ var laneNearX=ftHoop-ftDir*82;
+ var laneFarX=ftHoop-ftDir*150;
+ var nearLaneSlots=[
+  {x:laneNearX,y:330},
+  {x:laneNearX,y:470}
  ];
- var defenseSlots=[
-  {x:ftHoop-ftDir*112,y:298},
-  {x:ftHoop-ftDir*112,y:376}
+ var farLaneSlots=[
+  {x:laneFarX,y:330},
+  {x:laneFarX,y:470}
  ];
- var offenseOthers=[0,1,2].filter(function(n){return n!==play.player;});
- var defenseOthers=[0,1,2];
- var outsideSide=((Number(play.sequence)||0)+(Number(play.q)||0)+play.team)%2===0?-1:1;
- var outsideSpot={x:600+outsideSide*145,y:outsideSide<0?220:454};
+ var shooterTeamOthers=[0,1,2].filter(function(n){return n!==play.player;});
+ var outsideSide=((Number(play.sequence)||0)+(Number(play.q)||0)+Number(play.team||0))%2===0?-1:1;
+ var outsideSpot={x:600,y:outsideSide<0?225:575};
  result.forEach(function(a){
   if(a.ti===play.team&&a.index===play.player){
-   a.x=ftHoop-ftDir*230;a.y=337;
+   a.x=ftShooterX;a.y=400;
   }else if(a.ti===play.team){
-   var ownSlot=offenseOthers.indexOf(a.index);
+   var ownSlot=shooterTeamOthers.indexOf(a.index);
    if(ownSlot>=0&&ownSlot<2){
-    a.x=offenseSlots[ownSlot].x;a.y=offenseSlots[ownSlot].y;
+    a.x=farLaneSlots[ownSlot].x;a.y=farLaneSlots[ownSlot].y;
    }
   }else{
-   var defSlot=defenseOthers.indexOf(a.index);
-   if(defSlot<2){
-    a.x=defenseSlots[defSlot].x;a.y=defenseSlots[defSlot].y;
+   var defenderSlot=a.index;
+   if(defenderSlot<2){
+    a.x=nearLaneSlots[defenderSlot].x;a.y=nearLaneSlots[defenderSlot].y;
    }else{
     a.x=outsideSpot.x;a.y=outsideSpot.y;
    }
@@ -23924,100 +23927,158 @@ formation/setup -> handler control -> screen/action -> pass/catch or shot
 -> rim result -> recorded rebound -> outlet/dribble transition. The saved
 dice result remains authoritative; these phases are visual only. */
 /* Referees are presentation-only officials. They never enter rosters or stats. */
-function drawReferee(x,y,frame,pose){
-var bob=Math.sin((frame||0)/260)*.8,yy=y+bob;
+function drawReferee(x,y,frame,pose,identity){
+var bob=Math.sin((frame||0)/260)*.65,yy=y+bob;
+var isBlack=identity==="black";
+var skin=isBlack?"#754a32":"#d8ad8c";
+var skinLight=isBlack?"#986747":"#f0c9a7";
+var hair=isBlack?"#77736d":"#c8c8c2";
+var beard=isBlack?"#8b8982":"#d2d0c9";
 ctx.save();ctx.translate(Math.round(x),Math.round(yy));
-/* Referee officials: black slacks, clear black/white striped shirt,
-   dark collar, whistle, visible arms and contrasting shoes. */
-ctx.fillStyle="#080b10";ctx.beginPath();ctx.ellipse(0,28,13,4,0,0,Math.PI*2);ctx.fill();
-rect(-9,12,7,18,"#171b22");rect(2,12,7,18,"#171b22");
-rect(-11,28,11,5,"#080a0e");rect(1,28,12,5,"#080a0e");
-rect(-12,-13,24,27,"#f5f4ee");
-for(var sx=-10;sx<=8;sx+=5)rect(sx,-11,2,23,"#202630");
-rect(-14,-10,4,15,"#f5f4ee");rect(10,-10,4,15,"#f5f4ee");
-rect(-15,2,4,8,"#c58b68");rect(11,2,4,8,"#c58b68");
-rect(-5,-19,10,7,"#b97852");rect(-6,-23,12,5,"#29201d");
-rect(-3,-13,6,3,"#111820");rect(3,-8,3,4,"#d7dce2");
-if(pose==="toss"){
- rect(11,-18,4,14,"#f5f4ee");rect(13,-22,4,7,"#b97852");
-}else if(pose==="signal"){
- rect(11,-25,4,17,"#f5f4ee");rect(13,-30,4,7,"#b97852");
-}else if(pose==="pass"){
- /* Underhand/bounce-pass presentation: arm extends toward the shooter. */
- rect(11,-8,5,5,"#f5f4ee");rect(15,-4,9,4,"#b97852");
- rect(-17,-8,5,5,"#f5f4ee");rect(-20,-3,7,4,"#b97852");
+/* Older, player-proportioned pixel-art officials. Distinct identities:
+   silver-haired white veteran official and salt-and-pepper Black veteran official.
+   Both wear traditional striped referee shirts, black trousers and whistles. */
+ctx.fillStyle="#080b10";ctx.beginPath();ctx.ellipse(0,31,14,4,0,0,Math.PI*2);ctx.fill();
+/* Legs and shoes, scaled to the same visual proportions as player sprites. */
+rect(-10,12,8,18,"#171b22");rect(2,12,8,18,"#171b22");
+rect(-13,28,13,5,"#090c11");rect(1,28,13,5,"#090c11");
+rect(-13,31,13,2,"#d6d9dc");rect(1,31,13,2,"#d6d9dc");
+/* Striped official shirt with dark collar and small chest badge. */
+rect(-13,-13,26,27,"#f4f3ed");
+for(var sx=-11;sx<=9;sx+=5)rect(sx,-11,2,23,"#202630");
+rect(-14,-10,4,16,"#f4f3ed");rect(10,-10,4,16,"#f4f3ed");
+rect(-16,3,5,9,skin);rect(11,3,5,9,skin);
+rect(-5,-16,10,5,"#171b22");
+rect(5,-7,4,5,"#d8bd45"); /* official badge */
+/* Neck and larger, older face to match the player sprite scale. */
+rect(-4,-19,8,7,skin);
+rect(-8,-34,16,16,skin);
+rect(-10,-31,3,10,skinLight);rect(7,-31,3,10,skinLight);
+/* Hairline, gray temples and age detail. */
+rect(-9,-37,18,6,hair);
+rect(-11,-33,3,9,hair);rect(8,-33,3,9,hair);
+rect(-7,-25,3,1,isBlack?"#49372c":"#a17d68");
+rect(4,-25,3,1,isBlack?"#49372c":"#a17d68");
+/* Eyes, brows and nose. */
+rect(-6,-29,4,2,"#24201e");rect(3,-29,4,2,"#24201e");
+rect(-6,-31,4,1,isBlack?"#4b4039":"#88857e");
+rect(3,-31,4,1,isBlack?"#4b4039":"#88857e");
+rect(-1,-27,2,4,skinLight);
+/* Distinct older-official grooming: white referee has glasses; Black referee
+   has a neat salt-and-pepper moustache/goatee and strong cheek detail. */
+if(isBlack){
+ rect(-5,-22,10,2,beard);rect(-3,-20,6,3,beard);
+ rect(-2,-17,4,1,"#d7d2c7");
 }else{
- rect(11,-8,4,13,"#f5f4ee");rect(-15,-8,4,13,"#f5f4ee");
+ rect(-7,-29,6,4,"#d7e0e5");rect(1,-29,6,4,"#d7e0e5");
+ rect(-1,-28,2,1,"#60666c");
+ rect(-4,-21,8,1,"#b08b75");
 }
+/* Pose-specific arm movement. */
+if(pose==="toss"){
+ rect(11,-19,5,15,"#f4f3ed");rect(13,-25,5,8,skin);
+}else if(pose==="signal"){
+ rect(11,-27,5,19,"#f4f3ed");rect(13,-34,5,9,skin);
+}else if(pose==="pass"){
+ rect(11,-9,5,6,"#f4f3ed");rect(15,-5,10,5,skin);
+ rect(-17,-9,5,6,"#f4f3ed");rect(-22,-5,8,5,skin);
+}else{
+ rect(11,-9,5,14,"#f4f3ed");rect(-16,-9,5,14,"#f4f3ed");
+}
+/* Whistle and lanyard. */
+rect(0,-13,1,8,"#d7dce2");rect(1,-7,3,3,"#d5bd63");
 ctx.restore();
 }
 function drawOpeningTipoff(data,elapsed){
 drawCourt(data.teams[0].name);drawScore(data,0,"Q1");
+/* FIBA-style opening alignment: only the two centers occupy the circle.
+   Four non-jumpers are spaced outside the circle in alternating quadrants. */
 var centerA=data.teams[0].players[0],centerB=data.teams[1].players[0];
-/* Both centers face one another at the center circle for the jump. */
-sprite(centerA,arenaX(555),arenaY(397),data.teams[0].name,elapsed,false,"",1,0);
-sprite(centerB,arenaX(645),arenaY(397),data.teams[1].name,elapsed,false,"",-1,0);
-/* Four teammates hold their opening positions outside the circle. */
-var rest=formations(data,0,0,null,0).filter(function(a){return a.index!==0;});
-rest.forEach(function(a){sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,elapsed,false,"",a.dir,0);});
-drawReferee(arenaX(600),arenaY(385),elapsed,elapsed<2800?"toss":"signal");
-drawReferee(arenaX(190),arenaY(500),elapsed,"ready");
-var t=Math.max(0,Math.min(1,elapsed/5200));
-var ballY=385-112*Math.sin(t*Math.PI);
-if(t>.82)ballY=385-112*Math.sin(.82*Math.PI)+(t-.82)*220;
-drawGameBall(arenaX(600),arenaY(ballY),elapsed/110);
+var firstTeam=(data._plays&&data._plays.length?data._plays[0].team:0);
+var team0Slots=[{x:520,y:300},{x:680,y:494}];
+var team1Slots=[{x:680,y:300},{x:520,y:494}];
+var otherA=data.teams[0].players.slice(1),otherB=data.teams[1].players.slice(1);
+otherA.forEach(function(p,i){var z=team0Slots[i],catchAction=(firstTeam===0&&i===0&&elapsed>=3900)?"reboundCatch":"";sprite(p,arenaX(z.x),arenaY(z.y),data.teams[0].name,elapsed,!!catchAction,catchAction,i===0?1:-1,Math.max(0,Math.min(1,(elapsed-3900)/850)));});
+otherB.forEach(function(p,i){var z=team1Slots[i],catchAction=(firstTeam===1&&i===0&&elapsed>=3900)?"reboundCatch":"";sprite(p,arenaX(z.x),arenaY(z.y),data.teams[1].name,elapsed,!!catchAction,catchAction,i===0?-1:1,Math.max(0,Math.min(1,(elapsed-3900)/850)));});
+ 
+/* Centers face each other, each in their own half of the center circle. */
+var tossStart=850,jumpStart=1550,jumpEnd=3000,tapStart=2850,tapEnd=3550,passEnd=5050;
+var jumpPhase=Math.max(0,Math.min(1,(elapsed-jumpStart)/(jumpEnd-jumpStart)));
+var tapped=elapsed>=tapStart;
+var jumperAAction=(tapped&&firstTeam===0)?"tipBall":"jumpBall";
+var jumperBAction=(tapped&&firstTeam===1)?"tipBall":"jumpBall";
+var jumpActive=elapsed>=jumpStart&&elapsed<=jumpEnd;
+sprite(centerA,arenaX(565),arenaY(397),data.teams[0].name,elapsed,jumpActive,jumpActive?jumperAAction:"",1,jumpPhase);
+sprite(centerB,arenaX(635),arenaY(397),data.teams[1].name,elapsed,jumpActive,jumpActive?jumperBAction:"",-1,jumpPhase);
+ 
+/* Administering official stands just above the circle, then raises the ball. */
+drawReferee(arenaX(600),arenaY(320),elapsed,elapsed<1250?"toss":"signal","white");
+drawReferee(arenaX(190),arenaY(500),elapsed,"ready","black");
+ 
+/* Ball is tossed vertically, tapped on its downward flight, then redirected
+   toward a teammate instead of spinning down onto the floor. */
+var bx=600,by=360,rotation=elapsed/85;
+if(elapsed<tossStart){
+ by=360;
+}else if(elapsed<tapStart){
+ var up=Math.max(0,Math.min(1,(elapsed-tossStart)/(tapStart-tossStart)));
+ by=360-126*Math.sin(up*Math.PI*.5);
+}else if(elapsed<tapEnd){
+ var tap=Math.max(0,Math.min(1,(elapsed-tapStart)/(tapEnd-tapStart)));
+ by=234+tap*26;
+ bx=600+(firstTeam===0?-1:1)*tap*10;
+}else{
+ var receiver=(firstTeam===0?team0Slots[0]:team1Slots[0]);
+ var v=Math.max(0,Math.min(1,(elapsed-tapEnd)/(passEnd-tapEnd)));
+ var ease=v*v*(3-2*v);
+ bx=600+(receiver.x-600)*ease;
+ by=260+(receiver.y-260)*ease-42*Math.sin(v*Math.PI);
+}
+drawGameBall(arenaX(bx),arenaY(by),rotation);
+ 
+/* The receiving teammate's sprite uses the reboundCatch pose as the ball arrives. */
 rect(350,570,500,29,"#101827dd");
-text(elapsed<1200?"REFEREE PREPARES THE JUMP BALL":elapsed<4400?"OPENING TIP-OFF":"POSSESSION — PLAY BEGINS",600,590,14,"#fff0d4","center");
+text(elapsed<850?"REFEREE SETS THE JUMP BALL":elapsed<1550?"REFEREE TOSSES THE BALL":elapsed<tapEnd?"CENTERS JUMP • TIP THE BALL":elapsed<passEnd?"TIP TO TEAMMATE • SECURE POSSESSION":"POSSESSION — PLAY BEGINS",600,590,14,"#fff0d4","center");
 }
 function drawRefereePair(elapsed,freeThrow,shooter,dir,active,handler,play,phase,actors){
 var attackDir=dir||1,hoopX=attackDir>0?1075:125;
-var leadX,leadY,trailX,trailY;
+var topX,topY=245,bottomX,bottomY=565;
 if(freeThrow&&shooter){
- /* Free-throw administration: lead stays beside the basket at the baseline. */
- leadX=hoopX-attackDir*58;leadY=285;
- /* Partner monitors the lane from the opposite side near mid-court. */
- trailX=600;trailY=245;
-}else{
- var focus=handler||active||shooter;
- var fx=focus?focus.x:600,fy=focus?focus.y:405;
- var fyClamped=Math.max(275,Math.min(535,fy));
- /* Lead works the baseline, choosing a lane-side spot clear of player sprites. */
- leadX=hoopX-attackDir*54;
- var leadCandidates=[260,315,370,425,480,535];
- leadY=leadCandidates[0];var leadScore=-Infinity;
- leadCandidates.forEach(function(candidateY){
-  var nearest=Infinity;
-  (actors||[]).forEach(function(a){
-   var dx=(leadX-a.x)*.816,dy=(candidateY-a.y)*.8333333333;
-   nearest=Math.min(nearest,Math.sqrt(dx*dx+dy*dy));
-  });
-  var score=nearest-Math.abs(candidateY-fyClamped)*.10;
-  if(score>leadScore){leadScore=score;leadY=candidateY;}
- });
- /* Trail follows behind the handler on the far sideline, with clearance checks. */
- var preferredTrailX=Math.max(190,Math.min(1010,fx-attackDir*145));
- var trailCandidates=[];
- [-90,-45,0,45,90].forEach(function(offset){
-  trailCandidates.push(Math.max(170,Math.min(1030,preferredTrailX+offset)));
- });
- var trailYs=[245,550],trailScore=-Infinity;
- trailCandidates.forEach(function(candidateX){
-  trailYs.forEach(function(candidateY){
-   var nearest=Infinity;
-   (actors||[]).forEach(function(a){
-    var dx=(candidateX-a.x)*.816,dy=(candidateY-a.y)*.8333333333;
-    nearest=Math.min(nearest,Math.sqrt(dx*dx+dy*dy));
-   });
-   var score=nearest-Math.abs(candidateX-preferredTrailX)*.08;
-   if(score>trailScore){trailScore=score;trailX=candidateX;trailY=candidateY;}
-  });
- });
- /* Gentle drift keeps both officials alive without crossing the active lanes. */
- leadY=Math.max(250,Math.min(545,leadY+Math.sin((elapsed||0)/1100)*3));
- trailX=Math.max(170,Math.min(1030,trailX+Math.sin((elapsed||0)/1400)*4));
+ /* During a free throw, the administering official leaves the normal
+    sideline patrol and moves to the baseline-side handoff position. */
+ var adminX=hoopX-attackDir*72,adminY=285;
+ var partnerX=600,partnerY=245;
+ drawReferee(arenaX(adminX),arenaY(adminY),elapsed,"pass","white");
+ drawReferee(arenaX(partnerX),arenaY(partnerY),elapsed,"ready","black");
+ return;
 }
-drawReferee(arenaX(leadX),arenaY(leadY),elapsed,freeThrow?"pass":"ready");
-drawReferee(arenaX(trailX),arenaY(trailY),elapsed,"ready");
+var focus=handler||active||shooter;
+var fx=focus?focus.x:600,fy=focus?focus.y:405;
+/* Two-person sideline coverage: one official patrols the upper sideline
+   within one half; the partner patrols the lower sideline in the other half.
+   When the action crosses the center line, their assigned halves swap. */
+var actionOnRight=fx>=600;
+var upperRange=actionOnRight?[610,1040]:[160,590];
+var lowerRange=actionOnRight?[160,590]:[610,1040];
+var upperTarget=Math.max(upperRange[0],Math.min(upperRange[1],fx));
+var lowerTarget=Math.max(lowerRange[0],Math.min(lowerRange[1],fx));
+/* Keep the lower official's patrol beginning near mid-court when play is
+   on the right, and mirror that coverage when play moves to the left. */
+if(actionOnRight){
+ lowerTarget=Math.max(600,Math.min(1040,Math.max(600,fx-85)));
+ upperTarget=Math.max(610,Math.min(1040,fx+85));
+}else{
+ upperTarget=Math.max(160,Math.min(590,fx-85));
+ lowerTarget=Math.max(160,Math.min(590,fx+85));
+}
+var drift=Math.sin((elapsed||0)/1350)*3;
+topX=Math.max(160,Math.min(1040,upperTarget+drift));
+bottomX=Math.max(160,Math.min(1040,lowerTarget-drift));
+/* Upper official moves left/right along the top boundary; lower official
+   patrols the opposite half along the bottom boundary. Their half-court
+   assignments reverse automatically as possession crosses mid-court. */
+drawReferee(arenaX(topX),arenaY(topY),elapsed,"ready","white");
+drawReferee(arenaX(bottomX),arenaY(bottomY),elapsed,"ready","black");
 }
 function drawRimForeground(ballX,ballY,play,phase,teamDir){
 /* The photographic arena supplies the actual rim/backboard. Only animate the
@@ -24202,18 +24263,18 @@ rect(345,570,510,29,"#101827dd");text(label,600,590,14,"#fff0d4","center");
 text("CAL CITY BASKETBALL",600,665,13,"#e9c99c","center");
 }
 function drawReadyForTipoff(data){
-/* Between games, reset the six players to the center-circle jump-ball setup.
-   The administering referee stands between the centers holding the ball. */
+/* Between games, all six players reset to the same balanced opening setup. */
 drawCourt(data.teams[0].name);drawScore(data,0,"Q1");
 var centerA=data.teams[0].players[0],centerB=data.teams[1].players[0];
-sprite(centerA,arenaX(555),arenaY(397),data.teams[0].name,0,false,"",1,0);
-sprite(centerB,arenaX(645),arenaY(397),data.teams[1].name,0,false,"",-1,0);
-var rest=formations(data,0,0,null,0).filter(function(a){return a.index!==0;});
-rest.forEach(function(a){sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,0,false,"",a.dir,0);});
-drawReferee(arenaX(600),arenaY(385),0,"ready");
+sprite(centerA,arenaX(565),arenaY(397),data.teams[0].name,0,false,"",1,0);
+sprite(centerB,arenaX(635),arenaY(397),data.teams[1].name,0,false,"",-1,0);
+var team0Slots=[{x:520,y:300},{x:680,y:494}],team1Slots=[{x:680,y:300},{x:520,y:494}];
+data.teams[0].players.slice(1).forEach(function(p,i){var z=team0Slots[i];sprite(p,arenaX(z.x),arenaY(z.y),data.teams[0].name,0,false,"",i===0?1:-1,0);});
+data.teams[1].players.slice(1).forEach(function(p,i){var z=team1Slots[i];sprite(p,arenaX(z.x),arenaY(z.y),data.teams[1].name,0,false,"",i===0?-1:1,0);});
+drawReferee(arenaX(600),arenaY(320),0,"ready");
 drawReferee(arenaX(190),arenaY(500),0,"ready");
-drawGameBall(arenaX(600),arenaY(365),0);
-rect(350,625,500,32,"#080d16dd");text("CENTERS READY • REFEREE SET FOR TIP-OFF",600,647,13,"#fff0d4","center");
+drawGameBall(arenaX(600),arenaY(360),0);
+rect(350,625,500,32,"#080d16dd");text("CENTERS READY • TEAMMATES SET OUTSIDE CIRCLE",600,647,13,"#fff0d4","center");
 }
 function drawIdle(){
 var fake={teams:[{name:"Rims",score:0,players:[{pos:"C",index:0},{pos:"SG",index:1},{pos:"PG",index:2}]},{name:"Lions",score:0,players:[{pos:"C",index:0},{pos:"SG",index:1},{pos:"PG",index:2}]}]};
@@ -24332,4 +24393,4 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.58.0: Added varied rim-contact caroms on missed shots and widened three-player court spacing. Official dice scoring and player ledgers unchanged. -->
 <!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->
 <!-- v5.58.0 changes: missed shots now contact varied rim locations and bounce away; idle offensive/defensive formations use wider lanes and corner spacing. -->\n<!-- v5.8.239: Aligns ball/rim targets to photographic hoops and improves referee presentation. -->
-<!-- v5.8.241: Refines rim-edge miss/carom presentation, adds subtle net deformation, and resets players/referees to center-court tip-off positions between games. Official game engine unchanged. -->\n</body></html>
+<!-- v5.8.246: Refines rim-edge miss/carom presentation, adds subtle net deformation, and resets players/referees to center-court tip-off positions between games. Official game engine unchanged. -->\n</body></html>
