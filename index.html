@@ -23689,11 +23689,14 @@ data.teams.forEach(function(team,ti){
   var role=i%3,homeX=teamDir>0?180:1020;
   var x,y,baseY=laneY[role],drift=Math.sin(seconds*.7+i*2.1+ti)*9;
   if(offense){
-   /* Three-player spacing: ball handler, weak-side wing and screener/forward. */
-   var startX=homeX+(role===0?35:(role===1?145:210));
-   x=startX;y=baseY+drift;
-   if(role===1){x+=teamDir*25;y+=Math.sin(seconds*.45+ti)*12;}
-   if(role===2){x-=teamDir*12;y=337+(i-1)*72+drift*.5;}
+   /* Three-player spacing uses the full offensive half: handler high, one
+      player in a corner, and the third on the opposite wing/short corner. */
+   var basketForOffense=teamDir>0?1030:170;
+   var startX=basketForOffense-teamDir*(role===0?430:(role===1?650:610));
+   x=startX;
+   y=role===0?337:(role===1?170:505);
+   if(role===1){x-=teamDir*24;y+=Math.sin(seconds*.45+ti)*5;}
+   if(role===2){x+=teamDir*18;y-=Math.sin(seconds*.42+ti)*5;}
  
    if(play&&play.team===ti&&play.kind==="possession"){
     var handler=play.handler,screener=play.screener,shooter=play.player;
@@ -23743,9 +23746,11 @@ data.teams.forEach(function(team,ti){
    }
   }else{
    /* Defense stays between its matchup and the basket, then closes out or boxes out. */
-   var defendX=teamDir>0?760:440;
-   x=defendX+(role===0?0:(role===1?-65:65));
-   y=laneY[role]+drift*.45;
+   var defendBasket=teamDir>0?1030:170;
+   /* Defenders occupy distinct lanes instead of collapsing around mid-court. */
+   x=defendBasket-teamDir*(role===0?360:(role===1?520:500));
+   y=role===0?337:(role===1?190:484);
+   if(role===2)x+=teamDir*35;
    if(play&&play.team===attack&&play.kind==="possession"){
     var rimX=teamDir>0?1030:170,matchX=play.handler===role?rimX-teamDir*360:rimX-teamDir*(role===1?510:470);
     var matchupY=play.handler===role?337:(role===1?220:454);
@@ -23779,74 +23784,7 @@ data.teams.forEach(function(team,ti){
     if(ti===play.team&&i===play.player)y-=Math.sin(phase*Math.PI)*30;
    }
   }
-  /* Playbook movement layer: the official shot result remains untouched.
-     Each possession uses one of several coordinated actions for either team. */
-  if(play&&play.kind==="possession"&&play.shot!=="freeThrow"){
-   var action=play.playType||"pickAndRoll",rim=teamDir>0?1030:170;
-   var attackProgress=ease((phase-.12)/.68);
-   var wingSide=(play.sequence%2===0)?-1:1;
-   var isHandler=i===play.handler,isScreener=i===play.screener,isShooter=i===play.player;
-   if(offense){
-    if(action==="giveAndGo"){
-     if(isHandler){x=mix(x,rim-teamDir*95,attackProgress);y=mix(y,337+wingSide*18,attackProgress);}
-     else if(isShooter){x=mix(x,rim-teamDir*255,attackProgress);y=mix(y,337-wingSide*82,attackProgress);}
-     else{x=mix(x,rim-teamDir*345,attackProgress);y=mix(y,337+wingSide*145,attackProgress);}
-    }else if(action==="offBallScreen"){
-     if(isScreener){x=mix(x,rim-teamDir*390,attackProgress);y=mix(y,337+wingSide*42,attackProgress);}
-     else if(isShooter){x=mix(x,rim-teamDir*285,attackProgress);y=mix(y,337-wingSide*112,attackProgress);}
-     else{x=mix(x,rim-teamDir*510,attackProgress);y=mix(y,337+wingSide*180,attackProgress);}
-    }else if(action==="hornsMotion"){
-     if(isHandler){x=mix(x,rim-teamDir*300,attackProgress);y=mix(y,337,attackProgress);}
-     else if(isScreener){x=mix(x,rim-teamDir*430,attackProgress);y=mix(y,337-wingSide*105,attackProgress);}
-     else{x=mix(x,rim-teamDir*430,attackProgress);y=mix(y,337+wingSide*105,attackProgress);}
-    }else if(action==="fiveOutMotion"){
-     var perimeterX=rim-teamDir*420;
-     if(isHandler){x=mix(x,rim-teamDir*325,attackProgress);y=mix(y,337+wingSide*20,attackProgress);}
-     else if(isScreener){x=mix(x,perimeterX,attackProgress);y=mix(y,337-wingSide*190,attackProgress);}
-     else{x=mix(x,perimeterX,attackProgress);y=mix(y,337+wingSide*190,attackProgress);}
-    }
-   }else{
-    /* Defenders shift with the action: contain the cut, fight through screens,
-       protect the elbows, or recover toward the perimeter. */
-    if(action==="giveAndGo"){
-     x=mix(x,rim-teamDir*(i===0?145:235),attackProgress*.72);
-     y=mix(y,337+(role==="wing"?-1:1)*wingSide*42,attackProgress*.72);
-    }else if(action==="offBallScreen"){
-     x=mix(x,rim-teamDir*(i===play.defender?300:410),attackProgress*.68);
-     y=mix(y,337+(i===1?-1:1)*wingSide*90,attackProgress*.68);
-    }else if(action==="hornsMotion"){
-     x=mix(x,rim-teamDir*315,attackProgress*.7);
-     y=mix(y,337+(i-1)*90,attackProgress*.7);
-    }else if(action==="fiveOutMotion"){
-     x=mix(x,rim-teamDir*430,attackProgress*.7);
-     y=mix(y,337+(i-1)*175,attackProgress*.7);
-    }
-   }
-  }
-  /* Distinct, role-based three-player choreography. These paths are visual
-     only: the recorded dice result remains the sole source of scoring. */
-  if(play&&play.kind==="possession"&&play.shot!=="freeThrow"){
-   var act=play.playType||"pickAndRoll",u=ease((phase-.08)/.82),r=teamDir>0?1030:170;
-   var third=i!==play.handler&&i!==play.screener&&i!==play.player;
-   if(offense&&act==="pickAndRoll"){
-    var cornerY=wingSide<0?505:169;
-    if(i===play.handler){
-     if(phase<.28){x=mix(x,r-teamDir*355,u);y=mix(y,337, u);}
-     else if(phase<.58){var use=ease((phase-.28)/.30);x=mix(r-teamDir*355,r-teamDir*205,use);y=mix(337,337-wingSide*24,use);}
-     else{x=mix(r-teamDir*205,r-teamDir*115,ease((phase-.58)/.42));y=mix(337,337,ease((phase-.58)/.42));}
-    }else if(i===play.screener){
-     if(phase<.34){x=mix(x,r-teamDir*440,u);y=mix(y,337,u);}
-     else{x=mix(r-teamDir*440,r-teamDir*75,ease((phase-.34)/.66));y=mix(337,337+wingSide*12,ease((phase-.34)/.66));}
-    }else if(i===play.player){x=mix(x,r-teamDir*405,u);y=mix(y,cornerY,u);}
-   }else if(offense&&act==="offBallScreen"){
-    var shooterCornerY=wingSide<0?169:505;
-    if(i===play.screener){x=mix(x,r-teamDir*410,ease(phase/.48));y=mix(y,337+wingSide*72,ease(phase/.48));}
-    else if(i===play.player){
-     if(phase<.52){var curl=ease(phase/.52);x=mix(x,r-teamDir*500,r?curl:curl);y=mix(y,shooterCornerY, curl);}
-     else{var pop=ease((phase-.52)/.48);x=mix(r-teamDir*500,r-teamDir*340,pop);y=mix(shooterCornerY,337+wingSide*150,pop);}
-    }else if(i===play.handler){x=mix(x,r-teamDir*520,u);y=mix(y,337-wingSide*155,u);}
-   }
-  }
+  /* One authoritative possession path is defined above. Do not layer a second playbook transform over the same player coordinates. */
   x=clampX(x);y=clampY(y);
   result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense,dir:teamDir,role:role===0?"handler":(role===1?"wing":"forward")});
  });
@@ -23976,8 +23914,17 @@ else{
       bx=hoopX-teamDir*(drop*52);
       by=hoopY+Math.sin(drop*Math.PI)*2;
      }else{
-      bx=hoopX-teamDir*(drop*24);
-      by=hoopY+drop*34+Math.sin(drop*Math.PI)*9;
+      /* Misses visibly strike a varied part of the rim, then carom away.
+         The variation is deterministic per recorded play and never changes
+         the official made/missed result or rebound credit. */
+      var missStyle=(Number(play.sequence||0)+Number(play.q||0)*3+Number(play.team||0))%4;
+      var rimSide=missStyle===0?-8:(missStyle===1?8:0);
+      var rimDepth=missStyle===2?8:(missStyle===3?-5:0);
+      var contactX=hoopX-teamDir*(missStyle===0?7:(missStyle===1?11:9));
+      var contactY=hoopY+rimSide;
+      var bounce=drop;
+      bx=contactX-teamDir*(bounce*(30+rimDepth));
+      by=contactY-Math.sin(bounce*Math.PI*.82)*(24+(missStyle%2)*8)+bounce*bounce*28;
      }
     }
    }
@@ -24113,5 +24060,6 @@ if(!gameData)drawIdle();});drawIdle();
 })();
 </script>
  
-<!-- v5.56.0: Updated team jersey palettes and added distinct role-based pick-and-roll and screen-for-three paths. Official dice scoring and player ledgers unchanged. -->
-<!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->\n</body></html>
+<!-- v5.58.0: Added varied rim-contact caroms on missed shots and widened three-player court spacing. Official dice scoring and player ledgers unchanged. -->
+<!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->
+<!-- v5.58.0 changes: missed shots now contact varied rim locations and bounce away; idle offensive/defensive formations use wider lanes and corner spacing. -->\n</body></html>
