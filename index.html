@@ -5,7 +5,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.257">
+<meta name="calvins-city-build" content="5.8.262">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -379,7 +379,7 @@ console.error("Calvin's City compressed storage did not initialize; original sto
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.257</title>
+<title>Cal City 5.8.262</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -23843,10 +23843,10 @@ if(play&&play.kind==="possession"&&play.scoringType==="freeThrow"){
       alternating upper/lower sides and near/far positions;
     - the remaining defender waits outside the arc and behind the line extended.
     The full shape mirrors for the opposite basket. */
- var ftShooterX=ftHoop-ftDir*170; // inside the free-throw semicircle, toward the rim
- var laneNearX=ftHoop-ftDir*92;   // just outside the basket-side paint edge
- var laneFarX=ftHoop-ftDir*178;   // next alternating lane position, outside paint
- var upperLaneY=232,lowerLaneY=442;
+ var ftShooterX=ftHoop-ftDir*155; // centered on the free-throw line axis, slightly inside the semicircle
+ var laneNearX=ftHoop-ftDir*78;   // closer to the basket-side edge of the painted lane
+ var laneFarX=ftHoop-ftDir*158;   // next alternating space, still close to the paint
+ var upperLaneY=278,lowerLaneY=396;
  var nearLaneSlots=[
   {x:laneNearX,y:upperLaneY},
   {x:laneNearX,y:lowerLaneY}
@@ -23857,10 +23857,12 @@ if(play&&play.kind==="possession"&&play.scoringType==="freeThrow"){
  ];
  var shooterTeamOthers=[0,1,2].filter(function(n){return n!==play.player;});
  var outsideSide=((Number(play.sequence)||0)+(Number(play.q)||0)+Number(play.team||0))%2===0?-1:1;
- var outsideSpot={x:ftShooterX-ftDir*120,y:outsideSide<0?205:469};
+ /* Weak-side defender stays farther toward midcourt, between the three-point
+    arc and half-court, rather than crowding the lane group. */
+ var outsideSpot={x:ftShooterX-ftDir*165,y:outsideSide<0?252:422};
  result.forEach(function(a){
   if(a.ti===play.team&&a.index===play.player){
-   a.x=ftShooterX;a.y=337;
+   a.x=ftShooterX;a.y=320; // shift upward into the free-throw semicircle; keep basket distance unchanged
   }else if(a.ti===play.team){
    var ownSlot=shooterTeamOthers.indexOf(a.index);
    if(ownSlot>=0&&ownSlot<2){
@@ -24048,51 +24050,36 @@ text(elapsed<850?"REFEREE SETS THE JUMP BALL":elapsed<1550?"REFEREE TOSSES THE B
 }
 function drawRefereePair(elapsed,freeThrow,shooter,dir,active,handler,play,phase,actors){
 var attackDir=dir||1,hoopX=attackDir>0?1075:125;
-/* Fixed court-side assignments:
-   WHITE official owns the left half and patrols the upper sideline from
-   the left baseline to midcourt.
-   BLACK official owns the right half and patrols vertically beside the
-   right court boundary. Neither patrol route crosses the playing area. */
+/* Permanent patrol assignments:
+   WHITE: upper bench-side out-of-bounds line, left baseline to midcourt.
+   BLACK: lower out-of-bounds line, midcourt to right baseline.
+   Both officials patrol horizontally in synchronized cycles, each staying
+   on his own half/line. They do not chase the ball, follow shooters, or
+   change position for ordinary field goals. */
 var patrolCycle=52000;
 var patrolPhase=((elapsed||0)%patrolCycle)/patrolCycle;
 var sweep=.5-.5*Math.cos(patrolPhase*Math.PI*2);
 var whiteX=160+sweep*440,whiteY=210;
-var blackX=1080,blackY=280+sweep*220;
- 
-/* On a field-goal attempt, the official responsible for that court side
-   slides along his own line to keep the shooter unobstructed. */
-if(!freeThrow&&shooter&&play&&play.kind==="possession"&&
-   play.scoringType==="fieldGoal"&&phase>=.58&&shooter.x!=null&&shooter.y!=null){
- var blend=Math.max(0,Math.min(1,(phase-.58)/.20));
- blend=blend*blend*(3-2*blend);
- if(shooter.x<600&&Math.abs(shooter.y-whiteY)<205){
-  var safeWhiteX=shooter.y<whiteY+20?600:160;
-  whiteX=whiteX+(safeWhiteX-whiteX)*blend;
- }
- if(shooter.x>=600&&Math.abs(shooter.x-blackX)<205){
-  var safeBlackY=shooter.y<390?500:280;
-  blackY=blackY+(safeBlackY-blackY)*blend;
- }
-}
+var blackX=600+sweep*440,blackY=565;
  
 if(freeThrow&&shooter){
- /* Only the official assigned to the shooting half administers the ball:
-    left-basket FT = white official; right-basket FT = black official.
-    The partner remains on his own patrol line, never joins the lead under
-    the rim. The handoff spot is beside the upper edge of the lane, not below
-    or directly beneath the basket. */
+ /* Only the official assigned to the shooting basket administers the FT.
+    The Lead steps from his patrol line to the baseline-side handoff point
+    beside the basket, delivers the ball, then returns to patrol. The partner
+    remains on his assigned line throughout. This is mirrored for both ends. */
  var leftSide=hoopX<600;
- /* Lead official works from the basket end, just outside the baseline and
-    beside the lane. He steps in to administer/bounce the ball, then backs
-    out. This is deliberately not a position underneath the rim or up by the
-    free-throw line. The coordinate mirrors at the opposite basket. */
  var adminX=hoopX+attackDir*28,adminY=337;
- if(leftSide){
-  drawReferee(arenaX(adminX),arenaY(adminY),elapsed,"pass","white");
-  drawReferee(arenaX(blackX),arenaY(blackY),elapsed,"ready","black");
+ if(phase<.50){
+  if(leftSide){
+   drawReferee(arenaX(adminX),arenaY(adminY),elapsed,"pass","white");
+   drawReferee(arenaX(blackX),arenaY(blackY),elapsed,"ready","black");
+  }else{
+   drawReferee(arenaX(whiteX),arenaY(whiteY),elapsed,"ready","white");
+   drawReferee(arenaX(adminX),arenaY(adminY),elapsed,"pass","black");
+  }
  }else{
   drawReferee(arenaX(whiteX),arenaY(whiteY),elapsed,"ready","white");
-  drawReferee(arenaX(adminX),arenaY(adminY),elapsed,"pass","black");
+  drawReferee(arenaX(blackX),arenaY(blackY),elapsed,"ready","black");
  }
  return;
 }
@@ -24179,7 +24166,7 @@ if(play){
 if(play.kind==="possession"){
  var shooterActor=shooter||active;
  if(play.scoringType==="freeThrow"&&phase<.50){
-  var refX=(active.dir>0?1075:125)-active.dir*58,refY=285;
+  var refX=(active.dir>0?1075:125)+active.dir*28,refY=337;
   if(phase<.28){bx=refX;by=refY-12;}
   else{
    var ftPass=(phase-.28)/.22,ftEase=ftPass*ftPass*(3-2*ftPass);
@@ -24291,8 +24278,8 @@ sprite(centerB,arenaX(635),arenaY(375),data.teams[1].name,0,false,"",-1,0);
 var team0Slots=[{x:525,y:305},{x:675,y:438}],team1Slots=[{x:675,y:305},{x:525,y:438}];
 data.teams[0].players.slice(1).forEach(function(p,i){var z=team0Slots[i];sprite(p,arenaX(z.x),arenaY(z.y),data.teams[0].name,0,false,"",i===0?1:-1,0);});
 data.teams[1].players.slice(1).forEach(function(p,i){var z=team1Slots[i];sprite(p,arenaX(z.x),arenaY(z.y),data.teams[1].name,0,false,"",i===0?-1:1,0);});
-drawReferee(arenaX(600),arenaY(298),0,"ready");
-drawReferee(arenaX(190),arenaY(455),0,"ready");
+drawReferee(arenaX(600),arenaY(298),0,"ready","white");
+drawReferee(arenaX(190),arenaY(455),0,"ready","black");
 drawGameBall(arenaX(600),arenaY(338),0);
 rect(350,625,500,32,"#080d16dd");text("CENTERS READY • TEAMMATES SET OUTSIDE CIRCLE",600,647,13,"#fff0d4","center");
 }
@@ -24428,3 +24415,13 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.8.256: restores fixed left/right referee assignments; only the official assigned to the shooting half administers free throws, partner remains on patrol; lead official hands ball from lane-side position, not under rim. -->
  
 <!-- v5.8.257: administering referee now works from the basket-end baseline, beside the lane, for a bounce pass; partner remains in separate patrol position. Mirrored for both baskets. -->
+ 
+<!-- v5.8.258 audit fixes: free-throw ball begins at the administering official's baseline-side position; lead returns to assigned patrol after delivery; idle officials retain distinct white/black identities. -->
+ 
+<!-- v5.8.259: fine-tunes free-throw shooter onto semicircle axis, brings lane players closer to paint with balanced upper/lower spacing, and moves weak-side player toward midcourt between three-point arc and half-court. -->
+ 
+<!-- v5.8.260: free-throw shooter shifted upward on screen (y 337 to 320); basket-distance X coordinate unchanged. -->
+ 
+<!-- v5.8.261: locks officials to their assigned patrol lines during all normal play; removes field-goal/shooter avoidance movement. Only the official assigned to the basket leaves the line during a free-throw ball delivery, then returns; partner stays on patrol. -->
+ 
+<!-- v5.8.262: both referees patrol horizontally on separate sideline routes; white covers upper left-to-midcourt, black covers lower midcourt-to-right baseline. -->
