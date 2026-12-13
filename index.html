@@ -23031,7 +23031,7 @@ modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
 var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=180000,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
-Lions:"#b59a32",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
+Lions:"#17191f",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 var expandButton=document.getElementById("ccArenaExpand"),immersive=false;
 function setImmersive(on){
 immersive=!!on;modal.classList.toggle("cc-arena-immersive",immersive);
@@ -23438,12 +23438,13 @@ rect(465,42,270,11,"#182333");rect(470,44,260,3,"#d7b47e");
 rect(465,620,270,5,"#182333");
 }
 function sprite(p,x,y,team,frame,active,action,facing,actionPhase){
-var isHomeTeam=!!(gameData&&gameData.teams&&gameData.teams[0]&&team===gameData.teams[0].name);
-var isRims=team==="Rims";
-var jersey=isRims?"#d64b43":(isHomeTeam?"#f2e6b8":(colors[team]||"#8793a2"));
-var trim=isRims?"#fff1e7":(isHomeTeam?"#c9a94e":"#f1e7d5");
-var dark=isRims?"#7f292b":(isHomeTeam?"#8f7130":"#172131");
-var numberColor=isRims?"#fff":(isHomeTeam?"#263247":"#fff");
+var jerseyPalette={
+ Lions:{jersey:"#17191f",trim:"#d8b66f",dark:"#080a0e",number:"#ffffff"},
+ Rims:{jersey:"#c62828",trim:"#fff1e7",dark:"#791b20",number:"#ffffff"},
+ Dunks:{jersey:"#f0c928",trim:"#fff2a6",dark:"#8b6b0d",number:"#17191f"}
+};
+var palette=jerseyPalette[team]||{jersey:colors[team]||"#8793a2",trim:"#f1e7d5",dark:"#172131",number:"#ffffff"};
+var jersey=palette.jersey,trim=palette.trim,dark=palette.dark,numberColor=palette.number;
 var seed=(Number(p.index)||0)*1.73+(String(p.name||"").length*.31);
 var phase=frame/245+seed,gait=Math.sin(phase*2.1);
 var stride=gait*(active?7:5),bob=Math.abs(Math.sin(phase*1.05))*1.2;
@@ -23822,6 +23823,30 @@ data.teams.forEach(function(team,ti){
     }
    }
   }
+  /* Distinct, role-based three-player choreography. These paths are visual
+     only: the recorded dice result remains the sole source of scoring. */
+  if(play&&play.kind==="possession"&&play.shot!=="freeThrow"){
+   var act=play.playType||"pickAndRoll",u=ease((phase-.08)/.82),r=teamDir>0?1030:170;
+   var third=i!==play.handler&&i!==play.screener&&i!==play.player;
+   if(offense&&act==="pickAndRoll"){
+    var cornerY=wingSide<0?505:169;
+    if(i===play.handler){
+     if(phase<.28){x=mix(x,r-teamDir*355,u);y=mix(y,337, u);}
+     else if(phase<.58){var use=ease((phase-.28)/.30);x=mix(r-teamDir*355,r-teamDir*205,use);y=mix(337,337-wingSide*24,use);}
+     else{x=mix(r-teamDir*205,r-teamDir*115,ease((phase-.58)/.42));y=mix(337,337,ease((phase-.58)/.42));}
+    }else if(i===play.screener){
+     if(phase<.34){x=mix(x,r-teamDir*440,u);y=mix(y,337,u);}
+     else{x=mix(r-teamDir*440,r-teamDir*75,ease((phase-.34)/.66));y=mix(337,337+wingSide*12,ease((phase-.34)/.66));}
+    }else if(i===play.player){x=mix(x,r-teamDir*405,u);y=mix(y,cornerY,u);}
+   }else if(offense&&act==="offBallScreen"){
+    var shooterCornerY=wingSide<0?169:505;
+    if(i===play.screener){x=mix(x,r-teamDir*410,ease(phase/.48));y=mix(y,337+wingSide*72,ease(phase/.48));}
+    else if(i===play.player){
+     if(phase<.52){var curl=ease(phase/.52);x=mix(x,r-teamDir*500,r?curl:curl);y=mix(y,shooterCornerY, curl);}
+     else{var pop=ease((phase-.52)/.48);x=mix(r-teamDir*500,r-teamDir*340,pop);y=mix(shooterCornerY,337+wingSide*150,pop);}
+    }else if(i===play.handler){x=mix(x,r-teamDir*520,u);y=mix(y,337-wingSide*155,u);}
+   }
+  }
   x=clampX(x);y=clampY(y);
   result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense,dir:teamDir,role:role===0?"handler":(role===1?"wing":"forward")});
  });
@@ -23968,9 +23993,11 @@ else if(play.kind==="rebound"){
  }else{
   drawGameBall(bx,by,Math.sin(elapsed/95)*.22);
  }
- var labels={
-possession:"BRING UP • SCREEN • CUT • SHOT",rebound:"REBOUND",overtime:"FINAL WHISTLE"}
-;
+ var labels={possession:"POSSESSION",rebound:"REBOUND",overtime:"FINAL WHISTLE"};
+ if(play&&play.kind==="possession"){
+  var playLabels={pickAndRoll:"PICK • ROLL • FINISH",giveAndGo:"PASS • CUT • RETURN",offBallScreen:"SCREEN • CURL • THREE",hornsMotion:"HORNS • READ • ATTACK",fiveOutMotion:"FIVE OUT • SPACE • DRIVE"};
+  labels.possession=playLabels[play.playType]||"SET PLAY • EXECUTE";
+ }
  var label=play?(labels[play.kind]||String(play.kind).toUpperCase().replace(/([A-Z])/g," $1")):"HALF-COURT SET";
  rect(345,570,510,29,"#101827dd");text(label,600,590,14,"#fff0d4","center");
 }
@@ -24086,4 +24113,5 @@ if(!gameData)drawIdle();});drawIdle();
 })();
 </script>
  
+<!-- v5.56.0: Updated team jersey palettes and added distinct role-based pick-and-roll and screen-for-three paths. Official dice scoring and player ledgers unchanged. -->
 <!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->\n</body></html>
