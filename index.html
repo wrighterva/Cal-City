@@ -5,7 +5,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.262">
+<meta name="calvins-city-build" content="5.8.263">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -379,7 +379,7 @@ console.error("Calvin's City compressed storage did not initialize; original sto
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.262</title>
+<title>Cal City 5.8.263</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -23100,7 +23100,7 @@ if(!modal||!canvas||modal.dataset.ccArenaReady==="2")return;
 modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
 /* v5.8.250: spectator playback is 10% slower (396,000 ms of game action versus 360,000 ms previously); the official dice result and records are unchanged. */
-var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=402500,finished=false,paused=false,frameLoop=null;
+var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=434180,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
 Lions:"#17191f",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 /* Photorealistic arena background, embedded for reliable GitHub Pages loading. */
@@ -23844,9 +23844,9 @@ if(play&&play.kind==="possession"&&play.scoringType==="freeThrow"){
     - the remaining defender waits outside the arc and behind the line extended.
     The full shape mirrors for the opposite basket. */
  var ftShooterX=ftHoop-ftDir*155; // centered on the free-throw line axis, slightly inside the semicircle
- var laneNearX=ftHoop-ftDir*78;   // closer to the basket-side edge of the painted lane
- var laneFarX=ftHoop-ftDir*158;   // next alternating space, still close to the paint
- var upperLaneY=278,lowerLaneY=396;
+ var laneNearX=ftHoop-ftDir*64;   // closer to the basket-side edge of the painted lane
+ var laneFarX=ftHoop-ftDir*144;   // next alternating space, still close to the paint
+ var upperLaneY=254,lowerLaneY=396;
  var nearLaneSlots=[
   {x:laneNearX,y:upperLaneY},
   {x:laneNearX,y:lowerLaneY}
@@ -24068,7 +24068,7 @@ if(freeThrow&&shooter){
     beside the basket, delivers the ball, then returns to patrol. The partner
     remains on his assigned line throughout. This is mirrored for both ends. */
  var leftSide=hoopX<600;
- var adminX=hoopX+attackDir*28,adminY=337;
+ var adminX=hoopX+attackDir*28,adminY=347;
  if(phase<.50){
   if(leftSide){
    drawReferee(arenaX(adminX),arenaY(adminY),elapsed,"pass","white");
@@ -24166,7 +24166,7 @@ if(play){
 if(play.kind==="possession"){
  var shooterActor=shooter||active;
  if(play.scoringType==="freeThrow"&&phase<.50){
-  var refX=(active.dir>0?1075:125)+active.dir*28,refY=337;
+  var refX=(active.dir>0?1075:125)+active.dir*28,refY=347;
   if(phase<.28){bx=refX;by=refY-12;}
   else{
    var ftPass=(phase-.28)/.22,ftEase=ftPass*ftPass*(3-2*ftPass);
@@ -24345,16 +24345,16 @@ drawReadyForTipoff(gameData);
 }
 function animate(data){
 gameData=data;finished=false;paused=false;startedAt=performance.now();if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out.";frameLoop=function(now){
-if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-6500)/396000)),q=Math.min(4,Math.floor(progress*4)+1);status.textContent=(progress>=1?"Final whistle":("Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
+if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-6500)/427680)),q=Math.min(4,Math.floor(progress*4)+1);status.textContent=(progress>=1?"Final whistle":("Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
 drawFrame(data,duration);completeGame();}
 }
 ;animationId=requestAnimationFrame(frameLoop);}
 function seek(progress,label){
 if(!gameData||finished)return;
 var elapsedNow=performance.now()-startedAt;
-var current=Math.max(0,Math.min(1,(elapsedNow-6500)/360000));
+var current=Math.max(0,Math.min(1,(elapsedNow-6500)/396000));
 var target=Math.max(current,Math.max(0,Math.min(1,progress)));
-var targetElapsed=6500+target*396000;
+var targetElapsed=6500+target*427680;
 startedAt=performance.now()-targetElapsed;
 if(animationId)cancelAnimationFrame(animationId);
 paused=false;drawFrame(gameData,targetElapsed);
@@ -24425,3 +24425,5 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.8.261: locks officials to their assigned patrol lines during all normal play; removes field-goal/shooter avoidance movement. Only the official assigned to the basket leaves the line during a free-throw ball delivery, then returns; partner stays on patrol. -->
  
 <!-- v5.8.262: both referees patrol horizontally on separate sideline routes; white covers upper left-to-midcourt, black covers lower midcourt-to-right baseline. -->
+ 
+<!-- v5.8.263: free-throw lane rows moved modestly toward basket; upper lane row raised above paint edge; administering referee and ball origin moved slightly down; spectator presentation slowed an additional ~8%. Official game engine unchanged. -->
