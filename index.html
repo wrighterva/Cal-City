@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY — ARENA UPDATE v5.71.0: Visual rebound recovery follows every missed field goal; only recorded rebound credits affect official stats. Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
+<!-- CAL CITY — ARENA UPDATE v5.71.0: 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
 <html lang="en">
 <!-- CALVIN'S CITY — VERSION 5.8.85:
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
@@ -1878,12 +1878,12 @@ padding:10px!important}
 font-size:14px!important}
 }
 </style>
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 <style id="cc-business-slideup-panels-v58224">
 /* Business detail sheets: same compact card language as the existing stock-market overlays.
  Only business panels are targeted; stock-market markup, styles, and behavior are untouched. */
@@ -22613,7 +22613,7 @@ console.error("Calvin's City IndexedDB startup blocked safely:",error);
 start();
 })();
 </script>
- 
+
 <script id="cc-business-slideup-interactions-v581220">
 /* Swipe-down dismissal is attached only to the grab handle, never to business controls. */
 (function(){
@@ -22694,8 +22694,8 @@ once:true});else setup();
 window.addEventListener("load",setup);
 })();
 </script>
- 
- 
+
+
 <style id="cc-2d-arena-v2-styles">
 #ccArenaOpenButton{
 margin:10px 0 0;
@@ -22823,7 +22823,7 @@ right:4px;
 z-index:2;
 opacity:.9}
 }
- 
+
 #ccArenaModal .cc-arena-controls{
 display:grid;
 grid-template-columns:repeat(2,minmax(0,1fr));
@@ -22914,7 +22914,7 @@ border-radius:10px;
 color:#d9e1eb;
 font-size:13px;
 line-height:1.45}
- 
+
 #ccArenaModal .cc-arena-note{
 font-size:11px;
 color:#9daaba;
@@ -22929,7 +22929,7 @@ background:#111827;
 border:1px solid #66533c;
 border-radius:11px;
 padding:9px}
- 
+
 #ccArenaModal .cc-arena-live-teams{
 display:grid;
 grid-template-columns:repeat(3,minmax(0,1fr));
@@ -23058,7 +23058,7 @@ padding:3px}
 #betsDoneBettingModal{
 z-index:2147483101!important}
 </style>
- 
+
 <div id="ccArenaModal" aria-hidden="true">
 <div class="cc-arena-shell">
  <div class="cc-arena-head"><h2>🏀 CAL CITY — CENTRAL ARENA</h2><div class="cc-arena-head-actions"><button type="button" id="ccArenaExpand" aria-label="Expand arena for landscape view">⛶ Expand</button><button type="button" id="ccArenaClose">✕ Close Arena</button></div></div>
@@ -23094,7 +23094,7 @@ z-index:2147483101!important}
  <p class="cc-arena-note">The existing Cal City dice engine remains authoritative. The arena includes a marked court, team-color crest, identifiable animated pixel-style player sprites, visible glass backboards and orange rims, raised readable team stat panels, and a live box score. It stages quarter-timed passing, driving, shot, dunk, and rebound presentation events from recorded points and rebounds. The existing dice engine remains authoritative; simulated play types do not create new official shooting or assist statistics. The arena is shown before the box score; skip controls fast-forward the presentation without changing the official result, player statistics, finances, or saved records.</p>
 </div>
 </div>
- 
+
 <script id="cc-2d-arena-v5-29">
 (function(){
 "use strict";
@@ -23138,7 +23138,7 @@ if(immersive){
 setTimeout(function(){
 if(!gameData)drawIdle();},180);}
 });
- 
+
 function safe(s){
 return String(s==null?"":s).replace(/[&<>"']/g,function(c){
 return {
@@ -23286,7 +23286,7 @@ ctx.strokeStyle=homeCourtColor;ctx.lineWidth=5;ctx.strokeRect(45,68,1110,539);
 ctx.strokeStyle=homeCourtLine;ctx.lineWidth=3.5;
 ctx.beginPath();ctx.moveTo(600,66);ctx.lineTo(600,609);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
- 
+
 /* Realistic half-court geometry: key, free-throw line/circle, restricted arc and three-point line. */
 [0,1].forEach(function(side){
  var left=side===0,hoop=left?92:1108,backboard=left?72:1128,keyX=left?42:988,arcX=left?212:988;
@@ -23393,7 +23393,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  var netStrands=12;
  ctx.lineCap="round";
  ctx.lineJoin="round";
- 
+
  function netPoint(strandIndex,t){
   var angle=(Math.PI*2*strandIndex)/netStrands;
   var curve=t*t*(3-2*t);
@@ -23404,14 +23404,14 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
    y:rimY+Math.sin(angle)*ry
   };
  }
- 
+
  /* A muted inner edge makes the cord appear tied beneath the orange rim. */
  ctx.strokeStyle="#8c8173";
  ctx.lineWidth=2.2;
  ctx.beginPath();
  ctx.ellipse(rimCx,rimY,netTopRX,netTopRY,0,0,Math.PI*2);
  ctx.stroke();
- 
+
  /* Twelve continuous cords form a compact, clearly visible hanging mesh. */
  ctx.strokeStyle="#f7f1e7";
  ctx.lineWidth=1.65;
@@ -23424,7 +23424,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
   ctx.quadraticCurveTo(mid.x,mid.y,bottom.x,bottom.y);
   ctx.stroke();
  }
- 
+
  /* Three oval woven bands follow the tapered net profile. */
  for(var ring=1;ring<=2;ring++){
   var ringT=ring/3;
@@ -23438,7 +23438,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
   ctx.ellipse(ringX,rimY,ringRX,ringRY,0,0,Math.PI*2);
   ctx.stroke();
  }
- 
+
  /* Alternating single diagonals create small diamond openings without
     the doubled cross-hatching that made the earlier net look tangled. */
  ctx.strokeStyle="#eee8de";
@@ -23454,7 +23454,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
    ctx.stroke();
   }
  }
- 
+
  /* Rim: dark underside, orange metal tube, bright top highlight and
     mounting tabs aligned with the backboard-side rim connection. */
  ctx.strokeStyle="#713015";
@@ -23474,7 +23474,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  ctx.stroke();
  rect(rimCx-basketDir*16-3,rimY-4,6,8,"#ffd08d");
  rect(rimCx-basketDir*16-2,rimY+5,5,6,"#d85e22");
- 
+
  /* Board bolts and a small floor-level brace finish the assembly. */
  rect(boardX-5,291,10,4,"#f3f5ed");
  rect(boardX-5,379,10,4,"#f3f5ed");
@@ -23551,7 +23551,7 @@ function hand(hx,hy){
 /* Grounding and shadow. */
 ctx.fillStyle="#10182799";ctx.beginPath();ctx.ellipse(x,y+37+jump,19,5.5,0,0,Math.PI*2);ctx.fill();
 if(active){ctx.strokeStyle="#ffe39b";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+37+jump,22,6.5,0,0,Math.PI*2);ctx.stroke();}
- 
+
 /* Larger, more readable pixel-art head with hair silhouette, ears and face. */
 outlined(-10,-56,20,21,skin,"#101722");
 px(-11,-51,3,7,skin);px(8,-51,3,7,skin);
@@ -23567,7 +23567,7 @@ px(-6,-48,4,2,"#171820");px(3,-48,4,2,"#171820");
 px(-5,-45,2,2,"#f5e9d8");px(4,-45,2,2,"#f5e9d8");
 px(-1,-43,3,4,"#875844");px(-3,-38,7,2,"#5d3433");
 px(-7,-37,14,3,skin);
- 
+
 /* Neck, broad shoulders and shaped jersey. */
 outlined(-4,-35,8,8,skin,"#101722");
 outlined(-16,-31,32,30,jersey,"#101722");
@@ -23577,7 +23577,7 @@ px(-5,-33,10,4,trim);px(-9,-20,18,2,trim);
 px(-2,-29,4,17,"#ffffff22");
 var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
 text(num,x,y-13,9,numberColor,"center");
- 
+
 /* Arms use visibly bent upper/lower segments and react to each play. */
 var leftEl={x:x-18,y:y-18+stride*.12},leftHand={x:x-22,y:y-5+stride*.18};
 var rightEl={x:x+18,y:y-18-stride*.12},rightHand={x:x+22,y:y-5-stride*.18};
@@ -23592,7 +23592,7 @@ limb(leftEl.x,leftEl.y,leftHand.x,leftHand.y,skin,4);
 limb(x+14,y-27,rightEl.x,rightEl.y,skin,5);
 limb(rightEl.x,rightEl.y,rightHand.x,rightHand.y,skin,4);
 hand(leftHand.x,leftHand.y);hand(rightHand.x,rightHand.y);
- 
+
 /* Legs are painted first; shorts are painted afterward to create a clean
    overlap at the hem. This prevents upper legs from appearing outside shorts. */
 var legL=x-7+stride,legR=x+7-stride;
@@ -23604,7 +23604,7 @@ px(-13,-3,5,13,trim);px(8,-3,5,13,trim);px(-3,-4,6,15,dark);
 outlined(legL-x-10,25,19,8,p.shoeColor||((p.shoeContract&&p.shoeContract.color)||"#f0eee8"),"#101722");
 outlined(legR-x-9,25,19,8,p.shoeColor||((p.shoeContract&&p.shoeContract.color)||"#f0eee8"),"#101722");
 px(legL-x-8,29,15,2,"#c7d0d8");px(legR-x-7,29,15,2,"#c7d0d8");
- 
+
 /* The game ball is rendered once per frame by drawFrame/drawGameBall.
    Do not draw a second miniature ball inside player sprites: duplicate
    ball glyphs were being mistaken for stray court dots during movement. */
@@ -23696,11 +23696,12 @@ for(var q=0;q<4;q++){
   var ti=nextTeam,team=data.teams[ti],basket=queues[ti].shift(),count=Math.max(1,(team.players||[]).length),shooter=basket.player;
   var handler=(shooter+1)%count,screener=(shooter+2)%count;
   var playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion"];
-  var playType=playTypes[(basket.sequence+q+ti)%playTypes.length];
+  var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
+   ?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
   quarterEvents.push({team:ti,player:shooter,kind:"possession",shot:basket.shot,points:basket.points,
    made:basket.made,scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
-   location:basket.location,handler:handler,screener:screener,target:shooter,
-   defender:shooter,sequence:basket.sequence,playType:playType});
+   location:basket.location,handler:(playType==="isoDrive"?shooter:handler),screener:screener,target:shooter,
+   defender:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType});
   var nextBasket=queues[ti][0];
   nextTeam=(basket.scoringType==="freeThrow"&&nextBasket&&nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip)?ti:1-ti;
  }
@@ -23720,18 +23721,13 @@ for(var q=0;q<4;q++){
  });
  var creditIndex=0;
  missedAttempts.forEach(function(miss){
-  /* Every missed field goal gets a visible loose-ball/rebound sequence. The
-     visual recovery is not allowed to invent an official rebound: only a
-     matching recorded rebound credit is added to reboundPlayers. */
-  var credit=reboundPool[creditIndex++]||null;
-  var visualTeam=credit?credit.team:1-miss.team;
-  var visualRoster=data.teams[visualTeam].players||[];
-  var visualPlayer=credit?credit.player:((miss.player+1+(Number(miss.sequence)||0))%Math.max(1,visualRoster.length));
-  var reboundEvent={team:visualTeam,player:visualPlayer,kind:"rebound",points:0,
-   reboundPlayers:credit?[credit]:[],visualOnly:!credit,shotTeam:miss.team,shotSequence:miss.sequence,
+  var credit=reboundPool[creditIndex++];
+  if(!credit)return;
+  var reboundEvent={team:credit.team,player:credit.player,kind:"rebound",points:0,
+   reboundPlayers:[credit],shotTeam:miss.team,shotSequence:miss.sequence,
    shotStyle:miss.shot,shotLocation:miss.location,shotQ:q,
-   outletTarget:(visualPlayer+1+(Number(miss.sequence)||0)%2)%Math.max(1,visualRoster.length),
-   outletMode:((Number(miss.sequence||0)+q+visualTeam)%3===0?"pass":"dribble")};
+   outletTarget:(credit.player+1+(Number(miss.sequence)||0)%2)%Math.max(1,(data.teams[credit.team].players||[]).length),
+   outletMode:((Number(miss.sequence||0)+q+credit.team)%3===0?"pass":"dribble")};
   var at=spacedEvents.indexOf(miss);
   spacedEvents.splice(at+1,0,reboundEvent);
  });
@@ -23762,7 +23758,7 @@ data.teams.forEach(function(team,ti){
      plays.push({q:3,localTime:Math.min(.99,.90+(oi*.03)+(ei*.002)),team:ti,player:pi,kind:"possession",
       shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,scoringType:ev.type||"fieldGoal",
       attempt:ev.attempt||null,trip:ev.trip||null,handler:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
-      playType:["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion"][(ei+oi+ti)%5],overtime:true});
+      playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion"][(ei+oi+ti)%5],defender:pi,matchups:[0,1,2],overtime:true});
     });
   });
  });
@@ -23779,8 +23775,9 @@ var mix=function(a,b,v){return a+(b-a)*ease(v);};
 var laneY=[337,220,454];
 var clampX=function(v){return Math.max(105,Math.min(1095,v));};
 var clampY=function(v){return Math.max(145,Math.min(535,v));};
- 
-data.teams.forEach(function(team,ti){
+
+[attack,1-attack].forEach(function(ti){
+ var team=data.teams[ti];
  var offense=ti===attack,teamDir=offense?baseDir:-baseDir;
  (team.players||[]).forEach(function(p,i){
   var role=i%3,homeX=teamDir>0?180:1020;
@@ -23794,7 +23791,7 @@ data.teams.forEach(function(team,ti){
    y=role===0?337:(role===1?170:505);
    if(role===1){x-=teamDir*24;y+=Math.sin(seconds*.45+ti)*5;}
    if(role===2){x+=teamDir*18;y-=Math.sin(seconds*.42+ti)*5;}
- 
+
    if(play&&play.team===ti&&play.kind==="possession"){
     var handler=play.handler,screener=play.screener,shooter=play.player;
     var third=[0,1,2].filter(function(n){return n!==handler&&n!==screener;})[0];
@@ -23807,6 +23804,24 @@ data.teams.forEach(function(team,ti){
      var lineX=teamDir>0?800:400;
      x=i===shooter?lineX:(i===handler?lineX-teamDir*105:lineX-teamDir*165);
      y=i===shooter?337:(i===handler?285:389);
+    }else if(playType==="isoDrive"){
+     /* Isolation: the scorer controls the top, teammates clear to opposite
+        corners and keep the driving lane open instead of following the ball. */
+     var isoStartX=rimX-teamDir*445,isoDriveX=rimX-teamDir*92;
+     if(i===shooter){
+      if(phase<.24){x=isoStartX;y=337;}
+      else if(phase<.70){
+       var isoAttack=ease((phase-.24)/.46);
+       x=mix(isoStartX,isoDriveX,isoAttack);
+       y=mix(337,337+(play.sequence%2===0?-30:30)*Math.sin(isoAttack*Math.PI),isoAttack);
+      }else{
+       var isoFinish=ease((phase-.70)/.30);
+       x=mix(isoDriveX,rimX-teamDir*42,isoFinish);y=337;
+      }
+     }else{
+      x=rimX-teamDir*115+(i===handler?-teamDir*10:teamDir*10);
+      y=i===screener?505:169;
+     }
     }else if(playType==="pickAndRoll"){
      /* Handler uses a real screen; screener pauses, then rolls; third player stays weak-side corner. */
      if(phase<.22){
@@ -23928,15 +23943,39 @@ data.teams.forEach(function(team,ti){
    y=role===0?337:(role===1?190:484);
    if(role===2)x+=teamDir*35;
    if(play&&play.team===attack&&play.kind==="possession"){
-    var rimX=teamDir>0?1030:170,matchX=play.handler===role?rimX-teamDir*360:rimX-teamDir*(role===1?510:470);
-    var matchupY=play.handler===role?337:(role===1?220:454);
+    var rimX=teamDir>0?1030:170;
+    var offenseTeam=data.teams[play.team],offenseCount=(offenseTeam.players||[]).length;
+    var matchupIndex=(i<offenseCount?i:role)%Math.max(1,offenseCount);
+    var offenseActor=result.find(function(a){return a.ti===play.team&&a.index===matchupIndex;});
+    var matchX=offenseActor?offenseActor.x-teamDir*34:rimX-teamDir*360;
+    var matchupY=offenseActor?offenseActor.y:laneY[role];
     if(play.shot==="freeThrow"){
      var ftLine=teamDir>0?800:400;
      x=ftLine+teamDir*(role===0?52:role===1?88:125);
      y=role===0?278:(role===1?396:337);
+    }else if(play.playType==="isoDrive"){
+     var isOnBall=(i===play.defender);
+     var isoHelpTarget=rimX-teamDir*(role===1?245:275);
+     var isoHelpY=337+(role===1?-78:78);
+     if(phase<.24){
+      var isoMatch=ease(phase/.24);
+      x=mix(x,matchX,isoMatch);y=mix(laneY[role],matchupY,isoMatch);
+     }else if(isOnBall&&phase<.72){
+      var contain=ease((phase-.24)/.48);
+      x=mix(matchX,matchX+teamDir*22,contain);
+      y=mix(matchupY,337+(matchupY-337)*.22,contain);
+     }else if(isOnBall){
+      var bodyUp=ease((phase-.72)/.28);
+      x=mix(matchX+teamDir*22,rimX-teamDir*52,bodyUp);
+      y=mix(matchupY,337,bodyUp);
+     }else{
+      var helpAmount=phase<.55?0:ease((phase-.55)/.45);
+      x=mix(matchX,isoHelpTarget,helpAmount*.58);
+      y=mix(matchupY,isoHelpY,helpAmount*.58);
+     }
     }else if(phase<.38){
      var slide=ease(phase/.38);
-     x=mix(x+(role===1?-65:role===2?65:0),matchX,slide);
+     x=mix(x,matchX,slide);
      y=mix(laneY[role],matchupY,slide);
     }else if(phase<.65){
      var help=ease((phase-.38)/.27);
@@ -23997,7 +24036,7 @@ for(var n=0;n<plays.length;n++){
  var key=ev.team+":"+ev.player;
  if(!totals[key])continue;
  if(ev.kind==="rebound"){
-  if(Array.isArray(ev.reboundPlayers)){
+  if(ev.reboundPlayers&&ev.reboundPlayers.length){
    ev.reboundPlayers.forEach(function(rb){
     var rk=rb.team+":"+rb.player;
     if(totals[rk])totals[rk].reb+=Number(rb.count)||1;
@@ -24220,7 +24259,7 @@ if(plays){for(var n=0;n<plays.length;n++){
  var ev=plays[n],ep=(ev.q+ev.localTime)/4;if(ep>progress)continue;
  var k=ev.team+":"+ev.player;if(!totals[k])continue;
  if(ev.kind==="rebound"){
-  if(Array.isArray(ev.reboundPlayers)){ev.reboundPlayers.forEach(function(rb){var rk=rb.team+":"+rb.player;if(totals[rk])totals[rk].reb+=Number(rb.count)||1;});}
+  if(ev.reboundPlayers&&ev.reboundPlayers.length){ev.reboundPlayers.forEach(function(rb){var rk=rb.team+":"+rb.player;if(totals[rk])totals[rk].reb+=Number(rb.count)||1;});}
   else totals[k].reb++;
  }else{
   if(ev.scoringType==="fieldGoal"){totals[k].fga++;if(ev.shot==="three"){totals[k].tpa++;if(ev.made)totals[k].tpm++;}if(ev.made)totals[k].fgm++;}
@@ -24287,7 +24326,7 @@ window.addEventListener("resize",function(){
 if(!gameData)drawIdle();});drawIdle();
 })();
 </script>
- 
+
 <!-- v5.70.0: Added permanent Open Records leaderboards for career field goals made and field-goal percentage, retaining all prior records. Percentages are derived from career makes/attempts. -->
 <!-- v5.58.0: Added varied rim-contact caroms on missed shots and widened three-player court spacing. Official dice scoring and player ledgers unchanged. -->
 <!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->
