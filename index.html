@@ -5,7 +5,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.277">
+<meta name="calvins-city-build" content="5.8.280">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -379,7 +379,7 @@ console.error("Calvin's City compressed storage did not initialize; original sto
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.277</title>
+<title>Cal City 5.8.280</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -23274,6 +23274,52 @@ ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.strokeRect(105,175,990,325);
 ctx.beginPath();ctx.moveTo(600,175);ctx.lineTo(600,500);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,65,0,Math.PI*2);ctx.stroke();
 }
+ 
+ 
+/* v5.8.280: add a first pass of seated pixel-art spectators to the two
+  lower side-bowl sections marked for fan seating. The crowd stays clipped
+  to the existing stands and never enters the playing floor. */
+function drawSideSeatingFans(){
+var skin=["#9b624b","#bd8060","#d59a76","#e7b58e","#f0c9a4","#754b3d"];
+var shirts=["#263b59","#a43a3a","#d6b16e","#446c58","#d8dce4","#55466c","#28718a","#b45c36"];
+var hair=["#211d24","#49352b","#302b38","#a27a43","#c7b9a2","#161b25"];
+var seat=["#24334a","#34445a","#1b293d","#46566a"];
+function fan(x,y,seed,flip){
+ var sk=skin[(seed*3)%skin.length],sh=shirts[(seed*5+1)%shirts.length],hr=hair[(seed*7+2)%hair.length];
+ /* Seat back, seated torso, head and occasional raised cheering arms. */
+ rect(x,y+5,9,3,seat[seed%seat.length]);
+ rect(x+2,y+2,5,5,sh);
+ rect(x+3,y,4,4,sk);
+ rect(x+2,y,6,2,hr);
+ rect(x+1,y+3,2,4,sh);rect(x+6,y+3,2,4,sh);
+ if(seed%5===0){
+  rect(x,y+1,2,4,sk);rect(x+7,y+1,2,4,sk);
+ }else if(seed%7===0){
+  rect(x+7,y-2,2,4,"#dcecff");rect(x+7,y-3,2,1,"#ffffff");
+ }
+}
+ctx.save();
+/* Clip tightly to the curved side seating blocks shown in the reference. */
+ctx.beginPath();
+ctx.moveTo(0,326);ctx.lineTo(92,337);ctx.lineTo(145,430);
+ctx.lineTo(132,565);ctx.lineTo(78,625);ctx.lineTo(0,625);ctx.closePath();
+ctx.moveTo(1200,326);ctx.lineTo(1108,337);ctx.lineTo(1055,430);
+ctx.lineTo(1068,565);ctx.lineTo(1122,625);ctx.lineTo(1200,625);ctx.closePath();
+ctx.clip();
+for(var row=0;row<10;row++){
+ var y=340+row*27;
+ for(var col=0;col<5;col++){
+  var seed=row*29+col*13+41;
+  var lx=8+col*18+Math.round(row*1.4);
+  var rx=1192-lx-9;
+  fan(lx,y,seed,false);
+  fan(rx,y,seed+101,true);
+ }
+}
+ctx.restore();
+}
+ 
+drawSideSeatingFans();
 /* Rebuild the center-court markings as one geometrically aligned overlay.
   This keeps the half-court stripe and center circle perfectly concentric. */
 ctx.save();
@@ -23836,54 +23882,75 @@ result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense,dir:teamDi
    All x positions mirror automatically for the opposite basket. */
 if(play&&play.kind==="possession"&&play.scoringType==="freeThrow"){
  var ftDir=(play.team===0?1:-1)*(play.q<2?1:-1);
- /* The right-basket free-throw formation is the approved baseline.
-    Do not mirror it onto the left basket yet; that side will receive its
-    own independently tuned coordinates in a later update. */
- if(ftDir>0){
- var ftHoop=1030;
- /* Polished 3-on-3 free-throw shape:
-    - shooter stands inside the free-throw semicircle, centered on the basket;
-    - four eligible lane players stand just OUTSIDE the painted lane boundary,
-      alternating upper/lower sides and near/far positions;
-    - the remaining defender waits outside the arc and behind the line extended.
-    The full shape mirrors for the opposite basket. */
- var ftShooterX=ftHoop-ftDir*155; // centered on the free-throw line axis, slightly inside the semicircle
- var laneNearX=ftHoop-ftDir*64;   // closer to the basket-side edge of the painted lane
- var laneFarX=ftHoop-ftDir*144;   // next alternating space, still close to the paint
- var upperLaneY=212,lowerLaneY=384;
- var nearLaneSlots=[
-  {x:laneNearX,y:upperLaneY},
-  {x:laneNearX,y:lowerLaneY}
- ];
- var farLaneSlots=[
-  {x:laneFarX,y:lowerLaneY},
-  {x:laneFarX,y:upperLaneY}
- ];
  var shooterTeamOthers=[0,1,2].filter(function(n){return n!==play.player;});
  var outsideSide=((Number(play.sequence)||0)+(Number(play.q)||0)+Number(play.team||0))%2===0?-1:1;
- /* Weak-side defender stays farther toward midcourt, between the three-point
-    arc and half-court, rather than crowding the lane group. */
- var outsideSpot={x:ftShooterX-ftDir*165,y:outsideSide<0?252:422};
- result.forEach(function(a){
-  if(a.ti===play.team&&a.index===play.player){
-   a.x=ftShooterX-12;a.y=300; // move slightly up and back-left to sit more naturally inside the free-throw semicircle
-  }else if(a.ti===play.team){
-   var ownSlot=shooterTeamOthers.indexOf(a.index);
-   if(ownSlot>=0&&ownSlot<2){
-    /* Upper lane player moves toward the rim (away from midcourt).
-       Keep the lower player's previously approved horizontal spacing. */
-    a.x=farLaneSlots[ownSlot].x+ftDir*(ownSlot===1?60:72);
-    a.y=farLaneSlots[ownSlot].y;
+ if(ftDir>0){
+  /* RIGHT-BASKET setup: keep its independently tuned horizontal spacing.
+     The lower pair is raised slightly while preserving its current spacing. */
+  var ftHoop=1030;
+  var ftShooterX=ftHoop-ftDir*155;
+  var laneNearX=ftHoop-ftDir*64;
+  var laneFarX=ftHoop-ftDir*144;
+  var upperLaneY=212,lowerLaneY=372;
+  var nearLaneSlots=[
+   {x:laneNearX,y:upperLaneY},
+   {x:laneNearX,y:lowerLaneY}
+  ];
+  var farLaneSlots=[
+   {x:laneFarX,y:lowerLaneY},
+   {x:laneFarX,y:upperLaneY}
+  ];
+  var outsideSpot={x:ftShooterX-ftDir*165,y:outsideSide<0?252:422};
+  result.forEach(function(a){
+   if(a.ti===play.team&&a.index===play.player){
+    a.x=ftShooterX-12;a.y=300;
+   }else if(a.ti===play.team){
+    var ownSlot=shooterTeamOthers.indexOf(a.index);
+    if(ownSlot>=0&&ownSlot<2){
+     a.x=farLaneSlots[ownSlot].x+ftDir*(ownSlot===1?60:72);
+     a.y=farLaneSlots[ownSlot].y;
+    }
+   }else if(a.index<2){
+    a.x=nearLaneSlots[a.index].x+ftDir*(a.index===0?44:56);
+    a.y=nearLaneSlots[a.index].y;
+   }else{
+    a.x=outsideSpot.x;a.y=outsideSpot.y;
    }
-  }else if(a.index<2){
-   /* Index 0 occupies the upper lane slot: move toward the rim.
-      Index 1 keeps the previously approved lower-slot position. */
-   a.x=nearLaneSlots[a.index].x+ftDir*(a.index===0?44:56);
-   a.y=nearLaneSlots[a.index].y;
-  }else{
-   a.x=outsideSpot.x;a.y=outsideSpot.y;
-  }
- });
+  });
+ }else{
+  /* LEFT-BASKET setup: separately calibrated coordinates, not a blind
+     reuse of the right-side branch. Keep the same open lane shape and
+     player spacing, with the shooter inside the left free-throw semicircle. */
+  var leftHoop=170;
+  var leftShooterX=leftHoop+155;
+  var leftNearX=leftHoop+64;
+  var leftFarX=leftHoop+144;
+  var leftUpperY=212,leftLowerY=372;
+  var leftNearSlots=[
+   {x:leftNearX,y:leftUpperY},
+   {x:leftNearX,y:leftLowerY}
+  ];
+  var leftFarSlots=[
+   {x:leftFarX,y:leftLowerY},
+   {x:leftFarX,y:leftUpperY}
+  ];
+  var leftOutside={x:leftShooterX+165,y:outsideSide<0?252:422};
+  result.forEach(function(a){
+   if(a.ti===play.team&&a.index===play.player){
+    a.x=leftShooterX+12;a.y=300;
+   }else if(a.ti===play.team){
+    var leftOwnSlot=shooterTeamOthers.indexOf(a.index);
+    if(leftOwnSlot>=0&&leftOwnSlot<2){
+     a.x=leftFarSlots[leftOwnSlot].x-(leftOwnSlot===1?60:72);
+     a.y=leftFarSlots[leftOwnSlot].y;
+    }
+   }else if(a.index<2){
+    a.x=leftNearSlots[a.index].x-(a.index===0?44:56);
+    a.y=leftNearSlots[a.index].y;
+   }else{
+    a.x=leftOutside.x;a.y=leftOutside.y;
+   }
+  });
  }
 }
 return result;
@@ -24296,7 +24363,7 @@ labels.possession=playLabels[play.playType]||"SET PLAY • EXECUTE";
 var label=play?(labels[play.kind]||String(play.kind).toUpperCase().replace(/([A-Z])/g," $1")):"HALF-COURT SET";
 rect(345,570,510,29,"#101827dd");text(label,600,590,14,"#fff0d4","center");
 }
-text("CAL CITY BASKETBALL",600,665,13,"#e9c99c","center");
+/* Removed the lower-arena CAL CITY BASKETBALL watermark to clear the future fan seating area. */
 }
 function drawReadyForTipoff(data){
 /* Between games, all six players reset to the same balanced opening setup. */
@@ -24484,3 +24551,6 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.8.276: right-basket free-throw lane spacing refined. Upper near-side player moved 18 units right to open the upper pair. Both lower lane players moved right (far slot +66, near slot +16); their horizontal separation now matches the upper pair. Lower black referee patrol line moved down 6 units, from Y=491 to Y=497. Left-side free-throw layout remains intentionally separate. -->
  
 <!-- v5.8.277: right-basket free-throw shooter moved 12 court units upward (Y 312 -> 300) and 12 units left/back (X offset -12) to sit more naturally inside the semicircle. Other right-side lane spacing, referee positions, coordinated patrol logic, and separate left-side FT placeholder remain unchanged. -->
+\n<!-- v5.8.280: both basket ends now have dedicated free-throw formations. Right-side lower lane pair raised from Y=384 to Y=372; left-side formation added with separately authored court coordinates and matching spacing. Left shooter is placed inside the left free-throw semicircle. -->\n
+<!-- v5.8.280: removed the CAL CITY BASKETBALL text drawn along the lower edge of the arena; no court, gameplay, score, or seating logic changed. -->
+\n<!-- v5.8.280: first-pass seated spectator sprites added to the marked lower left/right side seating sections. -->\n
