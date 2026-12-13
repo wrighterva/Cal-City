@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY — ARENA UPDATE v5.69.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
+<!-- CAL CITY — ARENA UPDATE v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
 <html lang="en">
 <!-- CALVIN'S CITY — VERSION 5.8.85:
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
@@ -3181,6 +3181,57 @@ color:#bfdbfe}
 grid-template-columns:1fr}
 .market-section-card,.market-company-card{
 padding:16px}
+}
+</style>
+<style id="calcity-market-exchange-refresh-v570">
+/* v5.70 market refresh: compact exchange cards inspired by the supplied mobile reference.
+  Existing market tabs, data, company profiles, search/trading handlers and IDs are retained. */
+#markets #stockExchangeCard{
+background:linear-gradient(180deg,#0c1422 0%,#101a2b 100%);
+border:1px solid #34445d;border-radius:18px;padding:12px;
+color:#eef4ff;
+}
+#markets .market-hub-tabs{
+display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+padding:7px;margin:10px 0 12px;background:#090f1b;border:1px solid #26364d;border-radius:13px;
+}
+#markets .market-hub-tab{min-height:42px;padding:8px 5px;font-size:.78rem;border-radius:9px;background:#172438;border-color:#2d405c;color:#cbd8eb}
+#markets .market-hub-tab.active{background:linear-gradient(180deg,#d9a66f,#a96c3f);color:#17120d;border-color:#edc18f}
+#markets .market-overview-intro,#markets .market-panel-heading{
+background:#111d30;border:1px solid #2d405b;border-radius:12px;padding:12px;
+}
+#markets .market-section-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+#markets .market-section-card{
+min-height:100px;padding:12px;border-radius:12px;background:linear-gradient(145deg,#1b2a40,#121d2e);
+border:1px solid #334963;box-shadow:0 5px 14px #0003;
+}
+#markets .market-section-icon{font-size:1.35rem;margin-bottom:6px}
+#markets .market-section-name{font-size:.9rem}
+#markets .market-section-count{font-size:.75rem;margin-top:3px;color:#aebdd1}
+#markets .market-open-hint{font-size:.72rem;margin-top:8px;color:#a9c9ff}
+#markets .market-company-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#markets .market-company-card{
+padding:11px;border-radius:13px;background:linear-gradient(160deg,#1a2940,#101a2a);
+border:1px solid #30445f;box-shadow:0 5px 14px #0003;
+}
+#markets .market-company-heading b{font-size:.9rem}
+#markets .market-share-price{font-size:1.18rem;margin-top:9px}
+#markets .market-card-meta{font-size:.75rem;line-height:1.35;color:#b9c8dc}
+#markets .market-status{font-size:.65rem;padding:3px 6px}
+#markets #stockCompanyDetail,#markets #stockTradeCard,#markets #marketMoneyPanel{
+background:#111d30;border:1px solid #344962;border-radius:14px;color:#edf3fb;
+}
+#markets input,#markets select,#markets button{max-width:100%}
+@media(max-width:520px){
+#markets #stockExchangeCard{padding:9px}
+#markets .market-hub-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#markets .market-hub-tab{font-size:.69rem;min-height:39px}
+#markets .market-company-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#markets .market-section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#markets .market-section-card{min-height:92px;padding:10px}
+}
+@media(max-width:360px){
+#markets .market-company-grid{grid-template-columns:1fr}
 }
 </style>
 <section id="markets" class="screen">
@@ -13268,7 +13319,7 @@ const points=recordPlayers.slice().sort((x,y)=>(y.careerPts||0)-(x.careerPts||0)
 const rebounds=recordPlayers.slice().sort((x,y)=>(y.careerRebs||0)-(x.careerRebs||0)).slice(0,10);
 const titles=recordPlayers.slice().sort((x,y)=>(y.championships||0)-(x.championships||0)||(y.careerPts||0)-(x.careerPts||0)).slice(0,5);
 const mvps=recordPlayers.slice().sort((x,y)=>(y.mvps||0)-(x.mvps||0)||(y.careerPts||0)-(x.careerPts||0)).slice(0,5);
-/* v5.69.0: Shooting record books use cumulative official makes/attempts.
+/* v5.70.0: Shooting record books use cumulative official makes/attempts.
   Percentages are derived at display time; zero-attempt players are excluded. */
 const fieldGoalsMade=recordPlayers.filter(p=>Number(p.careerFGA)>0).slice().sort((x,y)=>(Number(y.careerFGM)||0)-(Number(x.careerFGM)||0)||(Number(y.careerFGA)||0)-(Number(x.careerFGA)||0)).slice(0,10);
 const fieldGoalPct=recordPlayers.filter(p=>Number(p.careerFGA)>0).slice().sort((x,y)=>((Number(y.careerFGM)||0)/(Number(y.careerFGA)||1))-((Number(x.careerFGM)||0)/(Number(x.careerFGA)||1))||(Number(y.careerFGA)||0)-(Number(x.careerFGA)||0)).slice(0,10);
@@ -23051,7 +23102,7 @@ var modal=document.getElementById("ccArenaModal"),canvas=document.getElementById
 if(!modal||!canvas||modal.dataset.ccArenaReady==="2")return;
 modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
-var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=180000,finished=false,paused=false,frameLoop=null;
+var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=240000,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
 Lions:"#17191f",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 var expandButton=document.getElementById("ccArenaExpand"),immersive=false;
@@ -23492,8 +23543,10 @@ function limb(x1,y1,x2,y2,c,width){
    hand pixels from being drawn far away from the player. */
 function hand(hx,hy){
  var localX=hx-x,localY=hy-y;
- outlined(localX-3,localY-3,7,6,skin,"#111722");
- px(localX+2,localY-2,2,3,skin);
+ /* Compact connected pixel hand: avoid the detached dark square outline
+    that made the hand tips look like extra moving dots on the court. */
+ px(localX-2,localY-2,5,5,skin);
+ px(localX+1,localY-1,2,3,skin);
 }
 /* Grounding and shadow. */
 ctx.fillStyle="#10182799";ctx.beginPath();ctx.ellipse(x,y+37+jump,19,5.5,0,0,Math.PI*2);ctx.fill();
@@ -24230,7 +24283,7 @@ if(!gameData)drawIdle();});drawIdle();
 })();
 </script>
 
-<!-- v5.69.0: Added permanent Open Records leaderboards for career field goals made and field-goal percentage, retaining all prior records. Percentages are derived from career makes/attempts. -->
+<!-- v5.70.0: Added permanent Open Records leaderboards for career field goals made and field-goal percentage, retaining all prior records. Percentages are derived from career makes/attempts. -->
 <!-- v5.58.0: Added varied rim-contact caroms on missed shots and widened three-player court spacing. Official dice scoring and player ledgers unchanged. -->
 <!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->
 <!-- v5.58.0 changes: missed shots now contact varied rim locations and bounce away; idle offensive/defensive formations use wider lanes and corner spacing. -->\n</body></html>
