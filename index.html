@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY — ARENA UPDATE v5.67.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
+<!-- CAL CITY — ARENA UPDATE v5.69.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
 <html lang="en">
 <!-- CALVIN'S CITY — VERSION 5.8.85:
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
@@ -13268,7 +13268,7 @@ const points=recordPlayers.slice().sort((x,y)=>(y.careerPts||0)-(x.careerPts||0)
 const rebounds=recordPlayers.slice().sort((x,y)=>(y.careerRebs||0)-(x.careerRebs||0)).slice(0,10);
 const titles=recordPlayers.slice().sort((x,y)=>(y.championships||0)-(x.championships||0)||(y.careerPts||0)-(x.careerPts||0)).slice(0,5);
 const mvps=recordPlayers.slice().sort((x,y)=>(y.mvps||0)-(x.mvps||0)||(y.careerPts||0)-(x.careerPts||0)).slice(0,5);
-/* v5.67.0: Shooting record books use cumulative official makes/attempts.
+/* v5.69.0: Shooting record books use cumulative official makes/attempts.
   Percentages are derived at display time; zero-attempt players are excluded. */
 const fieldGoalsMade=recordPlayers.filter(p=>Number(p.careerFGA)>0).slice().sort((x,y)=>(Number(y.careerFGM)||0)-(Number(x.careerFGM)||0)||(Number(y.careerFGA)||0)-(Number(x.careerFGA)||0)).slice(0,10);
 const fieldGoalPct=recordPlayers.filter(p=>Number(p.careerFGA)>0).slice().sort((x,y)=>((Number(y.careerFGM)||0)/(Number(y.careerFGA)||1))-((Number(x.careerFGM)||0)/(Number(x.careerFGA)||1))||(Number(y.careerFGA)||0)-(Number(x.careerFGA)||0)).slice(0,10);
@@ -23468,7 +23468,7 @@ var jerseyPalette={
 var palette=jerseyPalette[team]||{jersey:colors[team]||"#8793a2",trim:"#f1e7d5",dark:"#172131",number:"#ffffff"};
 var jersey=palette.jersey,trim=palette.trim,dark=palette.dark,numberColor=palette.number;
 var seed=(Number(p.index)||0)*1.73+(String(p.name||"").length*.31);
-var phase=frame/245+seed,gait=Math.sin(phase*2.1);
+var phase=frame/330+seed,gait=Math.sin(phase*2.1);
 var stride=gait*(active?7:5),bob=Math.abs(Math.sin(phase*1.05))*1.2;
 var dir=facing||1,skin=p.skinColor||["#9b6249","#c58a68","#e0ad83","#704735"][Math.abs(Math.floor(seed*7))%4];
 var hair=p.hairColor||["#201c22","#30252a","#47352b","#b18a55"][Math.abs(Math.floor(seed*11))%4];
@@ -23486,7 +23486,15 @@ function limb(x1,y1,x2,y2,c,width){
  ctx.strokeStyle=c;ctx.lineWidth=width;
  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
 }
-function hand(hx,hy){outlined(hx-3,hy-3,7,6,skin,"#111722");px(hx+2,hy-2,2,3,skin);}
+/* Hand coordinates arrive in absolute canvas space from leftHand/rightHand.
+   Convert back to player-local coordinates before using px()/outlined(),
+   which already add the player's x/y origin. This prevents detached moving
+   hand pixels from being drawn far away from the player. */
+function hand(hx,hy){
+ var localX=hx-x,localY=hy-y;
+ outlined(localX-3,localY-3,7,6,skin,"#111722");
+ px(localX+2,localY-2,2,3,skin);
+}
 /* Grounding and shadow. */
 ctx.fillStyle="#10182799";ctx.beginPath();ctx.ellipse(x,y+37+jump,19,5.5,0,0,Math.PI*2);ctx.fill();
 if(active){ctx.strokeStyle="#ffe39b";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+37+jump,22,6.5,0,0,Math.PI*2);ctx.stroke();}
@@ -23532,14 +23540,14 @@ limb(x+14,y-27,rightEl.x,rightEl.y,skin,5);
 limb(rightEl.x,rightEl.y,rightHand.x,rightHand.y,skin,4);
 hand(leftHand.x,leftHand.y);hand(rightHand.x,rightHand.y);
 
+/* Legs are painted first; shorts are painted afterward to create a clean
+   overlap at the hem. This prevents upper legs from appearing outside shorts. */
+var legL=x-7+stride,legR=x+7-stride;
+limb(legL,y+10,legL-3,y+28,"#c3c8ce",5);
+limb(legR,y+10,legR+3,y+28,"#c3c8ce",5);
 /* Shorts, visible waistband, separated legs and chunky pixel sneakers. */
 outlined(-15,-4,30,16,jersey,"#101722");
 px(-13,-3,5,13,trim);px(8,-3,5,13,trim);px(-3,-4,6,15,dark);
-var legL=x-7+stride,legR=x+7-stride;
-/* Legs begin below the shorts hem. Previously they started at y+10 while
-   the shorts extended through y+12, drawing the upper legs over the shorts. */
-limb(legL,y+13,legL-3,y+28,"#c3c8ce",5);
-limb(legR,y+13,legR+3,y+28,"#c3c8ce",5);
 outlined(legL-x-10,25,19,8,p.shoeColor||((p.shoeContract&&p.shoeContract.color)||"#f0eee8"),"#101722");
 outlined(legR-x-9,25,19,8,p.shoeColor||((p.shoeContract&&p.shoeContract.color)||"#f0eee8"),"#101722");
 px(legL-x-8,29,15,2,"#c7d0d8");px(legR-x-7,29,15,2,"#c7d0d8");
@@ -23971,6 +23979,10 @@ ctx.beginPath();ctx.moveTo(-9,0);ctx.quadraticCurveTo(0,-4,9,0);ctx.moveTo(0,-10
 ctx.fillStyle="#ffd09a";ctx.fillRect(-5,-7,3,2);ctx.fillRect(-7,-4,2,2);
 ctx.restore();
 }
+/* Possession presentation follows one authoritative event sequence:
+  formation/setup -> handler control -> screen/action -> pass/catch or shot
+  -> rim result -> recorded rebound -> outlet/dribble transition. The saved
+  dice result remains authoritative; these phases are visual only. */
 function drawFrame(data,elapsed){
 var progress=Math.min(1,elapsed/duration),q=Math.min(3,Math.floor(progress*4));
 var plays=data._plays||(data._plays=buildPlays(data)),play=null,actionPhase=0,qProgress=0,previousTime=0;
@@ -24022,11 +24034,11 @@ if(active){
   if(play.kind==="possession"){
    var shooterActor=shooter||active;
    if(phase<.25){
-    bx=carrier.x+teamDir*27;by=carrier.y+10+Math.abs(Math.sin(phase*24))*17;
+    var dribbleBeat=Math.abs(Math.sin(phase*24));bx=carrier.x+teamDir*25;by=carrier.y+7+dribbleBeat*20;
    }
 else if(phase<.49){
     var screenT=(phase-.25)/.24;
-    bx=carrier.x+teamDir*(24+screenT*18);by=carrier.y+8+Math.sin(screenT*Math.PI)*13;
+    bx=carrier.x+teamDir*(25+screenT*16);by=carrier.y+7+Math.sin(screenT*Math.PI)*13;
    }
 else if(phase<.69){
     var passT=(phase-.49)/.20,passEase=passT*passT*(3-2*passT);
@@ -24218,7 +24230,7 @@ if(!gameData)drawIdle();});drawIdle();
 })();
 </script>
 
-<!-- v5.67.0: Added permanent Open Records leaderboards for career field goals made and field-goal percentage, retaining all prior records. Percentages are derived from career makes/attempts. -->
+<!-- v5.69.0: Added permanent Open Records leaderboards for career field goals made and field-goal percentage, retaining all prior records. Percentages are derived from career makes/attempts. -->
 <!-- v5.58.0: Added varied rim-contact caroms on missed shots and widened three-player court spacing. Official dice scoring and player ledgers unchanged. -->
 <!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->
 <!-- v5.58.0 changes: missed shots now contact varied rim locations and bounce away; idle offensive/defensive formations use wider lanes and corner spacing. -->\n</body></html>
