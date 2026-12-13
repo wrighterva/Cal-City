@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY — ARENA UPDATE v5.63.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. -->
+<!-- CAL CITY — ARENA UPDATE v5.65.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
 <html lang="en">
 <!-- CALVIN'S CITY — VERSION 5.8.85:
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
@@ -1878,12 +1878,12 @@ padding:10px!important}
 font-size:14px!important}
 }
 </style>
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 <style id="cc-business-slideup-panels-v58224">
 /* Business detail sheets: same compact card language as the existing stock-market overlays.
  Only business panels are targeted; stock-market markup, styles, and behavior are untouched. */
@@ -11976,7 +11976,12 @@ status:"Active Player",position:pos,currentTeam:team,cash:0});
 if(decision==="Retire"&&leavingCitizen){
 leavingCitizen.status="Retired";leavingCitizen.currentTeam=null;leavingCitizen.position=null;endRetiredPlayerShoeDeals(leavingName,leavingCitizen);}
 const retired={
-name:leavingName,careerPts:Number(leavingCitizen&&leavingCitizen.careerPts||0),careerRebs:Number(leavingCitizen&&leavingCitizen.careerRebs||0),mvps:Number(leavingCitizen&&leavingCitizen.mvps||0),championships:Number(leavingCitizen&&leavingCitizen.championships||0),retirementCash:leavingCitizen&&leavingCitizen.cash!=null?Number(leavingCitizen.cash):null,champStreak:Number(leavingCitizen&&leavingCitizen.champStreak||0),currentChampStreak:Number(leavingCitizen&&leavingCitizen.currentChampStreak||0)}
+name:leavingName,careerPts:Number(leavingCitizen&&leavingCitizen.careerPts||0),careerRebs:Number(leavingCitizen&&leavingCitizen.careerRebs||0),
+careerFGM:Number(leavingCitizen&&leavingCitizen.careerFGM||0),careerFGA:Number(leavingCitizen&&leavingCitizen.careerFGA||0),
+careerTPM:Number(leavingCitizen&&leavingCitizen.careerTPM||0),careerTPA:Number(leavingCitizen&&leavingCitizen.careerTPA||0),
+careerFTM:Number(leavingCitizen&&leavingCitizen.careerFTM||0),careerFTA:Number(leavingCitizen&&leavingCitizen.careerFTA||0),
+careerGamesPlayed:Number(leavingCitizen&&leavingCitizen.careerGamesPlayed||0),
+mvps:Number(leavingCitizen&&leavingCitizen.mvps||0),championships:Number(leavingCitizen&&leavingCitizen.championships||0),retirementCash:leavingCitizen&&leavingCitizen.cash!=null?Number(leavingCitizen.cash):null,champStreak:Number(leavingCitizen&&leavingCitizen.champStreak||0),currentChampStreak:Number(leavingCitizen&&leavingCitizen.currentChampStreak||0)}
 ;
 if(decision==="Retire"){
 state.records=state.records||{
@@ -13263,6 +13268,14 @@ const points=recordPlayers.slice().sort((x,y)=>(y.careerPts||0)-(x.careerPts||0)
 const rebounds=recordPlayers.slice().sort((x,y)=>(y.careerRebs||0)-(x.careerRebs||0)).slice(0,10);
 const titles=recordPlayers.slice().sort((x,y)=>(y.championships||0)-(x.championships||0)||(y.careerPts||0)-(x.careerPts||0)).slice(0,5);
 const mvps=recordPlayers.slice().sort((x,y)=>(y.mvps||0)-(x.mvps||0)||(y.careerPts||0)-(x.careerPts||0)).slice(0,5);
+/* v5.65.0: Shooting record books use cumulative official makes/attempts.
+  Percentages are derived at display time; zero-attempt players are excluded. */
+const fieldGoalsMade=recordPlayers.filter(p=>Number(p.careerFGA)>0).slice().sort((x,y)=>(Number(y.careerFGM)||0)-(Number(x.careerFGM)||0)||(Number(y.careerFGA)||0)-(Number(x.careerFGA)||0)).slice(0,10);
+const fieldGoalPct=recordPlayers.filter(p=>Number(p.careerFGA)>0).slice().sort((x,y)=>((Number(y.careerFGM)||0)/(Number(y.careerFGA)||1))-((Number(x.careerFGM)||0)/(Number(x.careerFGA)||1))||(Number(y.careerFGA)||0)-(Number(x.careerFGA)||0)).slice(0,10);
+const threesMade=recordPlayers.filter(p=>Number(p.careerTPA)>0).slice().sort((x,y)=>(Number(y.careerTPM)||0)-(Number(x.careerTPM)||0)||(Number(y.careerTPA)||0)-(Number(x.careerTPA)||0)).slice(0,10);
+const freeThrowsMade=recordPlayers.filter(p=>Number(p.careerFTA)>0).slice().sort((x,y)=>(Number(y.careerFTM)||0)-(Number(x.careerFTM)||0)||(Number(y.careerFTA)||0)-(Number(x.careerFTA)||0)).slice(0,10);
+const threePointPct=recordPlayers.filter(p=>Number(p.careerTPA)>0).slice().sort((x,y)=>((Number(y.careerTPM)||0)/(Number(y.careerTPA)||1))-((Number(x.careerTPM)||0)/(Number(x.careerTPA)||1))||(Number(y.careerTPA)||0)-(Number(x.careerTPA)||0)).slice(0,10);
+const freeThrowPct=recordPlayers.filter(p=>Number(p.careerFTA)>0).slice().sort((x,y)=>((Number(y.careerFTM)||0)/(Number(y.careerFTA)||1))-((Number(x.careerFTM)||0)/(Number(x.careerFTA)||1))||(Number(y.careerFTA)||0)-(Number(x.careerFTA)||0)).slice(0,10);
 const championships=g.filter(x=>x&&x.stage==="Championship"&&x.winner).slice().sort((a,b)=>(Number(a.year)||0)-(Number(b.year)||0));
 function panel(id,title,
 rows,field,label){
@@ -13274,6 +13287,13 @@ const value=Number(p[field])||0;
 h+='<div class="record-rank"><span class="rank">'+(i+1)+'</span><span class="name">'+p.name+(field==="championships"&&p.champStreak?" • "+p.champStreak+"️⃣":"")+'</span><span class="value">'+value+' '+label+'</span></div>';
 });
 return h+'</div>';
+}
+function shootingPanel(id,title,rows,madeKey,attemptKey,mode){
+let h='<div id="'+id+'" class="record-panel"><h3>'+title+'</h3>';
+if(!rows.length)return h+'<p class="muted">No shooting records available yet. These records begin accumulating with games that contain official shooting totals.</p></div>';
+h+='<table><tr><th>#</th><th>Player</th><th>Made / Att.</th><th>'+(mode==="pct"?'Percentage':'Makes')+'</th></tr>';
+rows.forEach((p,i)=>{const made=Number(p[madeKey])||0,att=Number(p[attemptKey])||0,pct=att?((made/att)*100).toFixed(1)+'%':'—';h+='<tr><td>'+(i+1)+'</td><td><b>'+String(p.name||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+made+'/'+att+'</td><td>'+(mode==="pct"?pct:made)+'</td></tr>';});
+return h+'</table></div>';
 }
 function renderHallOfFamePanel(){
 /* 4.24.12: A player currently assigned to a team is active, not retired.
@@ -13329,6 +13349,12 @@ panel("recordRebounds","All-Time Rebounds Leaders — Top 10",rebounds,"careerRe
 +
 panel("recordTitles","Championship Leaders — Top 5",titles,"championships","Titles")+
 panel("recordMvp","MVP Leaders — Top 5",mvps,"mvps","MVPs")+
+shootingPanel("recordFGM","All-Time Field Goals Made — Top 10",fieldGoalsMade,"careerFGM","careerFGA","made")+
+shootingPanel("recordFGPCT","All-Time Field-Goal Percentage — Top 10",fieldGoalPct,"careerFGM","careerFGA","pct")+
+shootingPanel("record3PM","All-Time Three-Pointers Made — Top 10",threesMade,"careerTPM","careerTPA","made")+
+shootingPanel("record3PCT","All-Time Three-Point Percentage — Top 10",threePointPct,"careerTPM","careerTPA","pct")+
+shootingPanel("recordFTM","All-Time Free Throws Made — Top 10",freeThrowsMade,"careerFTM","careerFTA","made")+
+shootingPanel("recordFTPCT","All-Time Free-Throw Percentage — Top 10",freeThrowPct,"careerFTM","careerFTA","pct")+
 hofHtml+
 champHtml;
 const tabs=[
@@ -13336,6 +13362,12 @@ const tabs=[
 ["recordTabRebounds","recordRebounds"],
 ["recordTabTitles","recordTitles"],
 ["recordTabMVP","recordMvp"],
+["recordTabFGM","recordFGM"],
+["recordTabFGPCT","recordFGPCT"],
+["recordTab3PM","record3PM"],
+["recordTab3PCT","record3PCT"],
+["recordTabFTM","recordFTM"],
+["recordTabFTPCT","recordFTPCT"],
 ["recordTabChamps","recordChamps"],
 ["recordTabHOF","recordHOF"]
 ];
@@ -14125,6 +14157,12 @@ calls the existing global openTeamPage() directly. */
 <button id="recordTabRebounds" type="button">REB</button>
 <button id="recordTabTitles" type="button">TITLES</button>
 <button id="recordTabMVP" type="button">MVP</button>
+<button id="recordTabFGM" type="button">FGM</button>
+<button id="recordTabFGPCT" type="button">FG%</button>
+<button id="recordTab3PM" type="button">3PM</button>
+<button id="recordTab3PCT" type="button">3P%</button>
+<button id="recordTabFTM" type="button">FTM</button>
+<button id="recordTabFTPCT" type="button">FT%</button>
 <button id="recordTabChamps" type="button">CHAMPS</button>
 <button id="recordTabHOF" type="button">HOF</button>
 </div>
@@ -22524,7 +22562,7 @@ console.error("Calvin's City IndexedDB startup blocked safely:",error);
 start();
 })();
 </script>
- 
+
 <script id="cc-business-slideup-interactions-v581220">
 /* Swipe-down dismissal is attached only to the grab handle, never to business controls. */
 (function(){
@@ -22605,8 +22643,8 @@ once:true});else setup();
 window.addEventListener("load",setup);
 })();
 </script>
- 
- 
+
+
 <style id="cc-2d-arena-v2-styles">
 #ccArenaOpenButton{
 margin:10px 0 0;
@@ -22734,7 +22772,7 @@ right:4px;
 z-index:2;
 opacity:.9}
 }
- 
+
 #ccArenaModal .cc-arena-controls{
 display:grid;
 grid-template-columns:repeat(2,minmax(0,1fr));
@@ -22825,7 +22863,7 @@ border-radius:10px;
 color:#d9e1eb;
 font-size:13px;
 line-height:1.45}
- 
+
 #ccArenaModal .cc-arena-note{
 font-size:11px;
 color:#9daaba;
@@ -22840,7 +22878,7 @@ background:#111827;
 border:1px solid #66533c;
 border-radius:11px;
 padding:9px}
- 
+
 #ccArenaModal .cc-arena-live-teams{
 display:grid;
 grid-template-columns:repeat(3,minmax(0,1fr));
@@ -22969,7 +23007,7 @@ padding:3px}
 #betsDoneBettingModal{
 z-index:2147483101!important}
 </style>
- 
+
 <div id="ccArenaModal" aria-hidden="true">
 <div class="cc-arena-shell">
  <div class="cc-arena-head"><h2>🏀 CAL CITY — CENTRAL ARENA</h2><div class="cc-arena-head-actions"><button type="button" id="ccArenaExpand" aria-label="Expand arena for landscape view">⛶ Expand</button><button type="button" id="ccArenaClose">✕ Close Arena</button></div></div>
@@ -23005,7 +23043,7 @@ z-index:2147483101!important}
  <p class="cc-arena-note">The existing Cal City dice engine remains authoritative. The arena includes a marked court, team-color crest, identifiable animated pixel-style player sprites, visible glass backboards and orange rims, raised readable team stat panels, and a live box score. It stages quarter-timed passing, driving, shot, dunk, and rebound presentation events from recorded points and rebounds. The existing dice engine remains authoritative; simulated play types do not create new official shooting or assist statistics. The arena is shown before the box score; skip controls fast-forward the presentation without changing the official result, player statistics, finances, or saved records.</p>
 </div>
 </div>
- 
+
 <script id="cc-2d-arena-v5-29">
 (function(){
 "use strict";
@@ -23049,7 +23087,7 @@ if(immersive){
 setTimeout(function(){
 if(!gameData)drawIdle();},180);}
 });
- 
+
 function safe(s){
 return String(s==null?"":s).replace(/[&<>"']/g,function(c){
 return {
@@ -23197,7 +23235,7 @@ ctx.strokeStyle=homeCourtColor;ctx.lineWidth=5;ctx.strokeRect(45,68,1110,539);
 ctx.strokeStyle=homeCourtLine;ctx.lineWidth=3.5;
 ctx.beginPath();ctx.moveTo(600,66);ctx.lineTo(600,609);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,74,0,Math.PI*2);ctx.stroke();
- 
+
 /* Realistic half-court geometry: key, free-throw line/circle, restricted arc and three-point line. */
 [0,1].forEach(function(side){
  var left=side===0,hoop=left?92:1108,backboard=left?72:1128,keyX=left?42:988,arcX=left?212:988;
@@ -23304,7 +23342,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  var netStrands=12;
  ctx.lineCap="round";
  ctx.lineJoin="round";
- 
+
  function netPoint(strandIndex,t){
   var angle=(Math.PI*2*strandIndex)/netStrands;
   var curve=t*t*(3-2*t);
@@ -23315,14 +23353,14 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
    y:rimY+Math.sin(angle)*ry
   };
  }
- 
+
  /* A muted inner edge makes the cord appear tied beneath the orange rim. */
  ctx.strokeStyle="#8c8173";
  ctx.lineWidth=2.2;
  ctx.beginPath();
  ctx.ellipse(rimCx,rimY,netTopRX,netTopRY,0,0,Math.PI*2);
  ctx.stroke();
- 
+
  /* Twelve continuous cords form a compact, clearly visible hanging mesh. */
  ctx.strokeStyle="#f7f1e7";
  ctx.lineWidth=1.65;
@@ -23335,7 +23373,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
   ctx.quadraticCurveTo(mid.x,mid.y,bottom.x,bottom.y);
   ctx.stroke();
  }
- 
+
  /* Three oval woven bands follow the tapered net profile. */
  for(var ring=1;ring<=2;ring++){
   var ringT=ring/3;
@@ -23349,7 +23387,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
   ctx.ellipse(ringX,rimY,ringRX,ringRY,0,0,Math.PI*2);
   ctx.stroke();
  }
- 
+
  /* Alternating single diagonals create small diamond openings without
     the doubled cross-hatching that made the earlier net look tangled. */
  ctx.strokeStyle="#eee8de";
@@ -23365,7 +23403,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
    ctx.stroke();
   }
  }
- 
+
  /* Rim: dark underside, orange metal tube, bright top highlight and
     mounting tabs aligned with the backboard-side rim connection. */
  ctx.strokeStyle="#713015";
@@ -23385,7 +23423,7 @@ var hy=270+k*44;ctx.beginPath();ctx.moveTo(left?42:1158,hy);ctx.lineTo(left?54:1
  ctx.stroke();
  rect(rimCx-basketDir*16-3,rimY-4,6,8,"#ffd08d");
  rect(rimCx-basketDir*16-2,rimY+5,5,6,"#d85e22");
- 
+
  /* Board bolts and a small floor-level brace finish the assembly. */
  rect(boardX-5,291,10,4,"#f3f5ed");
  rect(boardX-5,379,10,4,"#f3f5ed");
@@ -23452,7 +23490,7 @@ function hand(hx,hy){outlined(hx-3,hy-3,7,6,skin,"#111722");px(hx+2,hy-2,2,3,ski
 /* Grounding and shadow. */
 ctx.fillStyle="#10182799";ctx.beginPath();ctx.ellipse(x,y+37+jump,19,5.5,0,0,Math.PI*2);ctx.fill();
 if(active){ctx.strokeStyle="#ffe39b";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y+37+jump,22,6.5,0,0,Math.PI*2);ctx.stroke();}
- 
+
 /* Larger, more readable pixel-art head with hair silhouette, ears and face. */
 outlined(-10,-56,20,21,skin,"#101722");
 px(-11,-51,3,7,skin);px(8,-51,3,7,skin);
@@ -23468,7 +23506,7 @@ px(-6,-48,4,2,"#171820");px(3,-48,4,2,"#171820");
 px(-5,-45,2,2,"#f5e9d8");px(4,-45,2,2,"#f5e9d8");
 px(-1,-43,3,4,"#875844");px(-3,-38,7,2,"#5d3433");
 px(-7,-37,14,3,skin);
- 
+
 /* Neck, broad shoulders and shaped jersey. */
 outlined(-4,-35,8,8,skin,"#101722");
 outlined(-16,-31,32,30,jersey,"#101722");
@@ -23478,7 +23516,7 @@ px(-5,-33,10,4,trim);px(-9,-20,18,2,trim);
 px(-2,-29,4,17,"#ffffff22");
 var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
 text(num,x,y-13,9,numberColor,"center");
- 
+
 /* Arms use visibly bent upper/lower segments and react to each play. */
 var leftEl={x:x-18,y:y-18+stride*.12},leftHand={x:x-22,y:y-5+stride*.18};
 var rightEl={x:x+18,y:y-18-stride*.12},rightHand={x:x+22,y:y-5-stride*.18};
@@ -23493,7 +23531,7 @@ limb(leftEl.x,leftEl.y,leftHand.x,leftHand.y,skin,4);
 limb(x+14,y-27,rightEl.x,rightEl.y,skin,5);
 limb(rightEl.x,rightEl.y,rightHand.x,rightHand.y,skin,4);
 hand(leftHand.x,leftHand.y);hand(rightHand.x,rightHand.y);
- 
+
 /* Shorts, visible waistband, separated legs and chunky pixel sneakers. */
 outlined(-15,-4,30,16,jersey,"#101722");
 px(-13,-3,5,13,trim);px(8,-3,5,13,trim);px(-3,-4,6,15,dark);
@@ -23503,7 +23541,7 @@ limb(legR,y+10,legR+3,y+28,"#c3c8ce",5);
 outlined(legL-x-10,25,19,8,p.shoeColor||((p.shoeContract&&p.shoeContract.color)||"#f0eee8"),"#101722");
 outlined(legR-x-9,25,19,8,p.shoeColor||((p.shoeContract&&p.shoeContract.color)||"#f0eee8"),"#101722");
 px(legL-x-8,29,15,2,"#c7d0d8");px(legR-x-7,29,15,2,"#c7d0d8");
- 
+
 /* The game ball is rendered once per frame by drawFrame/drawGameBall.
    Do not draw a second miniature ball inside player sprites: duplicate
    ball glyphs were being mistaken for stray court dots during movement. */
@@ -23673,7 +23711,7 @@ var mix=function(a,b,v){return a+(b-a)*ease(v);};
 var laneY=[337,220,454];
 var clampX=function(v){return Math.max(105,Math.min(1095,v));};
 var clampY=function(v){return Math.max(145,Math.min(535,v));};
- 
+
 data.teams.forEach(function(team,ti){
  var offense=ti===attack,teamDir=offense?baseDir:-baseDir;
  (team.players||[]).forEach(function(p,i){
@@ -23688,7 +23726,7 @@ data.teams.forEach(function(team,ti){
    y=role===0?337:(role===1?170:505);
    if(role===1){x-=teamDir*24;y+=Math.sin(seconds*.45+ti)*5;}
    if(role===2){x+=teamDir*18;y-=Math.sin(seconds*.42+ti)*5;}
- 
+
    if(play&&play.team===ti&&play.kind==="possession"){
     var handler=play.handler,screener=play.screener,shooter=play.player;
     var third=[0,1,2].filter(function(n){return n!==handler&&n!==screener;})[0];
@@ -24177,7 +24215,8 @@ window.addEventListener("resize",function(){
 if(!gameData)drawIdle();});drawIdle();
 })();
 </script>
- 
+
+<!-- v5.65.0: Added permanent Open Records leaderboards for career field goals made and field-goal percentage, retaining all prior records. Percentages are derived from career makes/attempts. -->
 <!-- v5.58.0: Added varied rim-contact caroms on missed shots and widened three-player court spacing. Official dice scoring and player ledgers unchanged. -->
 <!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->
 <!-- v5.58.0 changes: missed shots now contact varied rim locations and bounce away; idle offensive/defensive formations use wider lanes and corner spacing. -->\n</body></html>
