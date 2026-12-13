@@ -5,7 +5,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.266">
+<meta name="calvins-city-build" content="5.8.268">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -379,7 +379,7 @@ console.error("Calvin's City compressed storage did not initialize; original sto
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.266</title>
+<title>Cal City 5.8.268</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -24009,8 +24009,8 @@ drawCourt(data.teams[0].name);drawScore(data,0,"Q1");
    Four non-jumpers are spaced outside the circle in alternating quadrants. */
 var centerA=data.teams[0].players[0],centerB=data.teams[1].players[0];
 var firstTeam=(data._plays&&data._plays.length?data._plays[0].team:0);
-var team0Slots=[{x:525,y:287},{x:675,y:420}];
-var team1Slots=[{x:675,y:287},{x:525,y:420}];
+var team0Slots=[{x:525,y:273},{x:675,y:406}];
+var team1Slots=[{x:675,y:273},{x:525,y:406}];
 var otherA=data.teams[0].players.slice(1),otherB=data.teams[1].players.slice(1);
 otherA.forEach(function(p,i){var z=team0Slots[i],catchAction=(firstTeam===0&&i===0&&elapsed>=3900)?"reboundCatch":"";sprite(p,arenaX(z.x),arenaY(z.y),data.teams[0].name,elapsed,!!catchAction,catchAction,i===0?1:-1,Math.max(0,Math.min(1,(elapsed-3900)/850)));});
 otherB.forEach(function(p,i){var z=team1Slots[i],catchAction=(firstTeam===1&&i===0&&elapsed>=3900)?"reboundCatch":"";sprite(p,arenaX(z.x),arenaY(z.y),data.teams[1].name,elapsed,!!catchAction,catchAction,i===0?-1:1,Math.max(0,Math.min(1,(elapsed-3900)/850)));});
@@ -24022,37 +24022,37 @@ var tapped=elapsed>=tapStart;
 var jumperAAction=(tapped&&firstTeam===0)?"tipBall":"jumpBall";
 var jumperBAction=(tapped&&firstTeam===1)?"tipBall":"jumpBall";
 var jumpActive=elapsed>=jumpStart&&elapsed<=jumpEnd;
-sprite(centerA,arenaX(565),arenaY(357),data.teams[0].name,elapsed,jumpActive,jumpActive?jumperAAction:"",1,jumpPhase);
-sprite(centerB,arenaX(635),arenaY(357),data.teams[1].name,elapsed,jumpActive,jumpActive?jumperBAction:"",-1,jumpPhase);
+sprite(centerA,arenaX(565),arenaY(343),data.teams[0].name,elapsed,jumpActive,jumpActive?jumperAAction:"",1,jumpPhase);
+sprite(centerB,arenaX(635),arenaY(343),data.teams[1].name,elapsed,jumpActive,jumpActive?jumperBAction:"",-1,jumpPhase);
  
 /* Administering official stands just above the circle, then raises the ball. */
-drawReferee(arenaX(600),arenaY(280),elapsed,elapsed<1250?"toss":"signal","white");
+drawReferee(arenaX(600),arenaY(266),elapsed,elapsed<1250?"toss":"signal","white");
 drawReferee(arenaX(190),arenaY(437),elapsed,"ready","black");
  
 /* Ball is tossed vertically, tapped on its downward flight, then redirected
    toward a teammate instead of spinning down onto the floor. */
-var bx=600,by=320,rotation=elapsed/85;
+var bx=600,by=306,rotation=elapsed/85;
 if(elapsed<tossStart){
- by=320;
+ by=306;
 }else if(elapsed<tapStart){
  var up=Math.max(0,Math.min(1,(elapsed-tossStart)/(tapStart-tossStart)));
- by=320-126*Math.sin(up*Math.PI*.5);
+ by=306-126*Math.sin(up*Math.PI*.5);
 }else if(elapsed<tapEnd){
  var tap=Math.max(0,Math.min(1,(elapsed-tapStart)/(tapEnd-tapStart)));
- by=194+tap*26;
+ by=180+tap*26;
  bx=600+(firstTeam===0?-1:1)*tap*10;
 }else{
  var receiver=(firstTeam===0?team0Slots[0]:team1Slots[0]);
  var v=Math.max(0,Math.min(1,(elapsed-tapEnd)/(passEnd-tapEnd)));
  var ease=v*v*(3-2*v);
  bx=600+(receiver.x-600)*ease;
- by=220+(receiver.y-220)*ease-42*Math.sin(v*Math.PI);
+ by=206+(receiver.y-206)*ease-42*Math.sin(v*Math.PI);
 }
 drawGameBall(arenaX(bx),arenaY(by),rotation);
  
 /* The receiving teammate's sprite uses the reboundCatch pose as the ball arrives. */
-rect(350,570,500,29,"#101827dd");
-text(elapsed<850?"REFEREE SETS THE JUMP BALL":elapsed<1550?"REFEREE TOSSES THE BALL":elapsed<tapEnd?"CENTERS JUMP • TIP THE BALL":elapsed<passEnd?"TIP TO TEAMMATE • SECURE POSSESSION":"POSSESSION — PLAY BEGINS",600,572,14,"#fff0d4","center");
+rect(350,556,500,29,"#101827dd");
+text(elapsed<850?"REFEREE SETS THE JUMP BALL":elapsed<1550?"REFEREE TOSSES THE BALL":elapsed<tapEnd?"CENTERS JUMP • TIP THE BALL":elapsed<passEnd?"TIP TO TEAMMATE • SECURE POSSESSION":"POSSESSION — PLAY BEGINS",600,558,14,"#fff0d4","center");
 }
 function drawRefereePair(elapsed,freeThrow,shooter,dir,active,handler,play,phase,actors){
 var attackDir=dir||1,hoopX=attackDir>0?1075:125;
@@ -24065,8 +24065,8 @@ var attackDir=dir||1,hoopX=attackDir>0?1075:125;
 var patrolCycle=52000;
 var patrolPhase=((elapsed||0)%patrolCycle)/patrolCycle;
 var sweep=.5-.5*Math.cos(patrolPhase*Math.PI*2);
-var whiteX=160+sweep*440,whiteY=155;
-var blackX=600+sweep*440,blackY=605;
+var whiteX=160+sweep*440,whiteY=140;
+var blackX=600+sweep*440,blackY=455;
  
 if(freeThrow&&shooter){
  /* Only the official assigned to the shooting basket administers the FT.
@@ -24279,15 +24279,15 @@ function drawReadyForTipoff(data){
 /* Between games, all six players reset to the same balanced opening setup. */
 drawCourt(data.teams[0].name);drawScore(data,0,"Q1");
 var centerA=data.teams[0].players[0],centerB=data.teams[1].players[0];
-sprite(centerA,arenaX(565),arenaY(357),data.teams[0].name,0,false,"",1,0);
-sprite(centerB,arenaX(635),arenaY(357),data.teams[1].name,0,false,"",-1,0);
-var team0Slots=[{x:525,y:287},{x:675,y:420}],team1Slots=[{x:675,y:287},{x:525,y:420}];
+sprite(centerA,arenaX(565),arenaY(343),data.teams[0].name,0,false,"",1,0);
+sprite(centerB,arenaX(635),arenaY(343),data.teams[1].name,0,false,"",-1,0);
+var team0Slots=[{x:525,y:273},{x:675,y:406}],team1Slots=[{x:675,y:273},{x:525,y:406}];
 data.teams[0].players.slice(1).forEach(function(p,i){var z=team0Slots[i];sprite(p,arenaX(z.x),arenaY(z.y),data.teams[0].name,0,false,"",i===0?1:-1,0);});
 data.teams[1].players.slice(1).forEach(function(p,i){var z=team1Slots[i];sprite(p,arenaX(z.x),arenaY(z.y),data.teams[1].name,0,false,"",i===0?-1:1,0);});
-drawReferee(arenaX(600),arenaY(280),0,"ready","white");
+drawReferee(arenaX(600),arenaY(266),0,"ready","white");
 drawReferee(arenaX(190),arenaY(437),0,"ready","black");
-drawGameBall(arenaX(600),arenaY(320),0);
-rect(350,625,500,32,"#080d16dd");text("CENTERS READY • TEAMMATES SET OUTSIDE CIRCLE",600,629,13,"#fff0d4","center");
+drawGameBall(arenaX(600),arenaY(306),0);
+rect(350,625,500,32,"#080d16dd");text("CENTERS READY • TEAMMATES SET OUTSIDE CIRCLE",600,615,13,"#fff0d4","center");
 }
 function drawIdle(){
 var fake={teams:[{name:"Rims",score:0,players:[{pos:"C",index:0},{pos:"SG",index:1},{pos:"PG",index:2}]},{name:"Lions",score:0,players:[{pos:"C",index:0},{pos:"SG",index:1},{pos:"PG",index:2}]}]};
@@ -24439,3 +24439,7 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.8.265: upper two free-throw lane players shifted toward the shooting basket (away from midcourt); lower pair retain approved spacing. White referee's horizontal upper-bench patrol line raised from Y=210 to Y=155; route remains horizontal. -->
  
 <!-- v5.8.266: lower referee remains on the horizontal midcourt-to-right-baseline route, but the route is shifted down from Y=565 to Y=605 so the official patrols outside the playing surface along the lower sideline, not over the black court marking. -->
+ 
+<!-- v5.8.267: upper white referee patrol raised slightly (Y=155 to 140); lower black referee patrol moved substantially upward from the stands-side Y=605 to Y=455, placing the horizontal route along the lower edge of the playing court. Horizontal patrol spans and synchronization are unchanged. -->
+ 
+<!-- v5.8.268: entire center-court jump-ball formation shifted upward 14 court units: both centers, four teammates, center administering referee, ball start/toss/tap/pass path, and tip-off captions. The second official remains in his assigned sideline position. -->
