@@ -1,4 +1,15 @@
 <!DOCTYPE html>
+<!-- CAL CITY — ARENA UPDATE v5.56.0: Team jersey identity colors; clearer role-based pick-and-roll and off-ball screen-for-three choreography; action-specific play labels. Halftime direction continues to reverse by period. -->
+<!-- CAL CITY — ARENA UPDATE v5.55.0: Live team PTS/REB cards moved below the court; remove canvas stat panels.  Larger, more detailed Hoop Land-inspired pixel-art player sprites with expressive faces, broader uniforms, articulated limbs, sneakers and action-specific poses; preserves scoring and game records. -->
+<!-- CAL CITY — ARENA UPDATE v5.44.0: Realistic basketball scoring engine with made/missed two-point and three-point field goals, two-shot free-throw trips, overtime scoring, live event-based scoreboard and official shooting splits. -->
+<!-- CAL CITY — ARENA UPDATE v5.42.0: Broadcast-style scoreboard uses each team’s embedded logo instead of its name, with scores aligned in dedicated right-side positions. -->
+<!-- CAL CITY — ARENA UPDATE v5.41.0: Rims players retain signature red jerseys in every matchup, including when Rims are the home team. -->
+<!-- CAL CITY — ARENA UPDATE v5.40.0: Redesigned player sprites with clearer pixel-art heads, uniforms, bent arms, shorts, legs and shoes; preserves movement and game logic. -->
+<!-- CAL CITY — ARENA UPDATE v5.39.0: Coordinated 3-on-3 court movement with bring-up, screen, roll, cut, defensive slides, closeouts and rebound positioning. -->
+<!-- CAL CITY — ARENA UPDATE v5.38.1: Distinct light home jerseys; rebound events spaced through each quarter while preserving individual rebound credits and official totals. -->
+<!-- CAL CITY — ARENA UPDATE v5.37.1: Compact hanging net mesh and refined rim proportions; preserves Lions white court lines. -->
+<!-- CAL CITY — ARENA UPDATE v5.36.0: Lions court markings changed to white; team apron/accent colors and hardwood remain unchanged. -->
+<!DOCTYPE html>
 <!-- CAL CITY — VERSION 5.27.0: Play Game opens 2D Arena first; dice-derived quarter replay; quarter/halftime/final-minute skip controls; box score revealed after replay. Preserves existing game engine and storage. -->
 <!-- CAL CITY — VERSION 5.25.0: Arena-first 2D basketball playback; dice-derived quarter score animation; skip-to-quarter, halftime, and final-minute controls; final box score revealed after replay. Preserves existing business logic and storage. -->
 <!-- CALVIN'S CITY — VERSION 5.8.210: Clean Import/Export interface; IndexedDB-authoritative live storage; verified startup cutover; atomic backup import and durable export. Preserves existing UI and game systems. -->
@@ -22,7 +33,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <meta name="calvins-city-build" content="5.8.230">
-<meta name="cal-city-arena-revision" content="5.33.0">
+<meta name="cal-city-arena-revision" content="5.59.1">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -23700,45 +23711,101 @@ data.teams.forEach(function(team,ti){
  
    if(play&&play.team===ti&&play.kind==="possession"){
     var handler=play.handler,screener=play.screener,shooter=play.player;
-    var rimX=teamDir>0?1030:170;
+    var third=[0,1,2].filter(function(n){return n!==handler&&n!==screener;})[0];
+    var rimX=teamDir>0?1030:170,farCornerY=(play.sequence%2===0?505:169),nearCornerY=farCornerY===505?169:505;
+    var wingY=farCornerY===505?430:244,oppositeWingY=wingY===430?244:430;
+    var topX=rimX-teamDir*430,screenX=rimX-teamDir*390,rollX=rimX-teamDir*105;
+    var playType=play.playType||"pickAndRoll";
+    var spotX,spotY;
     if(play.shot==="freeThrow"){
      var lineX=teamDir>0?800:400;
      x=i===shooter?lineX:(i===handler?lineX-teamDir*105:lineX-teamDir*165);
      y=i===shooter?337:(i===handler?285:389);
-    }else if(phase<.18){
-     var up=ease(phase/.18);
-     if(i===handler){x=mix(homeX+25,rimX-teamDir*330,up);y=mix(337,337+Math.sin(up*Math.PI)*9,up);}
-     else if(i===screener){x=mix(homeX+205,rimX-teamDir*470,up);y=mix(410,337+(role-1)*76,up);}
-     else{x=mix(homeX+145,rimX-teamDir*570,up);y=mix(role===1?220:454,role===1?225:449,up);}
-    }else if(phase<.38){
-     var screenPhase=ease((phase-.18)/.20);
-     if(i===handler){x=mix(rimX-teamDir*330,rimX-teamDir*440,screenPhase);y=mix(337,310,screenPhase);}
-     else if(i===screener){x=mix(rimX-teamDir*470,rimX-teamDir*390,screenPhase);y=mix(337+(role-1)*76,337,screenPhase);}
-     else{x=mix(rimX-teamDir*570,rimX-teamDir*520,screenPhase);y=mix(role===1?225:449,role===1?190:480,screenPhase);}
-    }else if(phase<.60){
-     var roll=ease((phase-.38)/.22);
-     if(i===handler){x=mix(rimX-teamDir*440,rimX-teamDir*185,roll);y=mix(310,337,roll);}
-     else if(i===screener){x=mix(rimX-teamDir*390,rimX-teamDir*85,roll);y=mix(337,337+(role-1)*28,roll);}
-     else{x=mix(rimX-teamDir*520,rimX-teamDir*320,roll);y=mix(role===1?190:480,role===1?250:425,roll);}
-    }else if(phase<.80){
-     var finish=ease((phase-.60)/.20);
-     var shotSpot=(function(){
-      var spots={leftCorner:[teamDir>0?940:260,505],rightCorner:[teamDir>0?940:260,169],
-       leftWing:[teamDir>0?825:375,455],rightWing:[teamDir>0?825:375,219],
-       topKey:[600,337],leftMid:[teamDir>0?845:355,420],rightMid:[teamDir>0?845:355,254],
-       paint:[teamDir>0?970:230,337],leftElbow:[teamDir>0?850:350,400],rightElbow:[teamDir>0?850:350,274]};
-      return spots[play.location]||spots[play.shot==="three"?"topKey":"paint"];
-     })();
-     if(i===shooter){x=mix(rimX-teamDir*185,shotSpot[0],finish);y=mix(337,shotSpot[1],finish);}
-     else if(i===handler){x=mix(rimX-teamDir*85,shotSpot[0]-teamDir*42,finish);y=mix(337,shotSpot[1]+28,finish);}
-     else{x=mix(rimX-teamDir*320,shotSpot[0]-teamDir*75,finish);y=mix(role===1?250:425,shotSpot[1]+(role===1?-32:32),finish);}
+    }else if(playType==="pickAndRoll"){
+     /* Handler uses a real screen; screener pauses, then rolls; third player stays weak-side corner. */
+     if(phase<.22){
+      var setup=ease(phase/.22);
+      if(i===handler){x=mix(topX,topX,setup);y=mix(337,337,setup);}
+      else if(i===screener){x=mix(topX-teamDir*15,screenX,setup);y=mix(wingY,337,setup);}
+      else{x=mix(rimX-teamDir*560,rimX-teamDir*115,setup);y=mix(farCornerY,farCornerY,setup);}
+     }else if(phase<.43){
+      var useScreen=ease((phase-.22)/.21);
+      if(i===handler){x=mix(topX,topX+teamDir*65,useScreen);y=mix(337,wingY-((wingY-337)*.42),useScreen);}
+      else if(i===screener){x=screenX;y=337;}
+      else{x=rimX-teamDir*115;y=farCornerY;}
+     }else if(phase<.70){
+      var roll=ease((phase-.43)/.27);
+      if(i===handler){x=mix(topX+teamDir*65,rimX-teamDir*175,roll);y=mix(wingY-((wingY-337)*.42),337,roll);}
+      else if(i===screener){x=mix(screenX,rollX,roll);y=mix(337,337+(farCornerY===505?1:-1)*22,roll);}
+      else{x=rimX-teamDir*115;y=farCornerY;}
+     }else{
+      var finish=ease((phase-.70)/.30);
+      if(i===handler){x=mix(rimX-teamDir*175,rimX-teamDir*95,finish);y=mix(337,337,finish);}
+      else if(i===screener){x=mix(rollX,rimX-teamDir*55,finish);y=mix(337,337,finish);}
+      else{x=rimX-teamDir*115;y=farCornerY;}
+     }
+    }else if(playType==="offBallScreen"||playType==="screenForThree"){
+     /* Shooter curls tightly around a planted screener while the third player holds weak-side spacing. */
+     var shooterStartX=rimX-teamDir*575,screenSpotX=rimX-teamDir*455,catchX=rimX-teamDir*345;
+     if(phase<.25){
+      var setupScreen=ease(phase/.25);
+      if(i===shooter){x=shooterStartX;y=farCornerY;}
+      else if(i===screener){x=mix(rimX-teamDir*520,screenSpotX,setupScreen);y=mix(wingY,wingY,setupScreen);}
+      else{x=rimX-teamDir*115;y=nearCornerY;}
+     }else if(phase<.53){
+      var curl=ease((phase-.25)/.28);
+      if(i===shooter){x=mix(shooterStartX,catchX,curl);y=mix(farCornerY,wingY,curl);}
+      else if(i===screener){x=screenSpotX;y=wingY;}
+      else{x=rimX-teamDir*115;y=nearCornerY;}
+     }else if(phase<.78){
+      var receive=ease((phase-.53)/.25);
+      if(i===shooter){x=mix(catchX,play.shot==="three"?rimX-teamDir*390:rimX-teamDir*180,receive);y=mix(wingY,wingY,receive);}
+      else if(i===screener){x=mix(screenSpotX,screenSpotX-teamDir*35,receive);y=mix(wingY,wingY+18,receive);}
+      else{x=rimX-teamDir*115;y=nearCornerY;}
+     }else{
+      x=i===shooter?rimX-teamDir*390:(i===screener?screenSpotX-teamDir*35:rimX-teamDir*115);
+      y=i===shooter?wingY:(i===screener?wingY+18:nearCornerY);
+     }
+    }else if(playType==="giveAndGo"){
+     if(phase<.30){
+      var passSetup=ease(phase/.30);
+      if(i===handler){x=mix(topX,topX-teamDir*30,passSetup);y=337;}
+      else if(i===screener){x=mix(rimX-teamDir*555,rimX-teamDir*410,passSetup);y=wingY;}
+      else{x=rimX-teamDir*115;y=farCornerY;}
+     }else if(phase<.62){
+      var cut=ease((phase-.30)/.32);
+      if(i===handler){x=mix(topX-teamDir*30,rimX-teamDir*90,cut);y=mix(337,337,cut);}
+      else if(i===screener){x=mix(rimX-teamDir*410,rimX-teamDir*330,cut);y=wingY;}
+      else{x=rimX-teamDir*115;y=farCornerY;}
+     }else{
+      var finishCut=ease((phase-.62)/.38);
+      if(i===handler){x=mix(rimX-teamDir*90,rimX-teamDir*55,finishCut);y=337;}
+      else if(i===screener){x=rimX-teamDir*330;y=wingY;}
+      else{x=rimX-teamDir*115;y=farCornerY;}
+     }
+    }else if(playType==="hornsMotion"){
+     if(phase<.35){
+      var hornsSetup=ease(phase/.35);
+      if(i===handler){x=topX;y=337;}
+      else if(i===screener){x=mix(topX-teamDir*80,rimX-teamDir*355,hornsSetup);y=mix(wingY,337+(farCornerY===505?1:-1)*75,hornsSetup);}
+      else{x=rimX-teamDir*115;y=farCornerY;}
+     }else if(phase<.68){
+      var hornsDrive=ease((phase-.35)/.33);
+      if(i===handler){x=mix(topX,rimX-teamDir*180,hornsDrive);y=337;}
+      else if(i===screener){x=mix(rimX-teamDir*355,rimX-teamDir*95,hornsDrive);y=mix(337+(farCornerY===505?1:-1)*75,337,hornsDrive);}
+      else{x=rimX-teamDir*115;y=farCornerY;}
+     }else{
+      x=i===handler?rimX-teamDir*180:(i===screener?rimX-teamDir*95:rimX-teamDir*115);
+      y=i===handler?337:(i===screener?337:farCornerY);
+     }
     }else{
-     var recover=ease((phase-.80)/.20);
-     if(i===shooter){x=mix(rimX-teamDir*(play.shot==="three"?300:55),rimX-teamDir*95,recover);y=mix(role===1?220:337,337,recover);}
-     else if(i===handler){x=mix(rimX-teamDir*260,rimX-teamDir*140,recover);y=mix(role===1?245:425,337+(role-1)*55,recover);}
-     else{x=mix(rimX-teamDir*380,rimX-teamDir*210,recover);y=mix(role===1?220:454,337+(role-1)*70,recover);}
+     /* Three-player five-out spacing: top, wing and opposite wing remain separated. */
+     var spread=ease(phase);
+     var targets=[[topX,337],[rimX-teamDir*430,wingY],[rimX-teamDir*430,oppositeWingY]];
+     var target=targets[i]||targets[0];
+     x=mix(startX,target[0],spread);y=mix(role===0?337:(role===1?170:505),target[1],spread);
     }
-   }else if(play&&play.team===ti&&play.kind==="rebound"){
+       }else if(play&&play.team===ti&&play.kind==="rebound"){
     var rb=ease(phase),defendBasket=teamDir>0?116:1084;
     var boxX=defendBasket-teamDir*(role===0?48:role===1?105:82);
     x=mix(x,boxX,rb*.78);y=mix(y,337+(role-1)*52,rb*.72);
