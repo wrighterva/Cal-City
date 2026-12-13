@@ -5,7 +5,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.251">
+<meta name="calvins-city-build" content="5.8.253">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -379,7 +379,7 @@ console.error("Calvin's City compressed storage did not initialize; original sto
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.251</title>
+<title>Cal City 5.8.253</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -23837,23 +23837,28 @@ result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense,dir:teamDi
 if(play&&play.kind==="possession"&&play.scoringType==="freeThrow"){
  var ftDir=(play.team===0?1:-1)*(play.q<2?1:-1);
  var ftHoop=ftDir>0?1030:170;
+ /* Court runs horizontally: the free-throw line is a vertical line across
+    the court at x=800/400, and the shooter stands on its center axis y=337.
+    Lane players occupy alternating upper/lower slots alongside the paint,
+    close to the basket, rather than bunching at the shooter's hip. */
  var ftShooterX=ftHoop-ftDir*230;
- var laneNearX=ftHoop-ftDir*92;
- var laneFarX=ftHoop-ftDir*166;
+ var laneNearX=ftHoop-ftDir*78;
+ var laneFarX=ftHoop-ftDir*148;
+ var upperLaneY=278,lowerLaneY=396;
  var nearLaneSlots=[
-  {x:laneNearX,y:330},
-  {x:laneNearX,y:470}
+  {x:laneNearX,y:upperLaneY},
+  {x:laneNearX,y:lowerLaneY}
  ];
  var farLaneSlots=[
-  {x:laneFarX,y:330},
-  {x:laneFarX,y:470}
+  {x:laneFarX,y:lowerLaneY},
+  {x:laneFarX,y:upperLaneY}
  ];
  var shooterTeamOthers=[0,1,2].filter(function(n){return n!==play.player;});
  var outsideSide=((Number(play.sequence)||0)+(Number(play.q)||0)+Number(play.team||0))%2===0?-1:1;
- var outsideSpot={x:ftShooterX-ftDir*112,y:outsideSide<0?225:575};
+ var outsideSpot={x:ftShooterX-ftDir*115,y:outsideSide<0?205:469};
  result.forEach(function(a){
   if(a.ti===play.team&&a.index===play.player){
-   a.x=ftShooterX;a.y=400;
+   a.x=ftShooterX;a.y=337;
   }else if(a.ti===play.team){
    var ownSlot=shooterTeamOthers.indexOf(a.index);
    if(ownSlot>=0&&ownSlot<2){
@@ -24041,45 +24046,45 @@ text(elapsed<850?"REFEREE SETS THE JUMP BALL":elapsed<1550?"REFEREE TOSSES THE B
 }
 function drawRefereePair(elapsed,freeThrow,shooter,dir,active,handler,play,phase,actors){
 var attackDir=dir||1,hoopX=attackDir>0?1075:125;
-/* Officials patrol the two out-of-bounds/bench-side lanes shown in the
-   arena reference: upper official stays on the left half, lower official
-   stays on the right half. Neither cuts through live play or crosses midcourt. */
+/* Two officials have distinct, visible coverage lanes:
+   - Lead official: upper bench-side out-of-bounds line, moving horizontally.
+   - Trail official: court-side boundary on the active end, moving vertically.
+   Their coverage mirrors when the direction of play reverses. */
 var patrolCycle=52000;
 var patrolPhase=((elapsed||0)%patrolCycle)/patrolCycle;
-var sweep=0.5-0.5*Math.cos(patrolPhase*Math.PI*2);
-var upperX=160+sweep*440;       // upper sideline: left baseline to center line
-var lowerX=600+sweep*440;       // lower sideline: center line to right baseline
-var upperY=245,bottomY=565;
+var sweep=.5-.5*Math.cos(patrolPhase*Math.PI*2);
+var upperX=attackDir>0?160+sweep*440:1040-sweep*440;
+var upperY=210;                 // above the playing surface, in front of top bench
+var lowerX=attackDir>0?1080:120; // beside the active end, on the court-side boundary
+var lowerY=280+sweep*220;       // vertical patrol: up and down, never across the bench
  
-/* If a field-goal shooter is operating near one of the officials' sidelines,
-   slide that official farther down his own patrol line. The move is gradual,
-   stays within the official's assigned half, and never sends the referee onto
-   the court or across midcourt. */
+/* During a field-goal attempt, officials create clearance by moving along
+   their own assigned line, not by stepping into the court or crossing lanes. */
 if(!freeThrow&&shooter&&play&&play.kind==="possession"&&
-   play.scoringType==="fieldGoal"&&phase>=.64&&shooter.x!=null&&shooter.y!=null){
- var upperDistance=Math.abs(shooter.y-upperY);
- var lowerDistance=Math.abs(shooter.y-bottomY);
- var clearanceBlend=Math.max(0,Math.min(1,(phase-.64)/.18));
- clearanceBlend=clearanceBlend*clearanceBlend*(3-2*clearanceBlend);
- if(upperDistance<190&&upperDistance<=lowerDistance){
-  var upperSafeX=shooter.x<380?600:160;
-  upperX=upperX+(upperSafeX-upperX)*clearanceBlend;
- }else if(lowerDistance<190){
-  var lowerSafeX=shooter.x<820?1040:600;
-  lowerX=lowerX+(lowerSafeX-lowerX)*clearanceBlend;
+   play.scoringType==="fieldGoal"&&phase>=.58&&shooter.x!=null&&shooter.y!=null){
+ var blend=Math.max(0,Math.min(1,(phase-.58)/.20));
+ blend=blend*blend*(3-2*blend);
+ var upperNear=Math.abs(shooter.y-upperY)<205;
+ if(upperNear){
+  var upperSafeX=shooter.x<600? (attackDir>0?600:1040):(attackDir>0?160:600);
+  upperX=upperX+(upperSafeX-upperX)*blend;
+ }
+ var lowerNear=Math.abs(shooter.x-lowerX)<205;
+ if(lowerNear){
+  var lowerSafeY=shooter.y<390?500:280;
+  lowerY=lowerY+(lowerSafeY-lowerY)*blend;
  }
 }
 if(freeThrow&&shooter){
- /* The lead official moves to the shooting end to administer the free throw
-    and hand the ball to the shooter. The partner remains on the lower patrol
-    lane, clear of the paint and the free-throw action. */
- var adminX=hoopX+attackDir*30,adminY=400;
+ /* The administering official moves to the shooting end to deliver the ball.
+    The partner continues vertically along the active-end boundary. */
+ var adminX=hoopX-attackDir*72,adminY=337;
  drawReferee(arenaX(adminX),arenaY(adminY),elapsed,"pass","white");
- drawReferee(arenaX(lowerX),arenaY(bottomY),elapsed,"ready","black");
+ drawReferee(arenaX(lowerX),arenaY(lowerY),elapsed,"ready","black");
  return;
 }
 drawReferee(arenaX(upperX),arenaY(upperY),elapsed,"ready","white");
-drawReferee(arenaX(lowerX),arenaY(bottomY),elapsed,"ready","black");
+drawReferee(arenaX(lowerX),arenaY(lowerY),elapsed,"ready","black");
 }
  
 function drawRimForeground(ballX,ballY,play,phase,teamDir){
@@ -24399,3 +24404,6 @@ if(!gameData)drawIdle();});drawIdle();
  
 <!-- v5.8.250 combined update: retains v5.8.249 two-sideline referee patrol and free-throw handoff positioning, plus v5.8.248 10% slower spectator playback. Official dice engine, scores, statistics, and saved records unchanged. -->
 \n<!-- v5.8.251: adds shooter-side referee clearance along existing out-of-bounds patrol lines; retains slower playback and official game logic. -->\n
+<!-- v5.8.252: upper referee horizontal top bench-side patrol; lower referee vertical court-side boundary patrol, mirrored with direction of play; shooter clearance stays on assigned lines. -->
+ 
+<!-- v5.8.253: corrects free-throw geometry for the horizontal court; shooter on free-throw line center axis, lane players alternating on both sides of paint near rim, final defender outside arc. Retains v5.8.252 referee patrol and v5.8.248 slower playback. -->
