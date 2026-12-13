@@ -5,7 +5,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.271">
+<meta name="calvins-city-build" content="5.8.275">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -379,7 +379,7 @@ console.error("Calvin's City compressed storage did not initialize; original sto
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.271</title>
+<title>Cal City 5.8.275</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -23872,13 +23872,13 @@ if(play&&play.kind==="possession"&&play.scoringType==="freeThrow"){
    if(ownSlot>=0&&ownSlot<2){
     /* Upper lane player moves toward the rim (away from midcourt).
        Keep the lower player's previously approved horizontal spacing. */
-    a.x=farLaneSlots[ownSlot].x+ftDir*(ownSlot===1?42:6);
+    a.x=farLaneSlots[ownSlot].x+ftDir*(ownSlot===1?60:6);
     a.y=farLaneSlots[ownSlot].y;
    }
   }else if(a.index<2){
    /* Index 0 occupies the upper lane slot: move toward the rim.
       Index 1 keeps the previously approved lower-slot position. */
-   a.x=nearLaneSlots[a.index].x+ftDir*(a.index===0?26:22);
+   a.x=nearLaneSlots[a.index].x+ftDir*(a.index===0?26:40);
    a.y=nearLaneSlots[a.index].y;
   }else{
    a.x=outsideSpot.x;a.y=outsideSpot.y;
@@ -24070,8 +24070,26 @@ var attackDir=dir||1,hoopX=attackDir>0?1075:125;
 var patrolCycle=52000;
 var patrolPhase=((elapsed||0)%patrolCycle)/patrolCycle;
 var sweep=.5-.5*Math.cos(patrolPhase*Math.PI*2);
-var whiteX=160+sweep*440,whiteY=116;
-var blackX=600+sweep*440,blackY=485;
+var whiteX=168+sweep*440,whiteY=110;
+var blackX=600+sweep*440,blackY=491;
+ 
+/* Keep the official assigned to the active half out of the action:
+   when play is on the left, the upper white official yields toward the
+   far-left end of his horizontal line; when play is on the right, the
+   lower black official yields toward the far-right end of his line.
+   The blend keeps the adjustment gradual rather than snapping. */
+var focusX=active&&isFinite(active.x)?active.x:
+           (handler&&isFinite(handler.x)?handler.x:
+           (shooter&&isFinite(shooter.x)?shooter.x:600));
+var leftBias=Math.max(0,Math.min(1,(600-focusX)/170));
+var rightBias=Math.max(0,Math.min(1,(focusX-600)/170));
+/* Coordinated pair spacing:
+   LEFT-HALF ACTION: white yields to far left; black holds at his line midpoint.
+   RIGHT-HALF ACTION: black yields to far right; white holds at his midpoint.
+   Each role blends with the normal patrol so the pair moves smoothly. */
+var actionBias=Math.max(leftBias,rightBias);
+whiteX=whiteX*(1-actionBias)+168*leftBias+388*rightBias;
+blackX=blackX*(1-actionBias)+820*leftBias+1040*rightBias;
  
 if(freeThrow&&shooter){
  /* Only the official assigned to the shooting basket administers the FT.
@@ -24454,3 +24472,11 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.8.270: right-side free-throw formation remains independently tuned; left-side free throws are no longer mirrored and retain baseline possession positions pending a separate layout pass. Entire tip-off formation and ball path shifted upward another 12 court units. -->
  
 <!-- v5.8.271: right-side FT lower lane occupants shifted right 16 court units; upper lane row raised 18. Upper white patrol raised 12; lower black patrol lowered 18. Animated and ready tip-off formations, both officials, ball trajectory, and captions shifted upward 18 court units. Left-side FT remains intentionally unconfigured for its separate layout pass. -->
+ 
+<!-- v5.8.272: upper white referee moved 8 units right and 6 units higher along the same patrol line. The two lower players in the right-basket free-throw lane formation shifted an additional 18 court units right; upper lane players and shooter unchanged. Left-side free-throw layout remains separately unconfigured. -->
+ 
+<!-- v5.8.273: right-side black referee horizontal patrol line moved down slightly from Y=485 to Y=491; horizontal span and patrol behavior unchanged. -->
+ 
+<!-- v5.8.274: action-aware sideline yielding. During live play on the left half, the upper white referee gradually moves toward the far-left end of his assigned horizontal patrol line. During play on the right half, the lower black referee gradually moves toward the far-right end of his assigned horizontal line. The other official retains his patrol position; free-throw administration behavior is unchanged. -->
+ 
+<!-- v5.8.275: coordinated pair positioning. Left-half play sends upper white referee to far-left endpoint and holds lower black referee at midpoint of his horizontal line. Right-half play sends lower black referee to far-right endpoint and holds upper white referee at midpoint of his line. Both transitions blend smoothly with normal synchronized patrol. -->
