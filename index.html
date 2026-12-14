@@ -25135,23 +25135,42 @@ el.innerHTML=business
 :("<strong>AD SLOT 0"+id+"</strong><span>Brand placement</span><em>"+(record&&record.manualUnlocked===true&&!unlocked?"Manually unlocked • Click to negotiate":"Available • Click to negotiate")+"</em>");
 });
 }
+function showUnlockPrompt(id,onUnlock){
+var overlay=document.getElementById("ccArenaAdUnlockPrompt");
+if(!overlay){
+overlay=document.createElement("div");overlay.id="ccArenaAdUnlockPrompt";
+overlay.style.cssText="position:fixed;inset:0;z-index:2147483200;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.82);";
+overlay.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="ccArenaAdUnlockTitle" style="box-sizing:border-box;width:min(100%,420px);padding:20px;background:#171e2b;color:#f5f1e8;border:1px solid #b48a4e;border-radius:15px;box-shadow:0 20px 60px #000b;font-family:Arial,sans-serif"><h3 id="ccArenaAdUnlockTitle" style="margin:0 0 10px;color:#f2d29b;font-size:18px">Unlock arena promotions tab?</h3><p id="ccArenaAdUnlockCopy" style="font-size:14px;line-height:1.5;color:#e1e7ef;margin:0 0 18px"></p><div style="display:flex;gap:10px"><button type="button" id="ccArenaAdUnlockCancel" style="flex:1;min-height:44px;border:1px solid #657184;border-radius:8px;background:#303947;color:#fff;font-weight:700">Not now</button><button type="button" id="ccArenaAdUnlockYes" style="flex:1;min-height:44px;border:0;border-radius:8px;background:#24764f;color:#fff;font-weight:800">Unlock tab</button></div></div>';
+document.body.appendChild(overlay);
+overlay.addEventListener("click",function(e){if(e.target===overlay)overlay.style.display="none";});
+overlay.querySelector("#ccArenaAdUnlockCancel").addEventListener("click",function(){overlay.style.display="none";});
+overlay.querySelector("#ccArenaAdUnlockYes").addEventListener("click",function(){var fn=overlay._ccOnUnlock;overlay.style.display="none";if(typeof fn==="function")fn();});
+}
+overlay.querySelector("#ccArenaAdUnlockCopy").textContent="Would you like to unlock "+slotNames[Number(id)]+"? Unlocking this tab lets you negotiate a new arena sponsorship agreement between TV Company and an eligible business for this specific slot.";
+overlay._ccOnUnlock=onUnlock;overlay.style.display="flex";
+}
 function openPurchase(id){
 var st=getState();if(!st)return;
 var list=slots(st),record=list.find(function(x){return Number(x.id)===Number(id);});
 if(!record||record.business)return;
 if(!slotUnlocked(st,record)){
-var yes=window.confirm("Would you like to unlock this promotions tab?\\n\\nUnlocking "+slotNames[Number(id)]+" lets you sign a new arena sponsorship agreement between TV Company and an eligible business for this slot.");
-if(!yes)return;
-record.manualUnlocked=true;
-record.manualUnlockedAt=new Date().toISOString();
-record.manualUnlockedSeason=Number(st.year)||29;
-var unlockedSave=saveState();
-if(unlockedSave===false){
-record.manualUnlocked=false;
-alert("The promotions tab could not be saved as unlocked. Please try again when game storage is available.");
-renderSlots();return;
-}
-renderSlots();
+showUnlockPrompt(id,function(){
+ var current=getState();if(!current)return;
+ var currentRecord=slots(current).find(function(x){return Number(x.id)===Number(id);});
+ if(!currentRecord||currentRecord.business)return;
+ currentRecord.manualUnlocked=true;
+ currentRecord.manualUnlockedAt=new Date().toISOString();
+ currentRecord.manualUnlockedSeason=Number(current.year)||29;
+ var unlockedSave=saveState();
+ if(unlockedSave===false){
+  currentRecord.manualUnlocked=false;
+  var purchaseMessage=document.getElementById("ccArenaAdPurchaseMessage");
+  if(purchaseMessage)purchaseMessage.textContent="The promotions tab could not be saved as unlocked. Please try again when game storage is available.";
+  renderSlots();return;
+ }
+ renderSlots();openPurchase(id);
+});
+return;
 }
 selectedSlot=Number(id);
 var buyer=document.getElementById("ccArenaAdBuyer");
@@ -25296,4 +25315,3 @@ renderSlots();
  
 <!-- v5.8.304: Arena brand-partner slots remain locked until the championship game is completed; then all unpurchased slots unlock for negotiated brand buyouts. Existing sponsorship ownership, payments, and revenue bonuses are preserved. -->
 Cal City Top 5 Single-Game Scoring Fix | Page
-Cal City Arena Brand Partners Fix | Page
