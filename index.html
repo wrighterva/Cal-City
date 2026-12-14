@@ -36,7 +36,7 @@ recordsText: (document.getElementById("retiredCount") || {
 logs.push(item);
 window.__calvinsCityStartupDiagnostics = logs;
 try {
-console.error("[Calvin's City startup diagnostic]", item); }
+console.error("[Cal City startup diagnostic]", item); }
 catch (_) {
 }
 var box = document.getElementById("startupDiagnosticPanel");
@@ -284,12 +284,12 @@ while(p<input.length){
 const flags=input[p++];
 for(let bit=0;bit<8&&p<input.length;bit++){
 if(flags&(1<<bit)){
-if(p+1>=input.length)throw new Error("Truncated compressed Calvin's City v2 value.");
+if(p+1>=input.length)throw new Error("Truncated compressed Cal City v2 value.");
 const code=(input[p++]<<8)|input[p++];
 const offset=(code>>4)+1,nibble=code&15;
 const len=nibble===15?(p<input.length?18+input[p++]:(()=>{
 throw new Error("Truncated extended match.");})()):nibble+3;
-if(offset>out.length)throw new Error("Invalid compressed Calvin's City v2 back-reference.");
+if(offset>out.length)throw new Error("Invalid compressed Cal City v2 back-reference.");
 for(let j=0;j<len;j++)out.push(out[out.length-offset]);
 }
 else out.push(input[p++]);
@@ -303,10 +303,10 @@ while(p<input.length){
 const flags=input[p++];
 for(let bit=0;bit<8&&p<input.length;bit++){
 if(flags&(1<<bit)){
-if(p+1>=input.length)throw new Error("Truncated compressed Calvin's City storage value.");
+if(p+1>=input.length)throw new Error("Truncated compressed Cal City storage value.");
 const code=(input[p++]<<8)|input[p++];
 const offset=(code>>4)+1,len=(code&15)+3;
-if(offset>out.length)throw new Error("Invalid compressed Calvin's City back-reference.");
+if(offset>out.length)throw new Error("Invalid compressed Cal City back-reference.");
 for(let j=0;j<len;j++)out.push(out[out.length-offset]);
 }
 else out.push(input[p++]);
@@ -323,18 +323,18 @@ function unpack(value){
 if(typeof value!=="string")return value;
 if(value.startsWith(PREFIX_V1)){
 const sep=value.indexOf(":",PREFIX_V1.length);
-if(sep<0)throw new Error("Invalid compressed Calvin's City storage header.");
+if(sep<0)throw new Error("Invalid compressed Cal City storage header.");
 const expected=Number(value.slice(PREFIX_V1.length,sep));
 const raw=dec.decode(decompressBytes(b64decode(value.slice(sep+1))));
-if(!Number.isFinite(expected)||enc.encode(raw).length!==expected)throw new Error("Calvin's City V1 storage integrity check failed.");
+if(!Number.isFinite(expected)||enc.encode(raw).length!==expected)throw new Error("Cal City V1 storage integrity check failed.");
 return raw;
 }
 if(!value.startsWith(PREFIX))return value;
 const sep=value.indexOf(":",PREFIX.length);
-if(sep<0)throw new Error("Invalid compressed Calvin's City v2 storage header.");
+if(sep<0)throw new Error("Invalid compressed Cal City v2 storage header.");
 const expected=Number(value.slice(PREFIX.length,sep));
 const raw=dec.decode(decompressBytesV2(b64decode(value.slice(sep+1))));
-if(!Number.isFinite(expected)||enc.encode(raw).length!==expected)throw new Error("Calvin's City v2 storage integrity check failed.");
+if(!Number.isFinite(expected)||enc.encode(raw).length!==expected)throw new Error("Cal City v2 storage integrity check failed.");
 return raw;
 }
 function prepareStorageValue(key,value){
@@ -376,7 +376,7 @@ catch(err){
 window.__calvinsCityStorageCompression={
 version:"5.8.204",status:"failed",message:String(err&&err.message||err)}
 ;
-console.error("Calvin's City compressed storage did not initialize; original storage APIs were retained.",err);
+console.error("Cal City compressed storage did not initialize; original storage APIs were retained.",err);
 }
 })();
 </script>
@@ -985,6 +985,10 @@ margin:0;
 padding:10px 8px;
 background:#2f6fed;
 font-size:13px}
+.record-special-tabs{display:flex;justify-content:center;align-items:center;width:100%;margin:10px auto 12px}
+.record-special-tabs button{min-width:150px;max-width:190px;margin:0}
+#seasonAwardSubtabs{display:none;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;width:100%;margin:0 auto 12px}
+#seasonAwardSubtabs button{margin:0;padding:9px 11px;font-size:11px}
 .record-tabs{
 display:grid;
 grid-template-columns:repeat(6,1fr);
@@ -1994,10 +1998,10 @@ margin:4px 0 8px}
 <section id="home" class="screen active">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
 <div class="card"><h2>📚 Record & History</h2><p>Permanent history plus the Citizen Ledger. Every person gets one identity that connects basketball, cash, businesses and future financial systems.</p><div class="grid"><div class="metric"><small>Citizens</small><strong id="citizenCount">0</strong></div><div class="metric"><small>Games
-Recorded</small><strong id="recordGameCount">0</strong></div></div><button id="openRecords" class="goodbtn">📚 Open Records</button><button id="openCitizenLedgerHome" class="secondary">👤 Open Citizen Ledger</button><button id="openShareOwnershipLedgerHome" class="secondary">📒 Open Share &amp; Ownership Ledger</button></div>
+Recorded</small><strong id="recordGameCount">0</strong></div></div><button id="openRecords" class="goodbtn">📚 Open Records</button><button id="openHallOfFameHome" class="secondary">🏛️ Hall of Fame</button><button id="openCitizenLedgerHome" class="secondary">👤 Open Citizen Ledger</button><button id="openShareOwnershipLedgerHome" class="secondary">📒 Open Share &amp; Ownership Ledger</button></div>
 <div class="card" id="importExportHomeCard">
 <h2>💾 Import / Export</h2>
-<p>Import a saved Calvin's City JSON backup or export the current game data. Backups are read from and written to IndexedDB.</p>
+<p>Import a saved Cal City JSON backup or export the current game data. Backups are read from and written to IndexedDB.</p>
 <div class="grid">
 <button type="button" id="exportCityBackup" class="goodbtn">⬇️ Export All Data</button>
 <button type="button" id="chooseCityBackup" class="secondary">⬆️ Import Backup</button>
@@ -2008,7 +2012,7 @@ Recorded</small><strong id="recordGameCount">0</strong></div></div><button id="o
 </section>
 <section id="city" class="screen">
 <div class="card city-hub">
-<h2>🏙️ Calvin's City</h2>
+<h2>🏙️ Cal City</h2>
 <p>City businesses and teams. Select a section below to manage it.</p>
 <div class="city-tabs" role="tablist" aria-label="City sections">
 <button type="button" class="city-tab active" data-city-tab="teams" role="tab" aria-controls="cityTeamsPanel" aria-selected="true">🏀 Teams</button>
@@ -2041,7 +2045,7 @@ Recorded</small><strong id="recordGameCount">0</strong></div></div><button id="o
 </div>
 <div id="cityBusinessesPanel" class="city-panel" style="display:none">
 <h3>🏢 Businesses</h3>
-<p class="tiny">Businesses operating in Calvin's City.</p>
+<p class="tiny">Businesses operating in Cal City.</p>
 <div class="city-business-grid">
 <div class="city-business-card" data-business-name="Nike" role="button" tabindex="0" onclick="openShoeCompanySection('Nike')" onkeydown="if(event.key==='Enter'||event.key===' ')openShoeCompanySection('Nike')"><strong>👟 Nike</strong><span>Shoe Company • 100% Coffvee</span></div>
 <div class="city-business-card" data-business-name="Reebok" role="button" tabindex="0" onclick="openShoeCompanySection('Reebok')" onkeydown="if(event.key==='Enter'||event.key===' ')openShoeCompanySection('Reebok')"><strong>👟 Reebok</strong><span>Shoe Company • 50% Kobal / 50%
@@ -2304,7 +2308,7 @@ style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
 <h3>Broadcasting Contract Register</h3>
 <div id="tvBroadcastRegister"><p class="muted">No broadcasting deals recorded.</p></div>
 </div>
-<div id="poweredByCalSims" style="margin-top:18px;padding:14px 10px;border-top:1px solid #344255;text-align:center;color:#9eabba;font-size:12px;letter-spacing:.04em"><strong style="display:block;color:#d5deea;font-size:14px;margin-bottom:4px">⚙️ Powered by CalSims</strong><span>The independent consumer economy powering product demand and purchases across Calvin's City.</span></div>
+<div id="poweredByCalSims" style="margin-top:18px;padding:14px 10px;border-top:1px solid #344255;text-align:center;color:#9eabba;font-size:12px;letter-spacing:.04em"><strong style="display:block;color:#d5deea;font-size:14px;margin-bottom:4px">⚙️ Powered by CalSims</strong><span>The independent consumer economy powering product demand and purchases across Cal City.</span></div>
 </div>
 </div>
 <div id="cityCalBankPanel" class="city-panel calbank-popup-panel" style="display:none" role="dialog" aria-modal="true" aria-labelledby="calBankPopupHeading">
@@ -3445,7 +3449,7 @@ ded from automatic wagers for that game. Automatic wagers use real citizen/compa
 </section>
 <section id="basketball" class="screen">
 <div class="card basketball-overview">
-<div class="basketball-card-head"><h2>🏀 Calvin's City Basketball</h2><button id="openBasketballInfo" class="secondary basketball-info-btn" type="button" aria-label="Basketball Information">ℹ️ Information</button></div>
+<div class="basketball-card-head"><h2>🏀 Cal City Basketball</h2><button id="openBasketballInfo" class="secondary basketball-info-btn" type="button" aria-label="Basketball Information">ℹ️ Information</button></div>
 <div class="basketball-badges"><span class="badge">3 Teams</span><span class="badge">3 Players Each</span><span class="badge">4 Quarters</span>
 <span class="badge">1–3 Year Contracts</span></div><p>Each player rolls two point dice and two rebound dice each quarter. In overtime, each player rolls one point die and one rebound die until the tie is broken.</p></div>
 <div class="card"><h2>🏀 Next Game</h2><p>Play the season one game at a time. Play Game opens the arena first; final statistics appear after the game replay. Every completed game saves through the existing game engine.</p><div id="nextGameBox"></div><button type="button" id="ccArenaOpenButton">🏟️ OPEN 2D BASKETBALL ARENA</button>
@@ -3486,7 +3490,7 @@ resolve(r.result);}
 ;r.onerror=function(){
 reject(r.error||new Error("Could not open migration database"));}
 ;r.onblocked=function(){
-reject(new Error("Database open blocked; close other Calvin's City tabs."));}
+reject(new Error("Database open blocked; close other Cal City tabs."));}
 ;});}
 function txDone(tx){
 return new Promise(function(resolve,reject){
@@ -3606,7 +3610,7 @@ resolve(r.result);}
 ;r.onerror=function(){
 reject(r.error||new Error("Could not open migration database"));}
 ;r.onblocked=function(){
-reject(new Error("Database open blocked; close other Calvin's City tabs."));}
+reject(new Error("Database open blocked; close other Cal City tabs."));}
 ;});}
 function makeAdapter(db){
 var cache=new Map(),pending=Promise.resolve(),failure=null,closed=false;
@@ -3748,7 +3752,7 @@ resolve(r.result);}
 ;r.onerror=function(){
 reject(r.error||new Error("Could not open migration database"));}
 ;r.onblocked=function(){
-reject(new Error("Database open blocked; close other Calvin's City tabs."));}
+reject(new Error("Database open blocked; close other Cal City tabs."));}
 ;});}
 function countArray(v){
 return Array.isArray(v)?v.length:0;}
@@ -3866,7 +3870,7 @@ resolve(r.result);}
 ;r.onerror=function(){
 reject(r.error||new Error("Could not open migration database"));}
 ;r.onblocked=function(){
-reject(new Error("Database open blocked; close other Calvin's City tabs."));}
+reject(new Error("Database open blocked; close other Cal City tabs."));}
 ;});}
 function validate(spec,obj){
 var counts={
@@ -3988,7 +3992,7 @@ resolve(r.result);}
 ;r.onerror=function(){
 reject(r.error||new Error("Could not open migration database."));}
 ;r.onblocked=function(){
-reject(new Error("Database open is blocked by another tab. Close other Calvin's City tabs and retry."));}
+reject(new Error("Database open is blocked by another tab. Close other Cal City tabs and retry."));}
 ;});}
 function request(r){
 return new Promise(function(resolve,reject){
@@ -4116,7 +4120,7 @@ r.onerror=function(){
 reject(r.error||new Error("Could not upgrade migration database."));}
 ;
 r.onblocked=function(){
-reject(new Error("Database upgrade is blocked. Close every other Calvin's City tab in Safari, then reload and try again. No game data was changed."));}
+reject(new Error("Database upgrade is blocked. Close every other Cal City tab in Safari, then reload and try again. No game data was changed."));}
 ;
 });}
 function openCurrent(){
@@ -4424,7 +4428,7 @@ upgrade.onerror=function(){
 reject(upgrade.error||new Error("Could not create the live IndexedDB store."));}
 ;
 upgrade.onblocked=function(){
-reject(new Error("IndexedDB upgrade is blocked by another Calvin's City tab. Close other tabs and retry."));}
+reject(new Error("IndexedDB upgrade is blocked by another Cal City tab. Close other tabs and retry."));}
 ;
 }
 ;
@@ -6254,16 +6258,20 @@ made/attempted totals; older point/rebound-only rows remain usable. */
 const teamGameRows=(pageState.records&&Array.isArray(pageState.records.gameRecords)?pageState.records.gameRecords:[]).flatMap(game=>(Array.isArray(game&&game.playerGameStats)?game.playerGameStats:[]).filter(p=>p&&p.team===t.key&&p.name).map(p=>({name:String(p.name),points:Number(p.points)||0,rebounds:Number(p.rebounds)||0,fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
 const teamPlayerTotals={};teamGameRows.forEach(row=>{const x=teamPlayerTotals[row.name]||(teamPlayerTotals[row.name]={name:row.name,points:0,rebounds:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0});['points','rebounds','fgm','fga','tpm','tpa','ftm','fta'].forEach(k=>x[k]+=row[k]);});
 const teamLeaders=Object.values(teamPlayerTotals);
-const bestFor=(key,requiresAttempts)=>teamLeaders.filter(p=>(Number(p[key])||0)>0&&(!requiresAttempts||p[requiresAttempts]>0)).sort((a,b)=>(b[key]||0)-(a[key]||0)||(b[requiresAttempts]||0)-(a[requiresAttempts]||0))[0]||null;
+const topFor=(key,requiresAttempts)=>teamLeaders.filter(p=>(Number(p[key])||0)>0&&(!requiresAttempts||p[requiresAttempts]>0)).sort((a,b)=>{const av=requiresAttempts?(Number(a[key])||0)/(Number(a[requiresAttempts])||1):Number(a[key])||0;const bv=requiresAttempts?(Number(b[key])||0)/(Number(b[requiresAttempts])||1):Number(b[key])||0;return bv-av||(Number(b[requiresAttempts])||0)-(Number(a[requiresAttempts])||0);}).slice(0,3);
 const pctText=(p,made,att)=>p&&p[att]>0?((p[made]/p[att])*100).toFixed(1)+'%':'—';
 const titleCounts={};(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards:[]).forEach(a=>{if(!a||a.champion!==t.key||!Array.isArray(a.players))return;a.players.forEach(name=>{const n=String(name||'').trim();if(n)titleCounts[n]=(titleCounts[n]||0)+1;});});
-const titleLeader=Object.entries(titleCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]||null;
-const teamRecordRows=[['Most Points',bestFor('points'),'points','PTS'],['Most Rebounds',bestFor('rebounds'),'rebounds','REB'],['Most Field Goals Made',bestFor('fgm'),'fgm','FGM'],['Best Field-Goal %',bestFor('fgm','fga'),'fgm','FG%'],['Most 3-Pointers Made',bestFor('tpm'),'tpm','3PM'],['Best 3-Point %',bestFor('tpm','tpa'),'tpm','3P%'],['Most Free Throws Made',bestFor('ftm'),'ftm','FTM'],['Best Free-Throw %',bestFor('ftm','fta'),'ftm','FT%']];
-const teamRecordsPanel='<div style="text-align:center;margin:7px 0 9px"><button type="button" id="teamRecordsToggle" class="secondary" style="display:inline-block;padding:5px 13px;font-size:12px;min-height:0">Team Records</button></div><div id="teamRecordsPanel" class="card" style="display:none;margin:0 0 10px;padding:10px"><h3 style="margin:0 0 7px;text-align:center">'+t.name+' Team Records</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Record</th><th>Player</th><th>Team Total</th></tr>'+teamRecordRows.map(r=>{const p=r[1],v=p?(r[3]==='FG%'?pctText(p,'fgm','fga'):r[3]==='3P%'?pctText(p,'tpm','tpa'):r[3]==='FT%'?pctText(p,'ftm','fta'):String(p[r[2]]||0)+' '+r[3]):'—';return '<tr><td>'+r[0]+'</td><td>'+(p?String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'—')+'</td><td>'+v+'</td></tr>';}).join('')+'<tr><td>Most Titles with '+t.name+'</td><td>'+(titleLeader?String(titleLeader[0]).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'—')+'</td><td>'+(titleLeader?titleLeader[1]+' TITLES':'—')+'</td></tr></table></div><p class="team-note">Records are accumulated separately for this team. A player can hold records for multiple teams. Shooting records use recorded makes and attempts; older games without shooting detail are not estimated.</p></div>';
+const titleLeaders=Object.entries(titleCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,3);
+const teamRecordRows=[['Most Points',teamLeaders.slice().filter(p=>p.points>0).sort((a,b)=>b.points-a.points),'points','PTS'],['Most Rebounds',teamLeaders.slice().filter(p=>p.rebounds>0).sort((a,b)=>b.rebounds-a.rebounds),'rebounds','REB'],['Most Field Goals Made',teamLeaders.slice().filter(p=>p.fgm>0).sort((a,b)=>b.fgm-a.fgm),'fgm','FGM'],['Best Field-Goal %',teamLeaders.slice().filter(p=>p.fga>0).sort((a,b)=>(b.fgm/b.fga)-(a.fgm/a.fga)||b.fga-a.fga),'fgm','FG%'],['Most 3-Pointers Made',teamLeaders.slice().filter(p=>p.tpm>0).sort((a,b)=>b.tpm-a.tpm),'tpm','3PM'],['Best 3-Point %',teamLeaders.slice().filter(p=>p.tpa>0).sort((a,b)=>(b.tpm/b.tpa)-(a.tpm/a.tpa)||b.tpa-a.tpa),'tpm','3P%'],['Most Free Throws Made',teamLeaders.slice().filter(p=>p.ftm>0).sort((a,b)=>b.ftm-a.ftm),'ftm','FTM'],['Best Free-Throw %',teamLeaders.slice().filter(p=>p.fta>0).sort((a,b)=>(b.ftm/b.fta)-(a.ftm/a.fta)||b.fta-a.fta),'ftm','FT%']];
+function teamRecordTableRows(rows,field,unit){if(!rows.length)return '<tr><td colspan="3">No recorded leaders yet</td></tr>';return rows.map((p,i)=>{const value=unit==='FG%'?pctText(p,'fgm','fga'):unit==='3P%'?pctText(p,'tpm','tpa'):unit==='FT%'?pctText(p,'ftm','fta'):String(p[field]||0)+' '+unit;return '<tr><td>'+(i+1)+'</td><td>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+value+'</td></tr>';}).join('');}
+const titleLeaderRows=Object.entries(titleCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+const allTeamRecordCategories=teamRecordRows.concat([['Most Titles with '+t.name,titleLeaderRows.map(x=>({name:x[0],titles:x[1]})),'titles','Titles']]);
+const teamRecordsPanel='<div style="text-align:center;margin:7px 0 9px"><button type="button" id="teamRecordsToggle" class="secondary" style="display:inline-block;padding:5px 13px;font-size:12px;min-height:0">Team Records</button></div>';
+const teamRecordsModalContent='<h3 style="text-align:center;margin:0 0 5px">'+t.name+' Team Records</h3><p class="team-note" style="text-align:center;margin:0 0 12px">Choose a record category to view its Top 3. Expand the leaderboard to see every recorded player.</p><div id="teamRecordCategoryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin-bottom:12px">'+allTeamRecordCategories.map((r,i)=>'<button type="button" class="secondary team-record-category" data-team-record-index="'+i+'" style="white-space:normal;min-height:42px">'+r[0]+'</button>').join('')+'</div><div id="teamRecordDetail" class="card" style="padding:10px;min-height:72px"><p class="team-note" style="text-align:center">Select a record above to see its leaders.</p></div><p class="team-note">Records are accumulated separately for this team. A player can hold records for multiple teams. Shooting records use recorded makes and attempts; older games without shooting detail are not estimated.</p>';
 document.getElementById("teamPageBody").innerHTML=
 '<div class="team-head"><div class="team-stat"><small>Cash</small><strong>$'+getLiveTeamCash(t.key)+'M</strong></div><div class="team-stat"><small>Arena</small><strong>'+t.arena+'</strong></div><div class="team-stat"><small>Record</small><strong>'+standings.w+'-'+standings.l+'</strong></div><div class="team-stat"><small>Points For</small><strong>'+(standings.ptsFor||0)+'</strong></div><div class="team-stat"><small>Points Against</small><strong>'+(standings.ptsAgainst||0)+'</strong></div><div class="team-stat"><small>🏆 Champs</small><strong>'+((({
 Lions:12,Rims:9,Dunks:7})[t.key]||0)+(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards.filter(a=>Number(a&&a.season||0)>28&&a.champion===t.key).length:0))+'</strong></div></div>'+teamRecordsPanel+stakePanel+rosterTable;
-const teamRecordsToggle=document.getElementById('teamRecordsToggle'),teamRecordsContent=document.getElementById('teamRecordsPanel');if(teamRecordsToggle&&teamRecordsContent)teamRecordsToggle.onclick=()=>{const open=teamRecordsContent.style.display==='none';teamRecordsContent.style.display=open?'block':'none';teamRecordsToggle.classList.toggle('active',open);};
+const teamRecordsToggle=document.getElementById('teamRecordsToggle'),teamRecordsModal=document.getElementById('teamRecordsModal'),teamRecordsModalBody=document.getElementById('teamRecordsModalBody');if(teamRecordsToggle&&teamRecordsModal&&teamRecordsModalBody)teamRecordsToggle.onclick=()=>{teamRecordsModalBody.innerHTML=teamRecordsModalContent;teamRecordsModal.classList.add('show');const categoryGrid=document.getElementById('teamRecordCategoryGrid'),detail=document.getElementById('teamRecordDetail');if(categoryGrid&&detail){categoryGrid.onclick=function(e){const btn=e.target.closest('[data-team-record-index]');if(!btn)return;const idx=Number(btn.getAttribute('data-team-record-index')),record=allTeamRecordCategories[idx];if(!record)return;categoryGrid.querySelectorAll('button').forEach(b=>{b.classList.remove('goodbtn');b.classList.add('secondary');});btn.classList.remove('secondary');btn.classList.add('goodbtn');const rows=record[1],field=record[2],unit=record[3],top=rows.slice(0,3);const table=(items)=>'<div class="team-table-wrap"><table class="team-table"><tr><th>#</th><th>Player</th><th>'+unit+'</th></tr>'+(field==='titles'?(items.length?items.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+p.titles+'</td></tr>').join(''):'<tr><td colspan="3">No recorded leaders yet</td></tr>'):teamRecordTableRows(items,field,unit))+'</table></div>';detail.innerHTML='<h4 style="margin:0 0 8px">'+record[0]+'</h4><p class="team-note" style="margin:0 0 8px">Top 3 leaders</p>'+table(top)+(rows.length>3?'<button type="button" id="teamRecordExpandAll" class="secondary" style="margin-top:9px">View All Leaders ('+rows.length+')</button><div id="teamRecordAllLeaders" hidden style="margin-top:10px"><h4>Full Leaderboard</h4>'+table(rows)+'</div>':'<p class="team-note" style="margin-top:9px">'+(rows.length?'All recorded leaders are shown above.':'No qualifying records have been recorded yet.')+'</p>');const expand=document.getElementById('teamRecordExpandAll'),all=document.getElementById('teamRecordAllLeaders');if(expand&&all)expand.onclick=()=>{const opening=all.hidden;all.hidden=!opening;expand.textContent=opening?'Show Top 3 Only':'View All Leaders ('+rows.length+')';};};};};
 lockTeamPageScroll();
 document.getElementById("teamPageModal").classList.add("show");
 const franchiseSave=document.getElementById("saveTeamFranchise");
@@ -6479,7 +6487,7 @@ const year=Number(saved&&saved.year);
 if(Number.isFinite(year)&&year>0&&/—|-/.test(el.textContent||""))el.textContent="Season "+year;
 }
 catch(err){
-console.warn("[Calvin's City] Read-only season fallback could not read saved state.",err);
+console.warn("[Cal City] Read-only season fallback could not read saved state.",err);
 }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",restoreSeasonLabel,{
@@ -7630,7 +7638,7 @@ const message="Automatic betting: "+processedCount+" of "+citizens.length+" citi
 out.textContent=message;
 const status=document.getElementById("betsDoneBettingStatus");
 if(status){
-status.textContent=message+" Please keep Calvin's City open. The basketball game starts after betting and ledger saving finish.";
+status.textContent=message+" Please keep Cal City open. The basketball game starts after betting and ledger saving finish.";
 status.style.display="block";
 status.style.fontSize="0.95rem";
 status.style.fontWeight="600";
@@ -7779,7 +7787,7 @@ if(!fatalError&&made>0&&!sbClearAutoBetRecovery()){
 fatalError="Wagers and ledgers were saved, but the recovery marker could not be cleared. Do not retry betting; reopen the app for recovery verification.";}
 renderBetsSection();sbRenderFinancePanels();
 if(fatalError){
-console.error("Calvin's City automatic betting transaction failed (5.7.8):",fatalError,window.__calvinsCitySportsBetsSaveError||null);
+console.error("Cal City automatic betting transaction failed (5.7.8):",fatalError,window.__calvinsCitySportsBetsSaveError||null);
 out.textContent="Automatic betting stopped because a transaction failed: "+fatalError+". The game has not started; no further bets were attempted. This message includes BETS storage status and size diagnostics.";
 return {
 ok:false,made,skipped,error:fatalError,saveError:window.__calvinsCitySportsBetsSaveError||null}
@@ -10646,11 +10654,11 @@ saved data or pretend a failed write succeeded. */
 try{
 syncUnifiedFinancialLedger();}
 catch(err){
-window.__calvinsCitySaveError=err;console.error("Calvin's City financial-ledger sync failed; existing saved data was retained.",err);}
+window.__calvinsCitySaveError=err;console.error("Cal City financial-ledger sync failed; existing saved data was retained.",err);}
 try{
 localStorage.setItem("calvins_city_v24",JSON.stringify(state));window.__calvinsCitySaveError=null;return true;}
 catch(err){
-window.__calvinsCitySaveError=err;console.error("Calvin's City could not save state. Existing saved data was not cleared.",err);return false;}
+window.__calvinsCitySaveError=err;console.error("Cal City could not save state. Existing saved data was not cleared.",err);return false;}
 }
 function ensureTeamCash(){
 const base={
@@ -10900,6 +10908,32 @@ createdAt:at
 g.shoeRevenueApplied=true;
 g.shoeRevenueDistribution=entries.map(e=>({
 company:e.company,amount:e.amount,before:e.before,after:e.after}));
+}
+/* 5.8.303: Arena sponsorship adds 8% of each sponsor's normal game revenue.
+  This is incremental revenue and never reduces the business's base game revenue. */
+if(g.arenaSponsorRevenueApplied!==true){
+const sponsorEntries=[];
+const adSlots=Array.isArray(state.arenaAdSlots)?state.arenaAdSlots:[];
+adSlots.forEach(slot=>{
+if(!slot||!slot.business)return;
+const baseGameRevenue=Math.max(0,Number(revenueByCompany[slot.business])||0);
+const bonus=Math.round(baseGameRevenue*0.08*100)/100;
+if(bonus<=0)return;
+const before=Number(state.businessCash[slot.business])||0;
+const after=Math.round((before+bonus)*100)/100;
+state.businessCash[slot.business]=after;
+sponsorEntries.push({
+id:"arena-ad-revenue-"+season+"-"+gameIndex+"-"+slot.id,
+season,stage:String(stage||g.stage||""),gameIndex,
+type:"Arena Sponsorship Revenue Bonus",company:slot.business,amount:bonus,before,after,
+reason:"Additional 8% of "+slot.business+"'s normal game revenue for sponsored arena slot "+slot.id,
+createdAt:at,arenaAdSlot:Number(slot.id),baseGameRevenue
+});
+slot.lastBonusSeason=season;slot.lastBonusGame=gameIndex;slot.lastBonusAmount=bonus;
+});
+if(sponsorEntries.length)state.businessCashLedger.push(...sponsorEntries);
+g.arenaSponsorRevenueApplied=true;
+g.arenaSponsorRevenueDistribution=sponsorEntries.map(e=>({company:e.company,slot:e.arenaAdSlot,baseGameRevenue:e.baseGameRevenue,bonus:e.amount}));
 }
 if(g.tvRevenueApplied!==true){
 const tvEligible=(typeof g.tvBroadcastingEligible==="boolean")?g.tvBroadcastingEligible:tvBroadcastingEligibleForSeason(season);
@@ -12070,7 +12104,7 @@ status:"Active Player",position:pos,currentTeam:team,cash:0});
 if(decision==="Retire"&&leavingCitizen){
 leavingCitizen.status="Retired";leavingCitizen.currentTeam=null;leavingCitizen.position=null;endRetiredPlayerShoeDeals(leavingName,leavingCitizen);}
 const retired={
-name:leavingName,careerPts:Number(leavingCitizen&&leavingCitizen.careerPts||0),careerRebs:Number(leavingCitizen&&leavingCitizen.careerRebs||0),
+name:leavingName,retirementTeam:team,retirementSeason:Number(state.year)||0,careerPts:Number(leavingCitizen&&leavingCitizen.careerPts||0),careerRebs:Number(leavingCitizen&&leavingCitizen.careerRebs||0),
 careerFGM:Number(leavingCitizen&&leavingCitizen.careerFGM||0),careerFGA:Number(leavingCitizen&&leavingCitizen.careerFGA||0),
 careerTPM:Number(leavingCitizen&&leavingCitizen.careerTPM||0),careerTPA:Number(leavingCitizen&&leavingCitizen.careerTPA||0),
 careerFTM:Number(leavingCitizen&&leavingCitizen.careerFTM||0),careerFTA:Number(leavingCitizen&&leavingCitizen.careerFTA||0),
@@ -12448,7 +12482,7 @@ renderStandings();
 /* 4.17.105: Refresh Place a Bet immediately when offseason finalization opens the new season. */
 renderBetsSection();
 if(typeof window.checkTVBroadcastingSeasonReadiness==="function")setTimeout(window.checkTVBroadcastingSeasonReadiness,250);
-alert("Offseason finalized. Calvin's City is ready for the new year.");
+alert("Offseason finalized. Cal City is ready for the new year.");
 }
 /* 4.17.121: One-time correction for the three confirmed Season 29 test-payment overages.
 The diagnostic proved these exact balances existed before startup migrations:
@@ -13467,9 +13501,7 @@ champHtml+='</div>';
 let singleGameHtml='<div id="recordSingleGame" class="record-panel"><h3>Most Points in a Single Game</h3>';
 if(singleGameRecord){singleGameHtml+='<div class="record-rank"><span class="rank">🏆</span><span class="name">'+String(singleGameRecord.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+' — '+singleGameRecord.team+'</span><span class="value">'+singleGameRecord.points+' PTS</span></div><p class="tiny">Opponent: '+singleGameRecord.opponent+' • Season '+singleGameRecord.season+' • '+singleGameRecord.stage+(singleGameRecord.overtime?' • '+singleGameRecord.overtime+' OT':' • Regulation')+'</p>';}else{singleGameHtml+='<p class="muted">Single-game scoring records begin accumulating with completed games in this version.</p>';}
 singleGameHtml+='</div>';
-let playerTitlesHtml='<div id="recordPlayerTitles" class="record-panel"><h3>Player Championship History</h3><p class="tiny">Each recorded title is listed separately by player, team, and season. Players can have titles with multiple teams.</p>';
-if(playerTitleRows.length){playerTitlesHtml+='<table><tr><th>Player</th><th>Team</th><th>Season</th></tr>';playerTitleRows.forEach(x=>{playerTitlesHtml+='<tr><td><b>'+String(x.player).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+String(x.team).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+x.season+'</td></tr>';});playerTitlesHtml+='</table>';}else{playerTitlesHtml+='<p class="muted">No individual championship award rosters are available yet.</p>';}
-playerTitlesHtml+='<p class="tiny">Earlier seasons’ title totals remain preserved. Player-by-player team and season details are shown where the permanent award ledger contains player rosters.</p></div>';
+/* No separate Player Titles panel; championship history is shown in the existing title/championship records. */
 body.innerHTML=seasonLeadersHtml+seasonAwardPanel("recordScoringTitles","Scoring Titles","Scoring Title")+seasonAwardPanel("recordReboundTitles","Rebound Titles","Rebound Title")+seasonAwardPanel("record3PTTitles","3PT Titles","3PT Title")+singleGameHtml +
 panel("recordPoints","All-Time Points Leaders — Top 10",points,"careerPts","PTS")+
 panel("recordRebounds","All-Time Rebounds Leaders — Top 10",rebounds,"careerRebs","REB")
@@ -13486,38 +13518,19 @@ hofHtml+
 champHtml+
 playerTitlesHtml;
 const tabs=[
-["recordTabSeasonLeaders","recordSeasonLeaders"],
-["recordTabScoringTitles","recordScoringTitles"],
-["recordTabReboundTitles","recordReboundTitles"],
-["recordTab3PTTitles","record3PTTitles"],
-["recordTabSingleGame","recordSingleGame"],
-["recordTabPlayerTitles","recordPlayerTitles"],
-["recordTabPoints","recordPoints"],
-["recordTabRebounds","recordRebounds"],
-["recordTabTitles","recordTitles"],
-["recordTabMVP","recordMvp"],
-["recordTabFGM","recordFGM"],
-["recordTabFGPCT","recordFGPCT"],
-["recordTab3PM","record3PM"],
-["recordTab3PCT","record3PCT"],
-["recordTabFTM","recordFTM"],
-["recordTabFTPCT","recordFTPCT"],
-["recordTabChamps","recordChamps"],
-["recordTabHOF","recordHOF"]
+["recordTabSingleGame","recordSingleGame"],["recordTabPoints","recordPoints"],["recordTabRebounds","recordRebounds"],["recordTabTitles","recordTitles"],["recordTabMVP","recordMvp"],["recordTabFGM","recordFGM"],["recordTabFGPCT","recordFGPCT"],["recordTab3PM","record3PM"],["recordTab3PCT","record3PCT"],["recordTabFTM","recordFTM"],["recordTabFTPCT","recordFTPCT"],["recordTabChamps","recordChamps"]
 ];
-tabs.forEach(pair=>{
-const btn=document.getElementById(pair[0]);
-if(btn)btn.onclick=()=>{
-tabs.forEach(other=>{
-const b2=document.getElementById(other[0]),p2=document.getElementById(other[1]);
-if(b2)b2.classList.toggle("active",other===pair);
-if(p2)p2.classList.toggle("active",other===pair);
-});
+function activateRecordPanel(buttonId,panelId){
+tabs.forEach(pair=>{const b=document.getElementById(pair[0]),p=document.getElementById(pair[1]);if(b)b.classList.toggle("active",pair[0]===buttonId);if(p)p.classList.toggle("active",pair[1]===panelId);});
+[["recordTabScoringTitles","recordScoringTitles"],["recordTabReboundTitles","recordReboundTitles"],["recordTab3PTTitles","record3PTTitles"],["recordTabSeasonLeaders","recordSeasonLeaders"]].forEach(pair=>{const b=document.getElementById(pair[0]),p=document.getElementById(pair[1]);if(b)b.classList.toggle("active",pair[0]===buttonId);if(p)p.classList.toggle("active",pair[1]===panelId);});
 }
-;
-});
-document.getElementById("recordSeasonLeaders").classList.add("active");
-document.getElementById("recordTabSeasonLeaders").classList.add("active");
+tabs.forEach(pair=>{const btn=document.getElementById(pair[0]);if(btn)btn.onclick=()=>activateRecordPanel(pair[0],pair[1]);});
+const awardToggle=document.getElementById("recordTabSeasonAwards"),awardSubtabs=document.getElementById("seasonAwardSubtabs");
+if(awardToggle&&awardSubtabs)awardToggle.onclick=()=>{const open=awardSubtabs.style.display!=="flex";awardSubtabs.style.display=open?"flex":"none";awardToggle.classList.toggle("active",open);};
+[["recordTabScoringTitles","recordScoringTitles"],["recordTabReboundTitles","recordReboundTitles"],["recordTab3PTTitles","record3PTTitles"],["recordTabSeasonLeaders","recordSeasonLeaders"]].forEach(pair=>{const btn=document.getElementById(pair[0]);if(btn)btn.onclick=()=>activateRecordPanel(pair[0],pair[1]);});
+document.getElementById("recordSeasonLeaders").classList.remove("active");
+document.getElementById("recordTabPoints").classList.add("active");
+document.getElementById("recordPoints").classList.add("active");
 }
 let recordsScrollY=0;
 let citizenLedgerScrollY=0;
@@ -13719,6 +13732,13 @@ if(!modal)return;
 modal.classList.remove("show");
 if(typeof unlockRecordsScroll==="function")unlockRecordsScroll();
 }
+function bindTeamRecordsModal(){
+const modal=document.getElementById("teamRecordsModal"),close=document.getElementById("teamRecordsModalClose"),box=modal?modal.querySelector(".modalbox"):null;
+const hide=function(e){if(e){e.preventDefault();e.stopPropagation();}if(modal)modal.classList.remove("show");};
+if(close){close.onclick=hide;close.ontouchend=hide;}
+if(modal)modal.onclick=function(e){if(e.target===modal)hide(e);};
+if(box){box.onclick=function(e){e.stopPropagation();};}
+}
 function bindRecordsModal(){
 const modal=document.getElementById("recordsModal");
 const close=document.getElementById("recordsClose");
@@ -13750,8 +13770,33 @@ document.addEventListener("click",function(e){
 const open=e.target.closest && e.target.closest("#openRecords");
 if(open){
 openRecordsSafely(e);return;}
+const hofOpen=e.target.closest && e.target.closest("#openHallOfFameHome");
+if(hofOpen){
+e.preventDefault();e.stopPropagation();
+const modal=document.getElementById("hallOfFameModal"),body=document.getElementById("hallOfFameModalBody");
+try{
+if(typeof renderRecords==="function")renderRecords();
+const panel=document.querySelector("#recordsBody #recordHOF");
+if(body)body.innerHTML=panel?panel.innerHTML:'<h3>Hall of Fame</h3><p class="muted">Hall of Fame records are temporarily unavailable.</p>';
+if(modal)modal.classList.add("show");
+if(typeof lockRecordsScroll==="function")lockRecordsScroll();
+}catch(err){console.error("Hall of Fame failed to render:",err);if(body)body.innerHTML='<p class="muted">Hall of Fame is temporarily unavailable. Saved records were not changed.</p>';if(modal)modal.classList.add("show");}
+return;
+}
+const hofClose=e.target.closest && e.target.closest("#hallOfFameClose");
+if(hofClose || (e.target&&e.target.id==="hallOfFameModal")){
+e.preventDefault();e.stopPropagation();
+const modal=document.getElementById("hallOfFameModal");if(modal)modal.classList.remove("show");
+if(typeof unlockRecordsScroll==="function")unlockRecordsScroll();
+return;
+}
 },true);
-document.addEventListener("DOMContentLoaded",bindRecordsModal);
+document.addEventListener("DOMContentLoaded",function(){
+const modal=document.getElementById("hallOfFameModal"),box=modal?modal.querySelector(".modalbox"):null;
+if(modal)modal.addEventListener("click",function(e){if(e.target===modal){modal.classList.remove("show");if(typeof unlockRecordsScroll==="function")unlockRecordsScroll();}});
+if(box)box.addEventListener("click",function(e){e.stopPropagation();});
+});
+document.addEventListener("DOMContentLoaded",bindRecordsModal);document.addEventListener("DOMContentLoaded",bindTeamRecordsModal);
 if(document.readyState!=="loading")bindRecordsModal();
 })();
 /* 4.23.1: Continue from the shoe-deal warning into the actual Offseason workflow.
@@ -14029,7 +14074,7 @@ return state;},syncCitizenLedger:syncCitizenLedger,save:save,saveDurable:saveMai
 function showCitySaveWarning(){
 let warning=document.getElementById("citySaveWarning");
 if(!warning){
-warning=document.createElement("div");warning.id="citySaveWarning";warning.setAttribute("role","alert");warning.style.cssText="position:sticky;top:0;z-index:99999;padding:10px 14px;background:#7f1d1d;color:#fff;font-weight:800;text-align:center;display:none";warning.textContent="WARNING: Calvin's City could not save changes on this device. Do not close or refresh until storage is available; existing data has not been cleared.";document.body.insertBefore(warning,document.body.firstChild);}
+warning=document.createElement("div");warning.id="citySaveWarning";warning.setAttribute("role","alert");warning.style.cssText="position:sticky;top:0;z-index:99999;padding:10px 14px;background:#7f1d1d;color:#fff;font-weight:800;text-align:center;display:none";warning.textContent="WARNING: Cal City could not save changes on this device. Do not close or refresh until storage is available; existing data has not been cleared.";document.body.insertBefore(warning,document.body.firstChild);}
 warning.style.display=window.__calvinsCitySaveError?"block":"none";
 }
 window.addEventListener("error",function(){
@@ -14054,7 +14099,7 @@ saved:false,
 note:"Read-only protection. Diggs totals were not forced to an unverified value; recovered individual box scores have gaps in Seasons 30 and 32."
 }
 ;
-console.info("Calvin's City 5.2.8 Diggs stats protection",window.__diggsCareerStatsProtectionDiagnostic);
+console.info("Cal City 5.2.8 Diggs stats protection",window.__diggsCareerStatsProtectionDiagnostic);
 })();
 /* VERSION 5.0.7: Refresh the offseason player dropdown after startup stats
 reconciliation. The dropdown labels are generated when buildContractBoard()
@@ -14098,7 +14143,7 @@ window.__wallMvpRepairDiagnostic={
 version:"5.0.7",status:Number(wall.mvps)===2?"updated":"verification-failed",before,after:{
 citizen:wall.mvps,roster:rosterValue},saved}
 ;
-console.info("Calvin's City 5.0.7 Wall MVP count repair",window.__wallMvpRepairDiagnostic);
+console.info("Cal City 5.0.7 Wall MVP count repair",window.__wallMvpRepairDiagnostic);
 try{
 if(typeof render==="function")render();}
 catch(err){
@@ -14201,7 +14246,7 @@ scope:"Diggs and Kap only",before,after,stored,saved,verifiedGames:24,missingSea
 note:"These are verified minimums from recovered box scores, not complete career totals. Seasons 30 and 32 remain unresolved. Wall and all other players are untouched."
 }
 ;
-console.info("Calvin's City 5.3.1 career-stat reconciliation",window.__careerStatsReconciliation);
+console.info("Cal City 5.3.1 career-stat reconciliation",window.__careerStatsReconciliation);
 if(!verified)console.error("Career stats were not fully persisted; inspect diagnostic before proceeding.",window.__careerStatsReconciliation);
 try{
 if(typeof render==="function")render();}
@@ -14249,7 +14294,7 @@ window.__kapMvpRepairDiagnostic={
 version:"5.8.81",status:saved?"save-attempted":"save-failed",before,after:{
 citizen:Number(kap.mvps)||0,roster:roster&&String(roster.name||"").trim().toLowerCase()==="kap"?(Number(roster.mvps)||0):null},saved}
 ;
-console.info("Calvin's City Kap MVP repair",window.__kapMvpRepairDiagnostic);
+console.info("Cal City Kap MVP repair",window.__kapMvpRepairDiagnostic);
 }
 catch(err){
 window.__kapMvpRepairDiagnostic={
@@ -14284,25 +14329,14 @@ calls the existing global openTeamPage() directly. */
 <button id="shoeDealNeedsContinue" class="goodbtn" type="button" onclick="return window.continueToOffseasonFromShoePopup(event)">Continue to Offseason</button>
 </div></div>
 <div id="contractVerifyModal" class="modal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div id="contractVerifySummary" class="contract-verify-summary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button id="contractVerifyYes" class="goodbtn" type="button">Yes — Verify</button><button id="contractVerifyNo" class="secondary" type="button">No</button></div></div></div>
-<div id="recordsModal" class="modal"><div class="modalbox"><h2>📚 Calvin's City Records</h2>
+<div id="recordsModal" class="modal"><div class="modalbox"><h2>📚 Cal City Records</h2>
 <div class="record-tabs">
-<button id="recordTabSeasonLeaders" class="goodbtn" type="button">SEASON LEADERS</button><button id="recordTabScoringTitles" type="button">SCORING TITLES</button><button id="recordTabReboundTitles" type="button">REBOUND TITLES</button><button id="recordTab3PTTitles" type="button">3PT TITLES</button>
-<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPlayerTitles" type="button">PLAYER TITLES</button><button id="recordTabPoints" class="active" type="button">PTS</button>
-<button id="recordTabRebounds" type="button">REB</button>
-<button id="recordTabTitles" type="button">TITLES</button>
-<button id="recordTabMVP" type="button">MVP</button>
-<button id="recordTabFGM" type="button">FGM</button>
-<button id="recordTabFGPCT" type="button">FG%</button>
-<button id="recordTab3PM" type="button">3PM</button>
-<button id="recordTab3PCT" type="button">3P%</button>
-<button id="recordTabFTM" type="button">FTM</button>
-<button id="recordTabFTPCT" type="button">FT%</button>
-<button id="recordTabChamps" type="button">CHAMPS</button>
-<button id="recordTabHOF" type="button">HOF</button>
+<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPoints" class="active" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button><button id="recordTabChamps" type="button">CHAMPS</button>
 </div>
-<div id="recordsBody" class="log"></div>
-<button id="recordsClose" class="secondary">Close</button>
-</div></div><div id="citizenLedgerModal" class="modal"><div class="modalbox"><h2>👤 Citizen Ledger</h2><div id="citizenLedgerBody" class="log"></div><button id="citizenLedgerClose" class="secondary">Close</button></div></div><div id="shareOwnershipLedgerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shareOwnershipLedgerTitle"><div class="modalbox"><h2 id="shareOwnershipLedgerTitle">📒 Share &amp; Ownership Ledger</h2><p class="tiny">Append-only transaction history and reconciliation checks. This ledger reports discrepancies; it never invents cash or shares to make balances match.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px"><div class="metric"><small>Recorded Events</small><strong id="shareLedgerEventCount">0</strong></div><div class="metric"><small>Share Trades</small><strong id="shareLedgerTradeCount">0</strong></div><div class="metric"><small>Ownership Transfers</small><strong id="shareLedgerOwnershipCount">0</strong></div><div class="metric"><small>Reconciliation</small><strong id="shareLedgerStatus">Not checked</strong></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:10px 0"><button type="button" class="secondary" data-share-ledger-view="all">All Events</button><button type="button" class="secondary" data-share-ledger-view="trades">Share Trades</button><button type="button" class="secondary" data-share-ledger-view="ownership">Ownership Transfers</button><button type="button" class="secondary" data-share-ledger-view="audit">Audit &amp; Reconciliation</button><button type="button" class="secondary" data-share-ledger-view="businesscash">Business Cash Ledger</button><button type="button" class="secondary" data-share-ledger-view="financial">Unified Financial Ledger</button><button type="button" class="secondary" data-share-ledger-view="cashaudit">Cash Audit &amp; Corrections</button></div><div id="shareOwnershipLedgerBody" class="log" style="max-height:55dvh;overflow:auto"></div><button id="shareOwnershipLedgerRefresh" type="button" class="goodbtn">Refresh &amp; Reconcile</button><button id="shareOwnershipLedgerClose" type="button" class="secondary">Close</button></div></div><div id="teamPageModal" class="modal"><div class="modalbox"><h2 id="teamPageTitle">Team</h2><div id="teamPageBody" class="log"></div><button id="teamPageBasketball" type="button" class="goodbtn">🏀 Open Basketball</button><button id="teamPageClose" class="secondary">Close</button></div></div>
+<div class="record-special-tabs"><button id="recordTabSeasonAwards" class="secondary" type="button">SEASON AWARDS</button></div>
+<div id="seasonAwardSubtabs" class="season-award-tabs" style="display:none"><button id="recordTabScoringTitles" type="button">SCORING TITLES</button><button id="recordTabReboundTitles" type="button">REBOUND TITLES</button><button id="recordTab3PTTitles" type="button">3PT TITLES</button></div>
+<div class="record-special-tabs"><button id="recordTabSeasonLeaders" class="goodbtn" type="button">SEASON LEADERS</button></div>
+<div id="recordsBody" class="log"></div><button id="recordsClose" class="secondary">Close</button></div></div><div id="hallOfFameModal" class="modal"><div class="modalbox"><h2>🏛️ Cal City Hall of Fame</h2><div id="hallOfFameModalBody" class="log"></div><button id="hallOfFameClose" class="secondary" type="button">Close</button></div></div><div id="citizenLedgerModal" class="modal"><div class="modalbox"><h2>👤 Citizen Ledger</h2><div id="citizenLedgerBody" class="log"></div><button id="citizenLedgerClose" class="secondary">Close</button></div></div><div id="shareOwnershipLedgerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shareOwnershipLedgerTitle"><div class="modalbox"><h2 id="shareOwnershipLedgerTitle">📒 Share &amp; Ownership Ledger</h2><p class="tiny">Append-only transaction history and reconciliation checks. This ledger reports discrepancies; it never invents cash or shares to make balances match.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px"><div class="metric"><small>Recorded Events</small><strong id="shareLedgerEventCount">0</strong></div><div class="metric"><small>Share Trades</small><strong id="shareLedgerTradeCount">0</strong></div><div class="metric"><small>Ownership Transfers</small><strong id="shareLedgerOwnershipCount">0</strong></div><div class="metric"><small>Reconciliation</small><strong id="shareLedgerStatus">Not checked</strong></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:10px 0"><button type="button" class="secondary" data-share-ledger-view="all">All Events</button><button type="button" class="secondary" data-share-ledger-view="trades">Share Trades</button><button type="button" class="secondary" data-share-ledger-view="ownership">Ownership Transfers</button><button type="button" class="secondary" data-share-ledger-view="audit">Audit &amp; Reconciliation</button><button type="button" class="secondary" data-share-ledger-view="businesscash">Business Cash Ledger</button><button type="button" class="secondary" data-share-ledger-view="financial">Unified Financial Ledger</button><button type="button" class="secondary" data-share-ledger-view="cashaudit">Cash Audit &amp; Corrections</button></div><div id="shareOwnershipLedgerBody" class="log" style="max-height:55dvh;overflow:auto"></div><button id="shareOwnershipLedgerRefresh" type="button" class="goodbtn">Refresh &amp; Reconcile</button><button id="shareOwnershipLedgerClose" type="button" class="secondary">Close</button></div></div><div id="teamRecordsModal" class="modal" style="z-index:130"><div class="modalbox"><h2>🏆 Team Records</h2><div id="teamRecordsModalBody" class="log"></div><button id="teamRecordsModalClose" class="secondary" type="button">Close</button></div></div><div id="teamPageModal" class="modal"><div class="modalbox"><h2 id="teamPageTitle">Team</h2><div id="teamPageBody" class="log"></div><button id="teamPageBasketball" type="button" class="goodbtn">🏀 Open Basketball</button><button id="teamPageClose" class="secondary">Close</button></div></div>
 <script type="application/x-calvins-city-deferred">
 /* 4.17.105: Reliable Contract Verify modal controls.
 One event path owns Yes/No. The buttons are explicit type=button controls,
@@ -19575,7 +19609,7 @@ window.__kapMvpRepairDiagnostic533={
 version:"5.3.4",status:verified?"saved-and-verified":saved?"save-attempted-verification-incomplete":"save-failed-or-verification-failed",before,after:{
 citizen:Number(kap.mvps)||0,roster:roster&&String(roster.name||"").trim().toLowerCase()==="kap"?Number(roster.mvps)||0:null},stored,saved,verified,scope:"Kap MVP count only"}
 ;
-console.info("Calvin's City 5.3.4 late Kap MVP verification",window.__kapMvpRepairDiagnostic533);
+console.info("Cal City 5.3.4 late Kap MVP verification",window.__kapMvpRepairDiagnostic533);
 try{
 if(typeof render==="function")render();}
 catch(e){
@@ -19592,7 +19626,7 @@ once:true});else setTimeout(finalizeKapMvpAfterStartup,80);
 })();
 </script>
 <script type="application/x-calvins-city-deferred">
-/* Calvin's City 5.4.0 — Casino financing foundation.
+/* Cal City 5.4.0 — Casino financing foundation.
 Uses the existing live-state bridge. No casino cash account is created and no
 balance is changed until a lender explicitly funds the offering. */
 (function(){
@@ -21474,7 +21508,7 @@ controls.appendChild(copy);controls.appendChild(close);panel.appendChild(control
 var body=document.createElement("div");body.id="cc5874RecoveryText";panel.appendChild(body);document.body.appendChild(panel);
 }
 var recoveryBody=byId("cc5874RecoveryText");
-if(recoveryBody)recoveryBody.textContent="Calvin's City startup recovery 5.8.141\n"+missing.join("; ")+"\nNavigation recovery is active. Saved records were not modified.";
+if(recoveryBody)recoveryBody.textContent="Cal City startup recovery 5.8.141\n"+missing.join("; ")+"\nNavigation recovery is active. Saved records were not modified.";
 }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",diagnose,{
@@ -21510,7 +21544,7 @@ controls.appendChild(copy);controls.appendChild(close);panel.appendChild(control
 var body=document.createElement("div");body.id="cc5874RecoveryText";panel.appendChild(body);document.body.appendChild(panel);
 }
 var recoveryBody=byId("cc5874RecoveryText");
-if(recoveryBody)recoveryBody.textContent="Calvin's City startup recovery 5.8.150\nJavaScript error: "+String(e.message||"Unknown error")+"\nAt line "+String(e.lineno||"?")+", column "+String(
+if(recoveryBody)recoveryBody.textContent="Cal City startup recovery 5.8.150\nJavaScript error: "+String(e.message||"Unknown error")+"\nAt line "+String(e.lineno||"?")+", column "+String(
 e.colno||"?")+". Saved records were not modified.";
 }
 catch(ignore){
@@ -21842,7 +21876,7 @@ request.onerror=function(){
 reject(request.error||new Error("Could not open the Permanent Database."));}
 ;
 request.onblocked=function(){
-reject(new Error("Database setup is blocked by another open Calvin's City tab. Close other tabs and retry."));}
+reject(new Error("Database setup is blocked by another open Cal City tab. Close other tabs and retry."));}
 ;
 });
 }
@@ -21955,7 +21989,7 @@ sourceRetained:true
 }
 ;
 setStatus("Setup did not complete: "+String(error&&error.message||error)+". Your original game data was not deleted or replaced.",true);
-console.error("Calvin's City Permanent Database setup failed:",error);
+console.error("Cal City Permanent Database setup failed:",error);
 }
 finally{
 if(db)try{
@@ -22313,7 +22347,7 @@ overlay.id="ccStorageBootOverlay";
 overlay.style.cssText="position:fixed;inset:0;z-index:2147483646;background:#111315;color:#f4f4f5;display:flex;align-items:center;justify-content:center;padding:24px;font:15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;text-align:center";
 var overlayCard=document.createElement("div");
 overlayCard.style.cssText="width:min(100%,520px);padding:24px;border:1px solid #5a5148;border-radius:18px;background:#1d2126;box-shadow:0 20px 70px #0009";
-var overlayTitle=document.createElement("h2");overlayTitle.textContent="Calvin's City";
+var overlayTitle=document.createElement("h2");overlayTitle.textContent="Cal City";
 var overlayText=document.createElement("p");overlayText.textContent="Connecting your game and records to IndexedDB. Please keep this page open.";
 var overlayDetail=document.createElement("p");overlayDetail.style.cssText="color:#c58b59;font-size:12px;overflow-wrap:anywhere";
 overlayCard.appendChild(overlayTitle);overlayCard.appendChild(overlayText);overlayCard.appendChild(overlayDetail);overlay.appendChild(overlayCard);
@@ -22406,7 +22440,7 @@ window.__calvinsCitySaveError=String(error&&error.message||error);
 say("IndexedDB SAVE ERROR — "+window.__calvinsCitySaveError,true);
 var warning=document.getElementById("citySaveWarning");
 if(warning){
-warning.textContent="WARNING: Calvin's City could not commit to IndexedDB. Keep this page open and do not reload until the storage warning clears.";warning.style.display="block";}
+warning.textContent="WARNING: Cal City could not commit to IndexedDB. Keep this page open and do not reload until the storage warning clears.";warning.style.display="block";}
 }
 function flushNow(){
 return adapter.flush().then(function(result){
@@ -22531,7 +22565,7 @@ var hasStage=REQUIRED.every(function(key){
 return staged.has(key);});
 var hasLegacy=REQUIRED.every(function(key){
 return typeof legacy[key]==="string";});
-if(!hasStage&&!hasLegacy)throw new Error("No complete, verified Calvin's City dataset was found. Your existing data has not been cleared. Restore a complete backup or prepare the seven datasets first.");
+if(!hasStage&&!hasLegacy)throw new Error("No complete, verified Cal City dataset was found. Your existing data has not been cleared. Restore a complete backup or prepare the seven datasets first.");
 staged.forEach(function(raw,key){
 finalMap.set(key,raw);});
 Object.keys(legacy).forEach(function(key){
@@ -22635,7 +22669,7 @@ document.removeEventListener=originalRemove;
 async function start(){
 try{
 await bootStorage();
-say("IndexedDB connected. Starting Calvin's City…",false);
+say("IndexedDB connected. Starting Cal City…",false);
 installDeferredScripts();
 await window.__calvinsCityStorage.flush();
 if(!document.querySelector(".nav button")||!document.querySelector(".screen.active"))throw new Error("The app interface did not complete its startup check after IndexedDB loaded.");
@@ -22644,8 +22678,8 @@ overlay.remove();
 catch(error){
 window.__calvinsCityStorageBootFailed=true;
 say("STARTUP STOPPED SAFELY — "+String(error&&error.message||error)+". Existing IndexedDB and browser data were not deleted or overwritten.",true);
-overlayText.textContent="Calvin's City could not safely connect to its saved data. The app has stopped rather than start a blank or mismatched season.";
-var help=document.createElement("p");help.style.color="#cbd5e1";help.textContent="Keep your JSON backup safe. Do not clear website data or reset the game. If this browser has no existing Calvin's City data, you can restore a complete JSON backup directly into IndexedDB below.";
+overlayText.textContent="Cal City could not safely connect to its saved data. The app has stopped rather than start a blank or mismatched season.";
+var help=document.createElement("p");help.style.color="#cbd5e1";help.textContent="Keep your JSON backup safe. Do not clear website data or reset the game. If this browser has no existing Cal City data, you can restore a complete JSON backup directly into IndexedDB below.";
 overlayCard.appendChild(help);
 try{
 var rows=await api.readAll(),hasIdb=rows.some(function(item){
@@ -22658,12 +22692,12 @@ var restoreStatus=document.createElement("p");restoreStatus.style.cssText="font-
 overlayCard.appendChild(input);overlayCard.appendChild(restoreButton);overlayCard.appendChild(restoreStatus);
 restoreButton.addEventListener("click",async function(){
 var file=input.files&&input.files[0];if(!file){
-restoreStatus.textContent="Choose your Calvin's City JSON backup first.";return;}
+restoreStatus.textContent="Choose your Cal City JSON backup first.";return;}
 restoreButton.disabled=true;restoreStatus.textContent="Validating the backup before writing…";
 try{
 if(file.size>100*1024*1024)throw new Error("Backup exceeds the 100 MB safety limit.");
 var backup=JSON.parse(await file.text());
-if(!backup||backup.format!=="CALVINS_CITY_FULL_BACKUP_V1"||backup.formatVersion!==1||!backup.entries||typeof backup.entries!=="object"||Array.isArray(backup.entries))throw new Error("This is not a supported Calvin's City full backup.");
+if(!backup||backup.format!=="CALVINS_CITY_FULL_BACKUP_V1"||backup.formatVersion!==1||!backup.entries||typeof backup.entries!=="object"||Array.isArray(backup.entries))throw new Error("This is not a supported Cal City full backup.");
 var entries=backup.entries,keys=Object.keys(entries);
 if(!keys.length||keys.some(function(key){
 return !relevantKey(key)||typeof entries[key]!=="string";}))throw new Error("The backup contains an invalid or unsupported dataset.");
@@ -22679,7 +22713,7 @@ key:item.key,checksum:null}
 ;});
 var result=await api.commitVersioned(writes,[],expectations);
 if(!result||result.committed!==true||result.verified!==true||result.conflictChecked!==true)throw new Error("IndexedDB did not confirm the complete backup restore.");
-restoreStatus.textContent="Backup committed and verified. Starting Calvin's City…";
+restoreStatus.textContent="Backup committed and verified. Starting Cal City…";
 window.__calvinsCityStorageBootFailed=false;
 await start();
 }
@@ -22690,7 +22724,7 @@ restoreStatus.textContent="Backup restore stopped safely: "+String(restoreError&
 }
 catch(recoveryError){
 console.warn("Backup recovery option could not be prepared:",recoveryError);}
-console.error("Calvin's City IndexedDB startup blocked safely:",error);
+console.error("Cal City IndexedDB startup blocked safely:",error);
 }
 }
 start();
@@ -23140,6 +23174,23 @@ padding:3px}
 }
 #betsDoneBettingModal{
 z-index:2147483101!important}
+ 
+#ccArenaAdPurchaseModal{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#ccArenaAdPurchaseModal .cc-arena-ad-purchase-card{box-sizing:border-box;width:min(100%,460px);max-height:90vh;overflow:auto;background:#171e2b;color:#f5f1e8;border:1px solid #8b704b;border-radius:14px;padding:16px;box-shadow:0 20px 60px #000b}
+#ccArenaAdPurchaseModal .cc-arena-ad-purchase-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ccArenaAdPurchaseModal h3{margin:0;color:#f2d29b;font-size:17px}
+#ccArenaAdPurchaseModal .cc-arena-ad-purchase-head button{width:34px;height:34px;margin:0;padding:0;background:#303947!important;color:#fff!important}
+#ccArenaAdPurchaseModal label{display:block;margin:13px 0 5px;color:#d9e1eb;font-size:12px;font-weight:800}
+#ccArenaAdPurchaseModal select,#ccArenaAdPurchaseModal input{box-sizing:border-box;width:100%;min-height:42px;padding:9px;background:#0e1520;color:#fff;border:1px solid #53647c;border-radius:8px}
+#ccArenaAdPurchaseModal .cc-arena-ad-purchase-slot{color:#f2d29b;font-weight:800}
+#ccArenaAdPurchaseModal .cc-arena-ad-purchase-note{font-size:11px;line-height:1.45;color:#aeb9c8}
+#ccArenaAdPurchaseModal #ccArenaAdPurchaseMessage{min-height:18px;font-size:12px;color:#ffd38a}
+#ccArenaAdPurchaseModal .cc-arena-ad-purchase-actions button{width:100%;min-height:44px;margin:0;background:linear-gradient(180deg,#55c995,#24764f)!important;color:#07180f!important}
+#ccArenaModal .cc-arena-ad-slot{cursor:pointer}
+#ccArenaModal .cc-arena-ad-slot:focus{outline:2px solid #f2d29b;outline-offset:2px}
+#ccArenaModal .cc-arena-ad-slot.is-sponsored{cursor:default;border-style:solid;border-color:#b48a4e;background:linear-gradient(180deg,#343020,#201b13)}
+#ccArenaModal .cc-arena-ad-slot.is-sponsored em{color:#9be0b5}
+ 
 </style>
  
 <div id="ccArenaModal" aria-hidden="true">
@@ -23149,16 +23200,29 @@ z-index:2147483101!important}
 <section id="ccArenaLiveTeamCards" class="cc-arena-live-teams" aria-label="Live team points and rebounds" aria-live="polite"></section>
 <section class="cc-arena-ads" aria-label="Arena brand advertising placements">
 <div class="cc-arena-ads-heading"><span>🏷️ ARENA BRAND PARTNERS</span></div>
-<div class="cc-arena-ad-slot" aria-label="Advertising slot one, available">
+<div class="cc-arena-ad-slot" data-cc-arena-ad-slot="1" role="button" tabindex="0" aria-label="Advertising slot 1, available">
  <strong>AD SLOT 01</strong><span>Brand placement</span><em>Available</em>
 </div>
-<div class="cc-arena-ad-slot" aria-label="Advertising slot two, available">
+<div class="cc-arena-ad-slot" data-cc-arena-ad-slot="2" role="button" tabindex="0" aria-label="Advertising slot 2, available">
  <strong>AD SLOT 02</strong><span>Brand placement</span><em>Available</em>
 </div>
-<div class="cc-arena-ad-slot" aria-label="Advertising slot three, available">
+<div class="cc-arena-ad-slot" data-cc-arena-ad-slot="3" role="button" tabindex="0" aria-label="Advertising slot 3, available">
  <strong>AD SLOT 03</strong><span>Brand placement</span><em>Available</em>
 </div>
 </section>
+<div id="ccArenaAdPurchaseModal" class="cc-arena-ad-purchase" style="display:none" role="dialog" aria-modal="true" aria-labelledby="ccArenaAdPurchaseTitle">
+<div class="cc-arena-ad-purchase-card">
+ <div class="cc-arena-ad-purchase-head"><h3 id="ccArenaAdPurchaseTitle">📺 Negotiate Arena Sponsorship</h3><button type="button" id="ccArenaAdPurchaseClose" aria-label="Close">×</button></div>
+ <p id="ccArenaAdPurchaseSlot" class="cc-arena-ad-purchase-slot"></p>
+ <label for="ccArenaAdBuyer">Select sponsoring business</label>
+ <select id="ccArenaAdBuyer"></select>
+ <label for="ccArenaAdPrice">Negotiated purchase price ($M)</label>
+ <input id="ccArenaAdPrice" type="number" min="0.01" step="0.01" placeholder="Enter agreed amount">
+ <p class="cc-arena-ad-purchase-note">Enter the price agreed between the business and TV Company. Payment is transferred to TV Company immediately when confirmed.</p>
+ <p id="ccArenaAdPurchaseMessage" role="status" aria-live="polite"></p>
+ <div class="cc-arena-ad-purchase-actions"><button type="button" id="ccArenaAdPurchaseConfirm">Confirm Sponsorship &amp; Pay TV Company</button></div>
+</div>
+</div>
 <div class="cc-arena-controls">
 <button type="button" id="ccArenaPlay">▶ TIP OFF — PLAY NEXT SCHEDULED GAME</button>
 <button type="button" id="ccArenaBack">Return to Basketball</button>
@@ -23949,11 +24013,11 @@ if(offense){
  }
 }else{
  /* Defense stays between its matchup and the basket, then closes out or boxes out. */
- var defendBasket=teamDir>0?1030:170;
+ var defendBasket=baseDir>0?1030:170;
  /* Defenders occupy distinct lanes instead of collapsing around mid-court. */
- x=defendBasket-teamDir*(role===0?360:(role===1?520:500));
+ x=defendBasket-baseDir*(role===0?360:(role===1?520:500));
  y=role===0?337:(role===1?190:484);
- if(role===2)x+=teamDir*35;
+ if(role===2)x-=baseDir*35;
  if(play&&play.team===attack&&play.kind==="possession"&&play.fastBreak){
   /* Transition defenders retreat to the basket side of their matchups. */
   var attackDir=baseDir,defenseRim=attackDir>0?1030:170;
@@ -23965,15 +24029,15 @@ if(offense){
   x=mix(x,fbTargetX,fbDefProgress);
   y=mix(y,fbTargetY,fbDefProgress);
  }else if(play&&play.team===attack&&play.kind==="possession"){
-  var rimX=teamDir>0?1030:170;
+  var rimX=baseDir>0?1030:170;
   var offenseTeam=data.teams[play.team],offenseCount=(offenseTeam.players||[]).length;
   var matchupIndex=(i<offenseCount?i:role)%Math.max(1,offenseCount);
   var offenseActor=result.find(function(a){return a.ti===play.team&&a.index===matchupIndex;});
-  var matchX=offenseActor?offenseActor.x-teamDir*34:rimX-teamDir*360;
+  var matchX=offenseActor?offenseActor.x+baseDir*34:rimX-baseDir*360;
   var matchupY=offenseActor?offenseActor.y:laneY[role];
   if(play.shot==="freeThrow"){
-   var ftLine=teamDir>0?800:400;
-   x=ftLine+teamDir*(role===0?52:role===1?88:125);
+   var ftLine=baseDir>0?800:400;
+   x=ftLine+baseDir*(role===0?52:role===1?88:125);
    y=role===0?278:(role===1?396:337);
   }else if(["pickAndRoll","hornsMotion","giveAndGo"].indexOf(play.playType)>=0){
    /* Set-aware man defense: defenders stay attached to their assigned
@@ -24052,7 +24116,7 @@ if(offense){
    }
   }else if(play.playType==="isoDrive"){
    var isOnBall=(i===play.defender);
-   var isoHelpTarget=rimX-teamDir*(role===1?245:275);
+   var isoHelpTarget=rimX-baseDir*(role===1?245:275);
    var isoHelpY=337+(role===1?-78:78);
    if(phase<.24){
     var isoMatch=ease(phase/.24);
@@ -24063,7 +24127,7 @@ if(offense){
     y=mix(matchupY,337+(matchupY-337)*.22,contain);
    }else if(isOnBall){
     var bodyUp=ease((phase-.72)/.28);
-    x=mix(matchX+teamDir*22,rimX-teamDir*52,bodyUp);
+    x=mix(matchX+baseDir*22,rimX-baseDir*52,bodyUp);
     y=mix(matchupY,337,bodyUp);
    }else{
     var helpAmount=phase<.55?0:ease((phase-.55)/.45);
@@ -24076,18 +24140,18 @@ if(offense){
    y=mix(laneY[role],matchupY,slide);
   }else if(phase<.65){
    var help=ease((phase-.38)/.27);
-   x=mix(matchX,rimX-teamDir*(role===0?220:role===1?315:285),help);
+   x=mix(matchX,rimX-baseDir*(role===0?220:role===1?315:285),help);
    y=mix(matchupY,337+(role-1)*42,help);
   }else{
    var contest=ease((phase-.65)/.35);
    var target=play.location||"paint";
-   var spotMap={leftCorner:[teamDir>0?940:260,505],rightCorner:[teamDir>0?940:260,169],
-    leftWing:[teamDir>0?825:375,455],rightWing:[teamDir>0?825:375,219],topKey:[600,337],
-    leftMid:[teamDir>0?845:355,420],rightMid:[teamDir>0?845:355,254],paint:[teamDir>0?970:230,337],
-    leftElbow:[teamDir>0?850:350,400],rightElbow:[teamDir>0?850:350,274]};
+   var spotMap={leftCorner:[baseDir>0?940:260,505],rightCorner:[baseDir>0?940:260,169],
+    leftWing:[baseDir>0?825:375,455],rightWing:[baseDir>0?825:375,219],topKey:[600,337],
+    leftMid:[baseDir>0?845:355,420],rightMid:[baseDir>0?845:355,254],paint:[baseDir>0?970:230,337],
+    leftElbow:[baseDir>0?850:350,400],rightElbow:[baseDir>0?850:350,274]};
    var shotTarget=spotMap[target]||spotMap.paint;
-   if(i===play.defender){x=mix(rimX-teamDir*(role===0?220:role===1?315:285),shotTarget[0]-teamDir*18,contest);y=mix(337+(role-1)*42,shotTarget[1],contest);}
-   else{x=mix(rimX-teamDir*(role===0?220:role===1?315:285),shotTarget[0]-teamDir*105,contest);y=mix(337+(role-1)*42,shotTarget[1]+(role-1)*34,contest);}
+   if(i===play.defender){x=mix(rimX-baseDir*(role===0?220:role===1?315:285),shotTarget[0]-baseDir*18,contest);y=mix(337+(role-1)*42,shotTarget[1],contest);}
+   else{x=mix(rimX-baseDir*(role===0?220:role===1?315:285),shotTarget[0]-baseDir*105,contest);y=mix(337+(role-1)*42,shotTarget[1]+(role-1)*34,contest);}
   }
  }else if(play&&play.kind==="rebound"){
   var shotDirection=(play.shotTeam===0?1:-1)*(Number(play.shotQ)<2?1:-1);
@@ -24776,7 +24840,116 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.58.0: Added varied rim-contact caroms on missed shots and widened three-player court spacing. Official dice scoring and player ledgers unchanged. -->
 <!-- v5.55.0: Added rotating two-team offensive play actions: pick-and-roll, give-and-go, off-ball screen, horns motion and five-out motion. These animate the existing official dice results only. -->
 <!-- v5.58.0 changes: missed shots now contact varied rim locations and bounce away; idle offensive/defensive formations use wider lanes and corner spacing. -->\n<!-- v5.8.239: Aligns ball/rim targets to photographic hoops and improves referee presentation. -->
-<!-- v5.8.250: Refines rim-edge miss/carom presentation, adds subtle net deformation, and resets players/referees to center-court tip-off positions between games. Official game engine unchanged. -->\n<!-- v5.8.286: opening jump-ball presentation now has a faster toss, visible center jumps and reaching/tipping animation, a directional ball deflection to the winning teammate, and an earlier possession handoff/game start. Official dice-engine possession and results remain authoritative. -->\n</body></html>
+<!-- v5.8.250: Refines rim-edge miss/carom presentation, adds subtle net deformation, and resets players/referees to center-court tip-off positions between games. Official game engine unchanged. -->\n<!-- v5.8.286: opening jump-ball presentation now has a faster toss, visible center jumps and reaching/tipping animation, a directional ball deflection to the winning teammate, and an earlier possession handoff/game start. Official dice-engine possession and results remain authoritative. -->\n
+<script>
+/* v5.8.303 — Negotiated arena advertising sponsorships.
+  State is stored in the canonical Cal City game state and saved through the main bridge. */
+(function(){
+"use strict";
+var modal=document.getElementById("ccArenaAdPurchaseModal");
+if(!modal)return;
+var selectedSlot=null;
+var slotNames={1:"Ad Slot 01",2:"Ad Slot 02",3:"Ad Slot 03"};
+function eligibleBusinesses(st){
+var teamNames=["Lions","Rims","Dunks"];
+return Object.keys(st&&st.businessCash||{}).filter(function(name){
+return name!=="TV Company"&&teamNames.indexOf(name)<0;
+}).sort(function(a,b){return a.localeCompare(b);});
+}
+function bridge(){return window.__calvinsCityBridge||null;}
+function getState(){var b=bridge();return b&&typeof b.getState==="function"?b.getState():null;}
+function saveState(){var b=bridge();if(b&&typeof b.save==="function")return b.save();return false;}
+function slots(st){
+st.arenaAdSlots=Array.isArray(st.arenaAdSlots)?st.arenaAdSlots:[];
+for(var i=1;i<=3;i++){
+if(!st.arenaAdSlots.some(function(x){return Number(x&&x.id)===i;}))
+st.arenaAdSlots.push({id:i,business:null,price:null,purchasedAt:null});
+}
+return st.arenaAdSlots;
+}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function renderSlots(){
+var st=getState();if(!st)return;
+var list=slots(st);
+document.querySelectorAll("#ccArenaModal [data-cc-arena-ad-slot]").forEach(function(el){
+var id=Number(el.getAttribute("data-cc-arena-ad-slot"));
+var record=list.find(function(x){return Number(x.id)===id;});
+var business=record&&record.business?String(record.business):"";
+el.classList.toggle("is-sponsored",!!business);
+el.setAttribute("aria-label",business?("Advertising slot "+id+", sponsored by "+business):("Advertising slot "+id+", available"));
+el.setAttribute("aria-disabled",business?"true":"false");
+el.innerHTML=business
+?("<strong>"+esc(business)+"</strong><span>Official Arena Sponsor</span><em>Sponsored • Locked</em>")
+:("<strong>AD SLOT 0"+id+"</strong><span>Brand placement</span><em>Available • Click to negotiate</em>");
+});
+}
+function openPurchase(id){
+var st=getState();if(!st)return;
+var list=slots(st),record=list.find(function(x){return Number(x.id)===Number(id);});
+if(!record||record.business)return;
+selectedSlot=Number(id);
+var buyer=document.getElementById("ccArenaAdBuyer");
+var price=document.getElementById("ccArenaAdPrice");
+var msg=document.getElementById("ccArenaAdPurchaseMessage");
+document.getElementById("ccArenaAdPurchaseSlot").textContent=slotNames[selectedSlot]+" — Available";
+buyer.innerHTML=eligibleBusinesses(st).map(function(name){
+return '<option value="'+esc(name)+'">'+esc(name)+'</option>';
+}).join("");
+price.value="";msg.textContent="";
+modal.style.display="flex";
+buyer.focus();
+}
+function closePurchase(){modal.style.display="none";selectedSlot=null;}
+function confirmPurchase(){
+var st=getState(),b=bridge();if(!st||!b){return;}
+var msg=document.getElementById("ccArenaAdPurchaseMessage");
+var company=String(document.getElementById("ccArenaAdBuyer").value||"");
+var price=Math.round(Number(document.getElementById("ccArenaAdPrice").value)*100)/100;
+if(!selectedSlot){msg.textContent="Choose an available slot.";return;}
+if(eligibleBusinesses(st).indexOf(company)<0){msg.textContent="Choose an eligible business.";return;}
+if(!Number.isFinite(price)||price<=0){msg.textContent="Enter the negotiated price agreed with TV Company.";return;}
+var list=slots(st),record=list.find(function(x){return Number(x.id)===selectedSlot;});
+if(!record||record.business){msg.textContent="This slot has already been purchased.";renderSlots();return;}
+st.businessCash=st.businessCash||{};
+st.businessCashLedger=Array.isArray(st.businessCashLedger)?st.businessCashLedger:[];
+var buyerBefore=Number(st.businessCash[company])||0;
+var tvBefore=Number(st.businessCash["TV Company"])||0;
+if(price>buyerBefore){msg.textContent=company+" does not have enough cash. Available: "+buyerBefore.toFixed(2)+"M.";return;}
+var buyerAfter=Math.round((buyerBefore-price)*100)/100;
+var tvAfter=Math.round((tvBefore+price)*100)/100;
+var season=Number(st.year)||29,at=new Date().toISOString();
+var tx="ARENA-AD-"+season+"-"+selectedSlot+"-"+Date.now();
+st.businessCash[company]=buyerAfter;
+st.businessCash["TV Company"]=tvAfter;
+record.business=company;record.price=price;record.purchasedAt=at;record.transactionId=tx;record.seller="TV Company";record.rewardRate=0.08;record.status="active";
+st.businessCashLedger.push({
+id:tx+"-BUYER",season,type:"Arena Advertising Purchase",company:company,amount:-price,before:buyerBefore,after:buyerAfter,
+reason:"Negotiated purchase of arena advertising slot "+selectedSlot+"; payment made to TV Company",createdAt:at,arenaAdSlot:selectedSlot,counterparty:"TV Company"
+},{
+id:tx+"-TV",season,type:"Arena Advertising Sale Revenue",company:"TV Company",amount:price,before:tvBefore,after:tvAfter,
+reason:"Received negotiated payment from "+company+" for arena advertising slot "+selectedSlot,createdAt:at,arenaAdSlot:selectedSlot,counterparty:company
+});
+var saved=saveState();
+renderSlots();
+msg.textContent=saved===false
+?"Purchase recorded in the current session, but the game save reported a storage error. Do not close or reload until storage is available."
+:company+" has purchased "+slotNames[selectedSlot]+". "+price.toFixed(2)+"M paid to TV Company. The slot is now locked; the sponsor earns an additional 8% of its normal game revenue per completed game.";
+if(saved!==false){setTimeout(closePurchase,1200);}
+}
+document.querySelectorAll("#ccArenaModal [data-cc-arena-ad-slot]").forEach(function(el){
+el.addEventListener("click",function(){openPurchase(el.getAttribute("data-cc-arena-ad-slot"));});
+el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openPurchase(el.getAttribute("data-cc-arena-ad-slot"));}});
+});
+document.getElementById("ccArenaAdPurchaseClose").addEventListener("click",closePurchase);
+document.getElementById("ccArenaAdPurchaseConfirm").addEventListener("click",confirmPurchase);
+modal.addEventListener("click",function(e){if(e.target===modal)closePurchase();});
+var arenaOpen=document.getElementById("ccArenaOpenButton");
+if(arenaOpen)arenaOpen.addEventListener("click",function(){setTimeout(renderSlots,0);});
+renderSlots();
+})();
+</script>
+ 
+</body></html>
  
 <!-- v5.8.250 combined update: retains v5.8.249 two-sideline referee patrol and free-throw handoff positioning, plus v5.8.248 10% slower spectator playback. Official dice engine, scores, statistics, and saved records unchanged. -->
 \n<!-- v5.8.251: adds shooter-side referee clearance along existing out-of-bounds patrol lines; retains slower playback and official game logic. -->\n
@@ -24838,3 +25011,5 @@ if(!gameData)drawIdle();});drawIdle();
  
 <!-- v5.8.284: three-point release spots pulled inside court boundaries; normal half-court possessions include a visible front-court entry before the selected set/play. -->
 <!-- v5.8.286: slows spectator playback by a further 20% across the full possession timeline; defenders visibly maintain defensive assignments earlier and contest late. Official dice results, event order, scores, and statistics remain unchanged. -->
+ 
+<!-- v5.8.303: negotiated arena ad purchases; TV Company receives payment; sponsor slot locks; 8% incremental game-revenue bonus. -->
