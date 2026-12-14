@@ -6151,6 +6151,67 @@ document.body.style.overflow="";
 requestAnimationFrame(function(){
 window.scrollTo(0,teamPageScrollY);});
 }
+ 
+/* v5.8.309: Reusable player career-stats viewer. Career totals come from
+  saved Citizen records; season/team splits come only from official game logs. */
+(function(){
+"use strict";
+function escCareer(value){
+return String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+window.playerCareerStatsButton=function(name){
+return '<button type="button" class="career-stats-trigger" data-career-player="'+escCareer(name)+'" style="display:block;margin-top:3px;padding:2px 6px;font-size:10px;line-height:1.2;min-height:0;border-radius:5px">Career Stats</button>';
+};
+window.openPlayerCareerStats=function(playerName){
+var bridge=window.__calvinsCityBridge;
+var live=bridge&&typeof bridge.getState==="function"?bridge.getState():((typeof state!=="undefined"&&state)?state:null);
+var db=live||{},name=String(playerName||"").trim();if(!name)return;
+var citizens=Array.isArray(db.citizens)?db.citizens:[];
+var retired=Array.isArray(db.records&&db.records.retiredPlayers)?db.records.retiredPlayers:[];
+var citizen=citizens.find(function(c){return c&&String(c.name||"").trim().toLowerCase()===name.toLowerCase();})||retired.find(function(c){return c&&String(c.name||"").trim().toLowerCase()===name.toLowerCase();})||{};
+var games=Array.isArray(db.records&&db.records.gameRecords)?db.records.gameRecords:[];
+var seasons={};
+games.forEach(function(game){
+if(!game||!Array.isArray(game.playerGameStats))return;
+var year=Number(game.year)||0;
+game.playerGameStats.forEach(function(p){
+if(!p||String(p.name||"").trim().toLowerCase()!==name.toLowerCase())return;
+var team=String(p.team||"Unrecorded"),key=year+"|"+team;
+var row=seasons[key]||(seasons[key]={year:year,team:team,gp:0,pts:0,reb:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0});
+row.gp++;row.pts+=Number(p.points)||0;row.reb+=Number(p.rebounds)||0;
+["fgm","fga","tpm","tpa","ftm","fta"].forEach(function(k){row[k]+=Number(p[k])||0;});
+});
+});
+var seasonRows=Object.keys(seasons).map(function(k){return seasons[k];}).sort(function(a,b){return a.year-b.year||a.team.localeCompare(b.team);});
+var n=function(v){var x=Number(v);return Number.isFinite(x)?x:0;};
+var fmt=function(v){return Number(v||0).toFixed(1);};
+var pct=function(m,a){return a>0?((m/a)*100).toFixed(1)+"%":"—";};
+var gp=n(citizen.careerGamesPlayed),pts=n(citizen.careerPts),reb=n(citizen.careerRebs);
+var fgm=n(citizen.careerFGM),fga=n(citizen.careerFGA),tpm=n(citizen.careerTPM),tpa=n(citizen.careerTPA),ftm=n(citizen.careerFTM),fta=n(citizen.careerFTA);
+var html='<div id="playerCareerStatsModal" role="dialog" aria-modal="true" aria-labelledby="playerCareerStatsTitle" style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:14px"><div style="width:min(92vw,520px);max-height:78vh;overflow:auto;background:#111a27;color:#edf2f8;border:1px solid #43536a;border-radius:13px;padding:14px;box-shadow:0 18px 60px rgba(0,0,0,.5)">';
+html+='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 id="playerCareerStatsTitle" style="margin:0;font-size:19px">'+escCareer(name)+'</h2></div><button type="button" id="closePlayerCareerStats" aria-label="Close career stats">✕</button></div><div style="height:1px;background:#52647a;margin:10px 0 12px"></div>';
+html+='<h3 style="margin:5px 0 7px;font-size:14px">Career Averages</h3><div class="team-table-wrap"><table class="team-table"><tr><th>GP</th><th>PTS/G</th><th>REB/G</th><th>FG%</th><th>3P%</th><th>FT%</th></tr><tr><td>'+gp+'</td><td>'+(gp?fmt(pts/gp):"—")+'</td><td>'+(gp?fmt(reb/gp):"—")+'</td><td>'+pct(fgm,fga)+'</td><td>'+pct(tpm,tpa)+'</td><td>'+pct(ftm,fta)+'</td></tr></table></div>';
+html+='<p class="team-note">Career totals: '+pts+' PTS • '+reb+' REB • '+fgm+'/'+fga+' FG • '+tpm+'/'+tpa+' 3PT • '+ftm+'/'+fta+' FT</p><h3 style="margin:13px 0 7px;font-size:14px">Season-by-Season History</h3>';
+if(!seasonRows.length)html+='<p class="muted">No individual season game logs are available for this player yet. Saved career totals above are still shown.</p>';
+else{
+html+='<div class="team-table-wrap"><table class="team-table"><tr><th>Season</th><th>Team</th><th>GP</th><th>PTS/G</th><th>REB/G</th><th>FG%</th><th>3P%</th><th>FT%</th></tr>';
+seasonRows.forEach(function(r){html+='<tr><td>'+r.year+'</td><td>'+escCareer(r.team)+'</td><td>'+r.gp+'</td><td>'+fmt(r.pts/r.gp)+'</td><td>'+fmt(r.reb/r.gp)+'</td><td>'+pct(r.fgm,r.fga)+'</td><td>'+pct(r.tpm,r.tpa)+'</td><td>'+pct(r.ftm,r.fta)+'</td></tr>';});
+html+='</table></div><p class="team-note">Season rows are calculated from available official player game logs. Older seasons with incomplete game-log coverage may not appear in full.</p>';
+}
+html+='<div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closePlayerCareerStatsBottom">Close</button></div></div></div>';
+var old=document.getElementById("playerCareerStatsModal");if(old)old.remove();
+document.body.insertAdjacentHTML("beforeend",html);
+function close(){var modal=document.getElementById("playerCareerStatsModal");if(modal)modal.remove();}
+document.getElementById("closePlayerCareerStats").addEventListener("click",close);
+document.getElementById("closePlayerCareerStatsBottom").addEventListener("click",close);
+document.getElementById("playerCareerStatsModal").addEventListener("click",function(e){if(e.target===this)close();});
+};
+if(!window.__playerCareerStatsClickBound){
+window.__playerCareerStatsClickBound=true;
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest(".career-stats-trigger"):null;if(b)window.openPlayerCareerStats(b.getAttribute("data-career-player"));});
+}
+})();
+ 
 function openTeamPage(k){
 const t=TEAM_PAGE[k]; if(!t)return;
 const bridge=window.__calvinsCityBridge;
@@ -6238,7 +6299,7 @@ const franchiseOptions=rows.filter(p=>p.name&&p.name!==p.pos).map(p=>'<option va
 const franchiseManagementControls=franchiseLockedThisSeason
 ?'<p class="team-note">★ '+(franchiseName?String(franchiseName).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'No franchise player designated')+' — franchise designation locked after 3 team games this season.</p>'
 :'<p class="team-note">Franchise designation window: '+franchiseGamesThisSeason+' of 3 team games played. Keep the current franchise player by making no change. You may select or change the designation until this team completes its third game. Leaving the selection blank keeps the current designation.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="teamFranchisePlayer" style="min-width:180px;flex:1"><option value="">Keep current designation</option>'+franchiseOptions+'</select><button type="button" id="saveTeamFranchise" class="goodbtn">'+(franchiseName?'Update Franchise Player':'Save Franchise Player')+'</button></div><p id="teamManagementMessage" class="team-note" role="status"></p>';
-const rosterTable='<h3>Roster, Contracts &amp; Career Shooting</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Pos.</th><th>Player</th><th>Shoe</th><th>Contract</th><th>Years Left</th><th>GP</th><th>Career PTS</th><th>Career REB</th><th>FGM/FGA</th><th>FG%</th><th>3PM/3PA</th><th>3P%</th><th>FTM/FTA</th><th>FT%</th><th>MVPs</th><th>Titles</th><th>TNR</th><th>Roster Action</th></tr>'+rows.map(p=>'<tr><td><b>'+p.pos+'</b></td><td><b>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>'+(p.name===franchiseName?' <span class="team-note" title="Franchise Player">★ FP</span>':'')+'</td><td>'+shoeBrandMark(p.shoeCompany)+'</td><td>'+(p.contract?'$'+p.contract+'M':'$0M')+'</td><td>'+p.years+'</td><td>'+p.games+'</td><td>'+p.pts+'</td><td>'+p.reb+'</td><td>'+p.fgm+'/'+p.fga+'</td><td>'+pct(p.fgm,p.fga)+'</td><td>'+p.tpm+'/'+p.tpa+'</td><td>'+pct(p.tpm,p.tpa)+'</td><td>'+p.ftm+'/'+p.fta+'</td><td>'+pct(p.ftm,p.fta)+'</td><td>'+p.mvps+'</td><td>'+p.titles+'</td><td>'+p.snr+'</td><td>'+(p.name!==p.pos?'<button type="button" class="secondary team-release-player" data-pos="'+p.pos+'">Release</button>':'—')+'</td></tr>').join('')+'</table></div><p class="team-note">Career shooting totals are cumulative official makes and attempts. Percentages are calculated from those totals.</p><div class="card" style="margin-top:12px"><h3>★ Franchise Player</h3>'+franchiseManagementControls+'</div>';
+const rosterTable='<h3>Roster, Contracts &amp; Career Shooting</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Pos.</th><th>Player</th><th>Shoe</th><th>Contract</th><th>Years Left</th><th>GP</th><th>Career PTS</th><th>Career REB</th><th>FGM/FGA</th><th>FG%</th><th>3PM/3PA</th><th>3P%</th><th>FTM/FTA</th><th>FT%</th><th>MVPs</th><th>Titles</th><th>TNR</th><th>Roster Action</th></tr>'+rows.map(p=>'<tr><td><b>'+p.pos+'</b></td><td><b>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>'+(p.name===franchiseName?' <span class="team-note" title="Franchise Player">★ FP</span>':'')+(p.name!==p.pos?window.playerCareerStatsButton(p.name):'')+'</td><td>'+shoeBrandMark(p.shoeCompany)+'</td><td>'+(p.contract?'$'+p.contract+'M':'$0M')+'</td><td>'+p.years+'</td><td>'+p.games+'</td><td>'+p.pts+'</td><td>'+p.reb+'</td><td>'+p.fgm+'/'+p.fga+'</td><td>'+pct(p.fgm,p.fga)+'</td><td>'+p.tpm+'/'+p.tpa+'</td><td>'+pct(p.tpm,p.tpa)+'</td><td>'+p.ftm+'/'+p.fta+'</td><td>'+pct(p.ftm,p.fta)+'</td><td>'+p.mvps+'</td><td>'+p.titles+'</td><td>'+p.snr+'</td><td>'+(p.name!==p.pos?'<button type="button" class="secondary team-release-player" data-pos="'+p.pos+'">Release</button>':'—')+'</td></tr>').join('')+'</table></div><p class="team-note">Career shooting totals are cumulative official makes and attempts. Percentages are calculated from those totals.</p><div class="card" style="margin-top:12px"><h3>★ Franchise Player</h3>'+franchiseManagementControls+'</div>';
 const marketDB=(()=>{
 try{
 return JSON.parse(localStorage.getItem("calvins_city_stock_market_v1")||"null")}
@@ -11564,7 +11625,7 @@ const games=displayStat(c.careerGamesPlayed);
 const mvps=displayStat(c.mvps);
 const titles=displayStat(c.championships);
 const streak=displayStat(c.currentChampStreak);
-h+='<tr><td>'+escapeFreeAgentText(c.id||"—")+'</td><td><b>'+escapeFreeAgentText(c.name)+'</b></td><td>'+escapeFreeAgentText(c.position||"—")+'</td><td>'+games+'</td><td>'+careerPts+'</td><td>'+careerRebs+'</td><td>'+fgm+'/'+fga+'</td><td>'+pct(fgm,fga)+'</td><td>'+tpm+'/'+tpa+'</td><td>'+pct(tpm,tpa)+'</td><td>'+ftm+'/'+fta+'</td><td>'+pct(ftm,fta)+'</td><td>'+escapeFreeAgentText(cashValue)+'</td><td>'+mvps+'</td><td>'+titles+'</td><td>'+streak+'</td></tr>';
+h+='<tr><td>'+escapeFreeAgentText(c.id||"—")+'</td><td><b>'+escapeFreeAgentText(c.name)+'</b>'+window.playerCareerStatsButton(c.name)+'</td><td>'+escapeFreeAgentText(c.position||"—")+'</td><td>'+games+'</td><td>'+careerPts+'</td><td>'+careerRebs+'</td><td>'+fgm+'/'+fga+'</td><td>'+pct(fgm,fga)+'</td><td>'+tpm+'/'+tpa+'</td><td>'+pct(tpm,tpa)+'</td><td>'+ftm+'/'+fta+'</td><td>'+pct(ftm,fta)+'</td><td>'+escapeFreeAgentText(cashValue)+'</td><td>'+mvps+'</td><td>'+titles+'</td><td>'+streak+'</td></tr>';
 });
 h+='</table></div><p class="team-note">To sign or replace a player, use Offseason Management. Retired players are excluded from this list.</p>';
 out.innerHTML=h;
@@ -13532,6 +13593,67 @@ document.getElementById("recordSeasonLeaders").classList.remove("active");
 document.getElementById("recordTabPoints").classList.add("active");
 document.getElementById("recordPoints").classList.add("active");
 }
+ 
+/* v5.8.306: Robust Records tab activation.
+  Use capture-phase delegation so mobile modal event handling cannot swallow
+  tab selection. Every selection explicitly hides all panels before showing
+  the requested panel; this also covers Season Leaders and award subtabs. */
+(function bindRecordsTabsRobustly(){
+ if(window.__calCityRecordsTabsBound)return;
+ window.__calCityRecordsTabsBound=true;
+ const panelByButton={
+   recordTabSingleGame:"recordSingleGame",
+   recordTabPoints:"recordPoints",
+   recordTabRebounds:"recordRebounds",
+   recordTabTitles:"recordTitles",
+   recordTabMVP:"recordMvp",
+   recordTabFGM:"recordFGM",
+   recordTabFGPCT:"recordFGPCT",
+   recordTab3PM:"record3PM",
+   recordTab3PCT:"record3PCT",
+   recordTabFTM:"recordFTM",
+   recordTabFTPCT:"recordFTPCT",
+   recordTabChamps:"recordChamps",
+   recordTabScoringTitles:"recordScoringTitles",
+   recordTabReboundTitles:"recordReboundTitles",
+   recordTab3PTTitles:"record3PTTitles",
+   recordTabSeasonLeaders:"recordSeasonLeaders"
+ };
+ function selectPanel(buttonId,panelId){
+   const body=document.getElementById("recordsBody");
+   if(!body)return;
+   body.querySelectorAll(".record-panel").forEach(p=>p.classList.remove("active"));
+   document.querySelectorAll("#recordsModal .record-tabs button, #recordsModal .record-special-tabs button, #seasonAwardSubtabs button").forEach(b=>b.classList.remove("active"));
+   const panel=document.getElementById(panelId),button=document.getElementById(buttonId);
+   if(panel)panel.classList.add("active");
+   if(button)button.classList.add("active");
+   if(buttonId==="recordTabScoringTitles"||buttonId==="recordTabReboundTitles"||buttonId==="recordTab3PTTitles"){
+     const parent=document.getElementById("recordTabSeasonAwards");
+     const subtabs=document.getElementById("seasonAwardSubtabs");
+     if(parent)parent.classList.add("active");
+     if(subtabs)subtabs.style.display="flex";
+   }
+ }
+ document.addEventListener("click",function(e){
+   const target=e.target&&e.target.closest?e.target.closest("#recordsModal button"):null;
+   if(!target)return;
+   if(target.id==="recordTabSeasonAwards"){
+     e.preventDefault();
+     const subtabs=document.getElementById("seasonAwardSubtabs");
+     if(subtabs){
+       const opening=subtabs.style.display!=="flex";
+       subtabs.style.display=opening?"flex":"none";
+       target.classList.toggle("active",opening);
+     }
+     return;
+   }
+   const panelId=panelByButton[target.id];
+   if(panelId){
+     e.preventDefault();
+     selectPanel(target.id,panelId);
+   }
+ },true);
+})();
 let recordsScrollY=0;
 let citizenLedgerScrollY=0;
 let citizenLedgerScrollLocked=false;
@@ -23251,7 +23373,7 @@ if(!modal||!canvas||modal.dataset.ccArenaReady==="2")return;
 modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
 /* v5.8.284: spectator playback is 25% slower than v5.8.250. Game-action timeline is 495,000 ms; official dice results, event order, scores and records are unchanged. */
-var play=document.getElementById("ccArenaPlay"),pauseButton=document.getElementById("ccArenaPause"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,pauseStartedAt=0,duration=645120,finished=false,paused=false,frameLoop=null;
+var play=document.getElementById("ccArenaPlay"),pauseButton=document.getElementById("ccArenaPause"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,pauseStartedAt=0,duration=651120,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
 Lions:"#17191f",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 /* Photorealistic arena background, embedded for reliable GitHub Pages loading. */
@@ -23643,8 +23765,8 @@ var a=data.teams[0],b=data.teams[1],sa=scoreAt(a,progress),sb=scoreAt(b,progress
 if(progress>=1){sa=a.score;sb=b.score;}
 /* Compact horizontal broadcast scoreboard. Keep the existing top-center
  placement, with each team logo beside its name and score. */
-rect(280,22,640,58,"#0b111b");
-rect(284,26,632,50,"#172333");
+rect(280,22,640,78,"#0b111b");
+rect(284,26,632,70,"#172333");
 rect(292,32,244,38,"#202d3e");
 rect(664,32,244,38,"#202d3e");
 var leftColor=colors[a.name]||"#52647a",rightColor=colors[b.name]||"#52647a";
@@ -23681,9 +23803,19 @@ ctx.textAlign="right";ctx.fillText(rightName,862,51,112);
 ctx.restore();
 text(String(sa),518,59,24,"#ffffff","right");
 text(String(sb),682,59,24,"#ffffff","left");
-rect(548,31,104,40,"#101923");
-text(periodLabel,600,48,15,"#f3d39e","center");
-rect(565,62,70,2,"#8d9bad");
+rect(548,27,104,64,"#101923");
+text(periodLabel,600,42,14,"#f3d39e","center");
+rect(565,53,70,2,"#8d9bad");
+var quarterIndex=Math.max(0,Math.min(3,Math.floor(progress*4)));
+var quarterProgress=progress>=1?1:(progress*4-quarterIndex);
+var quarterSeconds=Math.max(0,150*(1-quarterProgress));
+var clockMinutes=Math.floor(quarterSeconds/60);
+var clockWholeSeconds=Math.floor(quarterSeconds%60);
+var clockTenths=Math.floor((quarterSeconds-Math.floor(quarterSeconds))*10);
+var clockText=(clockMinutes<10?"0":"")+clockMinutes+":"+
+(clockWholeSeconds<10?"0":"")+clockWholeSeconds+"."+clockTenths;
+if(progress>=1)clockText="00:00.0";
+text(clockText,600,72,14,"#ffffff","center");
 }
 function buildPlays(data){
 var plays=[];
@@ -24049,7 +24181,7 @@ if(offense){
    var handlerDef=(assignedIndex===play.handler);
    var screenerDef=(assignedIndex===play.screener);
    var cutterDef=(assignedIndex===play.player);
-   var assignedX=assignedActor?assignedActor.x:matchX+teamDir*34;
+   var assignedX=assignedActor?assignedActor.x:matchX+baseDir*34;
    var assignedY=assignedActor?assignedActor.y:matchupY;
    var goalSideX=assignedX-teamDir*27;
    var phaseEase=ease(Math.min(1,phase/.22));
@@ -24123,7 +24255,7 @@ if(offense){
     x=mix(x,matchX,isoMatch);y=mix(laneY[role],matchupY,isoMatch);
    }else if(isOnBall&&phase<.72){
     var contain=ease((phase-.24)/.48);
-    x=mix(matchX,matchX+teamDir*22,contain);
+    x=mix(matchX,matchX+baseDir*22,contain);
     y=mix(matchupY,337+(matchupY-337)*.22,contain);
    }else if(isOnBall){
     var bodyUp=ease((phase-.72)/.28);
@@ -24187,6 +24319,20 @@ if(offense&&play&&play.kind==="possession"&&play.scoringType!=="freeThrow"&&!pla
  var entryY=337+(role===1?-48:(role===2?48:0));
  x=mix(entryX,x,entry);
  y=mix(entryY,y,entry);
+}
+/* Shot-window defensive cushion: once the possession enters its shooting
+   phase, the primary defender gives the shooter a little visible space.
+   This is presentation-only and does not alter the dice result, shot timing,
+   official contest result, or any recorded statistics. The same offset is
+   mirrored for either basket direction. */
+if(!offense&&play&&play.team===attack&&play.kind==="possession"&&
+   play.scoringType!=="freeThrow"&&i===play.player&&phase>=.58){
+ var shotWindowShooter=result.find(function(a){
+  return a.ti===play.team&&a.index===play.player;
+ });
+ if(shotWindowShooter){
+  x=shotWindowShooter.x-baseDir*58;
+ }
 }
 /* Three-point release spots must stay inside the painted playing footprint.
    Pull corner shooters slightly inward on either basket direction so the
@@ -24547,7 +24693,7 @@ ctx.restore();
 function drawFrame(data,elapsed){
 if(elapsed<3600){drawOpeningTipoff(data,elapsed);return;}
 elapsed-=3600;
-var progress=Math.min(1,elapsed/594000),q=Math.min(3,Math.floor(progress*4));
+var progress=Math.min(1,elapsed/600000),q=Math.min(3,Math.floor(progress*4));
 var plays=data._plays||(data._plays=buildPlays(data)),play=null,actionPhase=0,qProgress=0,previousTime=0;
 if(progress<1){
 qProgress=progress*4-q;
@@ -24780,16 +24926,16 @@ drawReadyForTipoff(gameData);
 }
 function animate(data){
 gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now();if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out.";frameLoop=function(now){
-if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/641520)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
+if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/600000)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
 drawFrame(data,duration);completeGame();}
 }
 ;animationId=requestAnimationFrame(frameLoop);}
 function seek(progress,label){
 if(!gameData||finished)return;
 var elapsedNow=performance.now()-startedAt;
-var current=Math.max(0,Math.min(1,(elapsedNow-3600)/594000));
+var current=Math.max(0,Math.min(1,(elapsedNow-3600)/600000));
 var target=Math.max(current,Math.max(0,Math.min(1,progress)));
-var targetElapsed=3600+target*641520;
+var targetElapsed=3600+target*600000;
 startedAt=performance.now()-targetElapsed;
 if(animationId)cancelAnimationFrame(animationId);
 paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}drawFrame(gameData,targetElapsed);
@@ -25013,3 +25159,15 @@ renderSlots();
 <!-- v5.8.286: slows spectator playback by a further 20% across the full possession timeline; defenders visibly maintain defensive assignments earlier and contest late. Official dice results, event order, scores, and statistics remain unchanged. -->
  
 <!-- v5.8.303: negotiated arena ad purchases; TV Company receives payment; sponsor slot locks; 8% incremental game-revenue bonus. -->
+ 
+<!-- v5.8.305 review cleanup: defensive fallback and isolation contain targets now consistently use the basket-facing direction. -->
+ 
+<!-- v5.8.307: gives the primary defender a modest 58-unit cushion from the shooter during the shot window, mirrored for both baskets; visual-only, official dice/results/stats unchanged. -->
+ 
+<!-- v5.8.308: regulation quarters are exactly 2:30 of presentation time;
+    scoreboard shows a live tenth-second countdown beneath Q1-Q4.
+    The existing opening tipoff and final-state hold remain unchanged. -->
+ 
+<!-- v5.8.309: clickable Career Stats on team rosters and Free Agents; career averages from saved Citizen totals, season/team splits from official game logs. -->
+ 
+<!-- v5.8.310: compact centered career-stats popup with player name header, divider, and close controls. -->
