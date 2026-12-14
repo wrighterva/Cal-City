@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- CAL CITY v5.8.292: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
 <!-- CAL CITY v5.8.288: restores one shared Rims photographic arena for every matchup; keeps dynamic center-court home-team logo lookup and existing home-team accent; removes experimental Lions/Dunks stadium tint variations. -->
 <!-- CAL CITY — ARENA UPDATE v5.77.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.77.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
@@ -23081,6 +23082,7 @@ z-index:2147483101!important}
 </div>
 <div class="cc-arena-skip" aria-label="Game skip controls">
 <strong>Fast-forward</strong>
+<button type="button" id="ccArenaPause" disabled>⏸ Pause</button>
 <button type="button" data-cc-skip="quarter" data-quarter="1" disabled>End Q1</button>
 <button type="button" data-cc-skip="quarter" data-quarter="2" disabled>End Q2</button>
 <button type="button" data-cc-skip="quarter" data-quarter="3" disabled>End Q3</button>
@@ -23102,7 +23104,7 @@ if(!modal||!canvas||modal.dataset.ccArenaReady==="2")return;
 modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
 /* v5.8.284: spectator playback is 25% slower than v5.8.250. Game-action timeline is 495,000 ms; official dice results, event order, scores and records are unchanged. */
-var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=645120,finished=false,paused=false,frameLoop=null;
+var play=document.getElementById("ccArenaPlay"),pauseButton=document.getElementById("ccArenaPause"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,pauseStartedAt=0,duration=645120,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
 Lions:"#17191f",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 /* Photorealistic arena background, embedded for reliable GitHub Pages loading. */
@@ -24614,13 +24616,13 @@ function setSkipEnabled(on){
 skipButtons.forEach(function(b){
 b.disabled=!on;});}
 function completeGame(){
-finished=true;paused=false;setSkipEnabled(false);box.hidden=false;renderBox(gameData,gameData._plays||[],1);
+finished=true;paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=true;pauseButton.textContent="⏸ Pause";}setSkipEnabled(false);box.hidden=false;renderBox(gameData,gameData._plays||[],1);
 play.disabled=false;play.textContent="▶ PLAY NEXT SCHEDULED GAME";
 status.textContent=gameData.winner+" Arena replay complete. Players are reset for the next center-court tip-off; official Cal City records remain unchanged.";
 drawReadyForTipoff(gameData);
 }
 function animate(data){
-gameData=data;finished=false;paused=false;startedAt=performance.now();if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out.";frameLoop=function(now){
+gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now();if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out.";frameLoop=function(now){
 if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/641520)),q=Math.min(4,Math.floor(progress*4)+1);status.textContent=(progress>=1?"Final whistle":("Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
 drawFrame(data,duration);completeGame();}
 }
@@ -24633,10 +24635,15 @@ var target=Math.max(current,Math.max(0,Math.min(1,progress)));
 var targetElapsed=3600+target*641520;
 startedAt=performance.now()-targetElapsed;
 if(animationId)cancelAnimationFrame(animationId);
-paused=false;drawFrame(gameData,targetElapsed);
+paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}drawFrame(gameData,targetElapsed);
 status.textContent=label+" — fast-forwarded presentation only. Official dice results are unchanged.";
 if(target>=1){drawFrame(gameData,duration);completeGame();}
 else if(frameLoop)animationId=requestAnimationFrame(frameLoop);}
+if(pauseButton){pauseButton.addEventListener("click",function(){
+if(!gameData||finished)return;
+if(!paused){paused=true;pauseStartedAt=performance.now();if(animationId)cancelAnimationFrame(animationId);animationId=0;pauseButton.textContent="▶ Resume";status.textContent="Game presentation paused. Official dice results and statistics are unchanged.";}
+else{var resumedAt=performance.now();if(pauseStartedAt)startedAt+=resumedAt-pauseStartedAt;pauseStartedAt=0;paused=false;pauseButton.textContent="⏸ Pause";status.textContent="Game presentation resumed.";if(frameLoop)animationId=requestAnimationFrame(frameLoop);}
+});}
 skipButtons.forEach(function(b){
 b.addEventListener("click",function(){
 if(!gameData||finished)return;var mode=b.getAttribute("data-cc-skip"),q=Number(b.getAttribute("data-quarter"))||0;if(mode==="quarter")seek(q/4,"Skipped to end of Q"+q);else if(mode==="halftime")seek(.5,"Skipped to halftime");else if(mode==="finalminute")seek(59/60,"Skipped to the final minute");});});
