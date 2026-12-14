@@ -2,6 +2,7 @@
 <!-- CAL CITY v5.8.306: sponsored arena ad slots are now tappable to change sponsors; prior deal history is retained and no automatic refund is made. -->\n<!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. -->\n<!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
 <!-- CAL CITY v5.8.288: restores one shared Rims photographic arena for every matchup; keeps dynamic center-court home-team logo lookup and existing home-team accent; removes experimental Lions/Dunks stadium tint variations. -->
+<!-- CAL CITY v5.8.308: 2% independent chance per team per completed game; one And-1 maximum per team per game, attached to a made 2PT/3PT basket. -->
 <!-- CAL CITY v5.8.297: Season Leaders and individual seasonal award tabs. CAL CITY — ARENA UPDATE v5.77.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.77.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
 <html lang="en">
 <!-- CALVIN'S CITY — VERSION 5.8.85:
@@ -6170,7 +6171,7 @@ requestAnimationFrame(function(){
 window.scrollTo(0,teamPageScrollY);});
 }
  
-/* v5.8.309: Reusable player career-stats viewer. Career totals come from
+/* v5.8.313: PTS/G and REB/G use Season 53+ official game logs only; equal-width career averages; newest-first history. Reusable player career-stats viewer. Career totals come from
 saved Citizen records; season/team splits come only from official game logs. */
 (function(){
 "use strict";
@@ -6200,16 +6201,20 @@ row.gp++;row.pts+=Number(p.points)||0;row.reb+=Number(p.rebounds)||0;
 ["fgm","fga","tpm","tpa","ftm","fta"].forEach(function(k){row[k]+=Number(p[k])||0;});
 });
 });
-var seasonRows=Object.keys(seasons).map(function(k){return seasons[k];}).sort(function(a,b){return a.year-b.year||a.team.localeCompare(b.team);});
+var seasonRows=Object.keys(seasons).map(function(k){return seasons[k];}).sort(function(a,b){return b.year-a.year||a.team.localeCompare(b.team);});
 var n=function(v){var x=Number(v);return Number.isFinite(x)?x:0;};
 var fmt=function(v){return Number(v||0).toFixed(1);};
 var pct=function(m,a){return a>0?((m/a)*100).toFixed(1)+"%":"—";};
-var gp=n(citizen.careerGamesPlayed),pts=n(citizen.careerPts),reb=n(citizen.careerRebs);
+/* PTS/G and REB/G use only official game logs from the current gameplay system (Season 53 onward). Legacy career totals remain available below for historical context, but are excluded from these modern-era averages. */
+var modernRows=seasonRows.filter(function(r){return r.year>=53;});
+var gp=modernRows.reduce(function(sum,r){return sum+r.gp;},0);
+var pts=modernRows.reduce(function(sum,r){return sum+r.pts;},0);
+var reb=modernRows.reduce(function(sum,r){return sum+r.reb;},0);
 var fgm=n(citizen.careerFGM),fga=n(citizen.careerFGA),tpm=n(citizen.careerTPM),tpa=n(citizen.careerTPA),ftm=n(citizen.careerFTM),fta=n(citizen.careerFTA);
 var html='<div id="playerCareerStatsModal" role="dialog" aria-modal="true" aria-labelledby="playerCareerStatsTitle" style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:14px"><div style="width:min(92vw,520px);max-height:78vh;overflow:auto;background:#111a27;color:#edf2f8;border:1px solid #43536a;border-radius:13px;padding:14px;box-shadow:0 18px 60px rgba(0,0,0,.5)">';
 html+='<div style="text-align:center"><h2 id="playerCareerStatsTitle" style="margin:0;font-size:19px;text-align:center">'+escCareer(name)+'</h2></div><div style="height:1px;background:#52647a;margin:10px 0 12px"></div>';
-html+='<h3 style="margin:5px 0 7px;font-size:14px">Career Averages</h3><div class="team-table-wrap"><table class="team-table"><tr><th>GP</th><th>PTS/G</th><th>REB/G</th><th>FG%</th><th>3P%</th><th>FT%</th></tr><tr><td>'+gp+'</td><td>'+(gp?fmt(pts/gp):"—")+'</td><td>'+(gp?fmt(reb/gp):"—")+'</td><td>'+pct(fgm,fga)+'</td><td>'+pct(tpm,tpa)+'</td><td>'+pct(ftm,fta)+'</td></tr></table></div>';
-html+='<p class="team-note">Career totals: '+pts+' PTS • '+reb+' REB • '+fgm+'/'+fga+' FG • '+tpm+'/'+tpa+' 3PT • '+ftm+'/'+fta+' FT</p><h3 style="margin:13px 0 7px;font-size:14px">Season-by-Season History</h3>';
+html+='<h3 style="margin:5px 0 7px;font-size:14px">Career Averages</h3><div class="team-table-wrap" style="overflow-x:hidden"><table class="team-table" style="width:100%;min-width:0!important;table-layout:fixed;font-size:11px"><colgroup><col style="width:16.666%"><col style="width:16.666%"><col style="width:16.666%"><col style="width:16.666%"><col style="width:16.666%"><col style="width:16.67%"></colgroup><tr><th style="padding:6px 2px;text-align:center;white-space:nowrap">GP</th><th style="padding:6px 2px;text-align:center;white-space:nowrap">PTS/G</th><th style="padding:6px 2px;text-align:center;white-space:nowrap">REB/G</th><th style="padding:6px 2px;text-align:center;white-space:nowrap">FG%</th><th style="padding:6px 2px;text-align:center;white-space:nowrap">3P%</th><th style="padding:6px 2px;text-align:center;white-space:nowrap">FT%</th></tr><tr><td style="padding:6px 2px;text-align:center;white-space:nowrap">'+gp+'</td><td style="padding:6px 2px;text-align:center;white-space:nowrap">'+(gp?fmt(pts/gp):"—")+'</td><td style="padding:6px 2px;text-align:center;white-space:nowrap">'+(gp?fmt(reb/gp):"—")+'</td><td style="padding:6px 2px;text-align:center;white-space:nowrap">'+pct(fgm,fga)+'</td><td style="padding:6px 2px;text-align:center;white-space:nowrap">'+pct(tpm,tpa)+'</td><td style="padding:6px 2px;text-align:center;white-space:nowrap">'+pct(ftm,fta)+'</td></tr></table></div>';
+html+='<p class="team-note">GP, PTS/G and REB/G reflect official games played under the current system (Season 29 onward). Career totals below retain the player’s full saved historical totals: '+n(citizen.careerPts)+' PTS • '+n(citizen.careerRebs)+' REB • '+fgm+'/'+fga+' FG • '+tpm+'/'+tpa+' 3PT • '+ftm+'/'+fta+' FT</p><h3 style="margin:13px 0 7px;font-size:14px">Season-by-Season History</h3>';
 if(!seasonRows.length)html+='<p class="muted">No individual season game logs are available for this player yet. Saved career totals above are still shown.</p>';
 else{
 html+='<div class="team-table-wrap"><table class="team-table"><tr><th>Season</th><th>Team</th><th>GP</th><th>PTS/G</th><th>REB/G</th><th>FG%</th><th>3P%</th><th>FT%</th></tr>';
@@ -10810,6 +10815,7 @@ qFga++;if(isThree)qTpa++;
 if(made){qFgm++;qPts+=value;if(isThree)qTpm++;}
 var locations=isThree?["leftCorner","rightCorner","leftWing","rightWing","topKey"]:["leftMid","rightMid","paint","leftElbow","rightElbow"];
 var location=locations[Math.floor(Math.random()*locations.length)];
+/* And-1s are assigned once at team-game level after all game scoring is generated. */
 events.push({type:"fieldGoal",shot:shot,points:made?value:0,made:made,three:isThree,location:location});
 }
 /* Fouls create two free-throw attempts; each attempt is independently made/missed. */
@@ -10838,6 +10844,42 @@ function playTeam(team){
 const players=POSITIONS.map(pos=>({
 team,pos,name:playerName(team,pos),...rollPlayer()}));return{
 team,players,score:players.reduce((a,p)=>a+p.pts,0),rebs:players.reduce((a,p)=>a+p.rebs,0)}
+}
+/* One independent 2% lottery per team, per completed game (not per shot).
+  If selected, attach the single And-1 to one randomly selected made 2PT/3PT
+  field goal from regulation or overtime. The one FT is recorded in the same
+  scoring stream immediately after its basket and counts in official totals. */
+function maybeAddTeamGameAndOne(teamGame){
+if(!teamGame||Math.random()>=0.02)return false;
+const candidates=[];
+(teamGame.players||[]).forEach(function(player,playerIndex){
+(player.quarters||[]).forEach(function(quarter,quarterIndex){
+(quarter.scoringEvents||[]).forEach(function(ev,eventIndex){
+if(ev&&ev.type==="fieldGoal"&&ev.made===true&&Number(ev.points)>0)candidates.push({player:player,playerIndex:playerIndex,period:"regulation",quarter:quarter,quarterIndex:quarterIndex,events:quarter.scoringEvents,eventIndex:eventIndex,event:ev});
+});
+});
+(player.overtime||[]).forEach(function(period,periodIndex){
+(period.scoringEvents||[]).forEach(function(ev,eventIndex){
+if(ev&&ev.type==="fieldGoal"&&ev.made===true&&Number(ev.points)>0)candidates.push({player:player,playerIndex:playerIndex,period:"overtime",quarter:period,quarterIndex:periodIndex,events:period.scoringEvents,eventIndex:eventIndex,event:ev});
+});
+});
+});
+if(!candidates.length)return false;
+const chosen=candidates[Math.floor(Math.random()*candidates.length)],player=chosen.player,basket=chosen.event;
+const id="and1-"+String(teamGame.team||"team")+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+basket.andOne=true;basket.andOneId=id;basket.foul="shooting";
+const ftMade=Math.random()<0.74;
+const ft={type:"freeThrow",shot:"freeThrow",points:ftMade?1:0,made:ftMade,attempt:1,trip:id,andOne:true,andOneId:id,possessionAfter:"opponent"};
+chosen.events.splice(chosen.events.indexOf(basket)+1,0,ft);
+player.pts=(Number(player.pts)||0)+(ftMade?1:0);
+player.fta=(Number(player.fta)||0)+1;
+if(ftMade)player.ftm=(Number(player.ftm)||0)+1;
+chosen.quarter.pts=(Number(chosen.quarter.pts)||0)+(ftMade?1:0);
+chosen.quarter.fta=(Number(chosen.quarter.fta)||0)+1;
+if(ftMade)chosen.quarter.ftm=(Number(chosen.quarter.ftm)||0)+1;
+teamGame.score=(Number(teamGame.score)||0)+(ftMade?1:0);
+teamGame.andOnes=(Number(teamGame.andOnes)||0)+1;
+return true;
 }
 function shoeCompanyHasActivePlayerDeal(company){
 const roster=state.roster||{
@@ -10888,6 +10930,8 @@ A.players[i].pts+=ap;A.players[i].rebs+=ar;B.players[i].pts+=bp;B.players[i].reb
 A.players[i].overtime=(A.players[i].overtime||[]).concat([{pts:ap,rebs:ar,scoringEvents:oa.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
 B.players[i].overtime=(B.players[i].overtime||[]).concat([{pts:bp,rebs:br,scoringEvents:ob.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
 });A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);A.rebs=A.players.reduce((x,p)=>x+p.rebs,0);B.rebs=B.players.reduce((x,p)=>x+p.rebs,0)}
+maybeAddTeamGameAndOne(A);maybeAddTeamGameAndOne(B);
+A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);
 const winner=A.score>B.score?A:B,loser=A.score>B.score?B:A;const tvEligible=tvBroadcastingEligibleForSeason(state.year);return{
 A,B,winner,loser,ot,ticket:ticketRevenue(),shoeByCompany:Object.fromEntries(SHOES.map(s=>[s,shoeCompanyHasActivePlayerDeal(s)?shoeRevenue():0])),tvBroadcastingEligible:tvEligible,tvBaseRevenue:tvEligible?(die()+die())*10:0}
 }
@@ -23870,6 +23914,7 @@ var quarter=(p.quarters||[])[q]||{},events=Array.isArray(quarter.scoringEvents)?
 events.forEach(function(ev,seq){
 queues[ti].push({player:pi,shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,
  scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
+ andOne:!!ev.andOne,andOneId:ev.andOneId||null,
  location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
 });
 var reb=Number(quarter.rebs)||0;for(var r=0;r<reb;r++)rebounds[ti].push(pi);
@@ -23886,6 +23931,7 @@ var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
 ?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
 quarterEvents.push({team:ti,player:shooter,kind:"possession",shot:basket.shot,points:basket.points,
 made:basket.made,scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
+andOne:!!basket.andOne,andOneId:basket.andOneId||null,
 location:basket.location,handler:(playType==="isoDrive"?shooter:handler),screener:screener,target:shooter,
 defender:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType});
 var nextBasket=queues[ti][0];
@@ -24898,7 +24944,10 @@ drawRimForeground(bx,by,play,actionPhase,teamDir);
 var labels={possession:"POSSESSION",rebound:"REBOUND",overtime:"FINAL WHISTLE"};
 if(play&&play.kind==="possession"){
 var playLabels={pickAndRoll:"PICK • ROLL • FINISH",giveAndGo:"PASS • CUT • RETURN",offBallScreen:"SCREEN • CURL • THREE",hornsMotion:"HORNS • READ • ATTACK",fiveOutMotion:"FIVE OUT • SPACE • DRIVE"};
-labels.possession=playLabels[play.playType]||"SET PLAY • EXECUTE";
+if(play.andOne&&play.scoringType==="freeThrow")labels.possession="AND-1 • ONE FREE THROW";
+else if(play.andOne&&play.scoringType==="fieldGoal")labels.possession="AND-1 • BASKET + FOUL";
+else if(play.scoringType==="freeThrow")labels.possession="FREE THROW";
+else labels.possession=playLabels[play.playType]||"SET PLAY • EXECUTE";
 }
 var label=play?(labels[play.kind]||String(play.kind).toUpperCase().replace(/([A-Z])/g," $1")):"HALF-COURT SET";
 rect(345,570,510,29,"#101827dd");text(label,600,590,14,"#fff0d4","center");
