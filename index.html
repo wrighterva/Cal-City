@@ -13532,7 +13532,7 @@ if(!rows.length)h+='<p class="muted">No '+title.toLowerCase()+' awarded yet. Awa
 else{h+='<table><tr><th>Season</th><th>Player</th><th>Winning total</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+Number(a.value||0)+'</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(', '):'—')+'</td></tr>');h+='</table>';}
 return h+'</div>';}
 const gameScoringRows=[];g.forEach(game=>{(Array.isArray(game&&game.playerGameStats)?game.playerGameStats:[]).forEach(p=>{if(p&&p.name)gameScoringRows.push({name:p.name,team:p.team||'',opponent:p.opponent||'',points:Number(p.points)||0,season:Number(game.year)||0,stage:game.stage||'',overtime:Number(game.overtime)||0});});});
-gameScoringRows.sort((a,b)=>b.points-a.points||b.season-a.season);const singleGameRecord=gameScoringRows[0]||null;
+gameScoringRows.sort((a,b)=>b.points-a.points||b.season-a.season||String(a.name).localeCompare(String(b.name)));const singleGameRecords=gameScoringRows.filter(row=>row.points>0).slice(0,5);
 function panel(id,title,
 rows,field,label){
 let h='<div id="'+id+'" class="record-panel">';
@@ -13599,8 +13599,8 @@ const loser=x.loser||"N/A";
 champHtml+='<div class="champ-record"><div class="champ-main">Year '+x.year+' — '+winnerName.toUpperCase()+'</div><div class="champ-mvp">🏆 '+mvp+' — MVP • '+pts+' PTS / '+reb+' REB</div><div class="champ-loser">'+loser+' • Final: '+finalScore+'</div></div>';
 });
 champHtml+='</div>';
-let singleGameHtml='<div id="recordSingleGame" class="record-panel"><h3>Most Points in a Single Game</h3>';
-if(singleGameRecord){singleGameHtml+='<div class="record-rank"><span class="rank">🏆</span><span class="name">'+String(singleGameRecord.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+' — '+singleGameRecord.team+'</span><span class="value">'+singleGameRecord.points+' PTS</span></div><p class="tiny">Opponent: '+singleGameRecord.opponent+' • Season '+singleGameRecord.season+' • '+singleGameRecord.stage+(singleGameRecord.overtime?' • '+singleGameRecord.overtime+' OT':' • Regulation')+'</p>';}else{singleGameHtml+='<p class="muted">Single-game scoring records begin accumulating with completed games in this version.</p>';}
+let singleGameHtml='<div id="recordSingleGame" class="record-panel"><h3>Most Points in a Single Game — Top 5</h3>';
+if(singleGameRecords.length){singleGameHtml+='<table><tr><th>#</th><th>Player</th><th>Team</th><th>Opponent</th><th>Season</th><th>Stage</th><th>PTS</th></tr>';singleGameRecords.forEach((row,i)=>{singleGameHtml+='<tr><td>'+(i===0?'🏆':i+1)+'</td><td><b>'+String(row.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+String(row.team).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+String(row.opponent).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+row.season+'</td><td>'+String(row.stage).replace(/&/g,'&amp;').replace(/</g,'&lt;')+(row.overtime?' • '+row.overtime+' OT':'')+'</td><td><b>'+row.points+'</b></td></tr>';});singleGameHtml+='</table>';}else{singleGameHtml+='<p class="muted">Single-game scoring records begin accumulating with completed games in this version.</p>';}
 singleGameHtml+='</div>';
 /* v5.8.311: Render only panels that still exist. The former Player Titles
  panel was intentionally removed; its stale variable reference caused a
@@ -25262,4 +25262,4 @@ renderSlots();
 <!-- v5.8.311: compact centered career-stats popup. -->\n<!-- v5.8.313: team roster career-stat buttons use capture-phase click delegation; centered name header; removed oversized top close control. -->
  
 <!-- v5.8.304: Arena brand-partner slots remain locked until the championship game is completed; then all unpurchased slots unlock for negotiated brand buyouts. Existing sponsorship ownership, payments, and revenue bonuses are preserved. -->
-Cal City Arena Brand Partners Unlock Fix | Page
+Cal City Top 5 Single-Game Scoring Fix | Page
