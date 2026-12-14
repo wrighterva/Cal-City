@@ -5,7 +5,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.284">
+<meta name="calvins-city-build" content="5.8.287">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -23102,7 +23102,7 @@ var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),
 /* v5.8.284: spectator playback is 25% slower than v5.8.250. Game-action timeline is 495,000 ms; official dice results, event order, scores and records are unchanged. */
 var play=document.getElementById("ccArenaPlay"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,duration=645120,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
-Lions:"#17191f",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
+Lions:"#30291b",Rims:"#d64b43",Dunks:"#c6a21a"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 /* Photorealistic arena background, embedded for reliable GitHub Pages loading. */
 var arenaBackdrop=new Image(),arenaBackdropReady=false;
 arenaBackdrop.onload=function(){arenaBackdropReady=true;if(!gameData)drawIdle();};
@@ -23275,6 +23275,32 @@ ctx.beginPath();ctx.moveTo(600,175);ctx.lineTo(600,500);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,65,0,Math.PI*2);ctx.stroke();
 }
  
+/* Team-specific arena identity tint. The hardwood and gameplay geometry
+   remain untouched; Rims keeps the original photographic stadium unchanged. */
+if(homeName==="Lions"||homeName==="Dunks"){
+ var arenaTint=homeName==="Lions"?"#b99a48":"#d7b321";
+ var arenaDark=homeName==="Lions"?"#241f14":"#29220b";
+ ctx.save();
+ ctx.globalAlpha=homeName==="Lions"?.22:.25;
+ ctx.fillStyle=arenaTint;
+ ctx.beginPath();
+ ctx.rect(0,0,W,190);
+ ctx.rect(0,575,W,100);
+ ctx.moveTo(0,225);ctx.lineTo(138,225);ctx.lineTo(150,320);
+ ctx.lineTo(145,565);ctx.lineTo(0,635);ctx.closePath();
+ ctx.moveTo(W,225);ctx.lineTo(W-138,225);ctx.lineTo(W-150,320);
+ ctx.lineTo(W-145,565);ctx.lineTo(W,635);ctx.closePath();
+ ctx.fill();
+ ctx.globalAlpha=.78;
+ ctx.fillStyle=arenaDark;
+ ctx.fillRect(0,190,W,7);
+ ctx.fillRect(0,575,W,7);
+ ctx.globalAlpha=.92;
+ ctx.fillStyle=arenaTint;
+ ctx.fillRect(18,330,10,120);
+ ctx.fillRect(W-28,330,10,120);
+ ctx.restore();
+}
  
 /* v5.8.284: add a first pass of seated pixel-art spectators to the two
   lower side-bowl sections marked for fan seating. The crowd stays clipped
@@ -23353,9 +23379,9 @@ ctx.restore();
 }
 function sprite(p,x,y,team,frame,active,action,facing,actionPhase){
 var jerseyPalette={
-Lions:{jersey:"#17191f",trim:"#d8b66f",dark:"#080a0e",number:"#ffffff"},
+Lions:{jersey:"#292416",trim:"#d8b66f",dark:"#0c0a06",number:"#fff8df"},
 Rims:{jersey:"#c62828",trim:"#fff1e7",dark:"#791b20",number:"#ffffff"},
-Dunks:{jersey:"#f0c928",trim:"#fff2a6",dark:"#8b6b0d",number:"#17191f"}
+Dunks:{jersey:"#d1ad20",trim:"#fff0a3",dark:"#30270a",number:"#17130a"}
 };
 var palette=jerseyPalette[team]||{jersey:colors[team]||"#8793a2",trim:"#f1e7d5",dark:"#172131",number:"#ffffff"};
 var jersey=palette.jersey,trim=palette.trim,dark=palette.dark,numberColor=palette.number;
@@ -24621,4 +24647,5 @@ if(!gameData)drawIdle();});drawIdle();
 <!-- v5.8.284: slowed spectator playback by 25%; added rebound-triggered fast-break offense and goal-side transition defense. Official event data remains authoritative. -->
  
 <!-- v5.8.284: three-point release spots pulled inside court boundaries; normal half-court possessions include a visible front-court entry before the selected set/play. -->
+<!-- v5.8.287: team-specific Lions/Dunks stadium perimeter colors; original Rims background unchanged; shared court geometry and center-logo lookup retained. -->
 <!-- v5.8.286: slows spectator playback by a further 20% across the full possession timeline; defenders visibly maintain defensive assignments earlier and contest late. Official dice results, event order, scores, and statistics remain unchanged. -->
