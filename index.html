@@ -11416,6 +11416,10 @@ else if(stage==="Championship"){
 state.playoff.championship={
 winner:g.winner.team,loser:g.loser.team}
 ;finishSeason(g.winner,g.loser);
+/* 5.8.304: Arena brand-partner slots unlock only after the championship is completed. */
+state.arenaBrandPartnersUnlocked=true;
+state.arenaBrandPartnersUnlockedAt=new Date().toISOString();
+state.arenaBrandPartnersUnlockedSeason=Number(state.year)||29;
 }
 if(auditEnabled)captureSeason29GameCashBoundary("after-game-finalization-before-save",{
 stage,a:g.A.team,b:g.B.team});
@@ -23344,6 +23348,8 @@ z-index:2147483101!important}
 #ccArenaModal .cc-arena-ad-slot:focus{outline:2px solid #f2d29b;outline-offset:2px}
 #ccArenaModal .cc-arena-ad-slot.is-sponsored{cursor:default;border-style:solid;border-color:#b48a4e;background:linear-gradient(180deg,#343020,#201b13)}
 #ccArenaModal .cc-arena-ad-slot.is-sponsored em{color:#9be0b5}
+#ccArenaModal .cc-arena-ad-slot.is-locked{cursor:not-allowed;opacity:.72;border-style:dashed}
+#ccArenaModal .cc-arena-ad-slot.is-locked em{color:#e6bd75}
  
 </style>
  
@@ -25081,6 +25087,7 @@ return name!=="TV Company"&&teamNames.indexOf(name)<0;
 function bridge(){return window.__calvinsCityBridge||null;}
 function getState(){var b=bridge();return b&&typeof b.getState==="function"?b.getState():null;}
 function saveState(){var b=bridge();if(b&&typeof b.save==="function")return b.save();return false;}
+function partnersUnlocked(st){return !!(st&&st.arenaBrandPartnersUnlocked===true);}
 function slots(st){
 st.arenaAdSlots=Array.isArray(st.arenaAdSlots)?st.arenaAdSlots:[];
 for(var i=1;i<=3;i++){
@@ -25092,21 +25099,26 @@ return st.arenaAdSlots;
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function renderSlots(){
 var st=getState();if(!st)return;
-var list=slots(st);
+var list=slots(st),unlocked=partnersUnlocked(st);
 document.querySelectorAll("#ccArenaModal [data-cc-arena-ad-slot]").forEach(function(el){
 var id=Number(el.getAttribute("data-cc-arena-ad-slot"));
 var record=list.find(function(x){return Number(x.id)===id;});
 var business=record&&record.business?String(record.business):"";
+var locked=!unlocked&&!business;
 el.classList.toggle("is-sponsored",!!business);
-el.setAttribute("aria-label",business?("Advertising slot "+id+", sponsored by "+business):("Advertising slot "+id+", available"));
-el.setAttribute("aria-disabled",business?"true":"false");
+el.classList.toggle("is-locked",locked);
+el.setAttribute("aria-label",business?("Advertising slot "+id+", sponsored by "+business):(locked?("Advertising slot "+id+", locked until after the championship game"):("Advertising slot "+id+", available")));
+el.setAttribute("aria-disabled",(business||locked)?"true":"false");
 el.innerHTML=business
 ?("<strong>"+esc(business)+"</strong><span>Official Arena Sponsor</span><em>Sponsored • Locked</em>")
+:locked
+?("<strong>AD SLOT 0"+id+"</strong><span>Brand placement</span><em>🔒 Unlocks after Championship</em>")
 :("<strong>AD SLOT 0"+id+"</strong><span>Brand placement</span><em>Available • Click to negotiate</em>");
 });
 }
 function openPurchase(id){
 var st=getState();if(!st)return;
+if(!partnersUnlocked(st)){var lockedMessage=document.getElementById("ccArenaAdPurchaseMessage");if(lockedMessage)lockedMessage.textContent="Arena brand partners unlock after the championship game is completed.";return;}
 var list=slots(st),record=list.find(function(x){return Number(x.id)===Number(id);});
 if(!record||record.business)return;
 selectedSlot=Number(id);
@@ -25125,6 +25137,7 @@ function closePurchase(){modal.style.display="none";selectedSlot=null;}
 function confirmPurchase(){
 var st=getState(),b=bridge();if(!st||!b){return;}
 var msg=document.getElementById("ccArenaAdPurchaseMessage");
+if(!partnersUnlocked(st)){msg.textContent="Arena brand partners unlock after the championship game is completed.";return;}
 var company=String(document.getElementById("ccArenaAdBuyer").value||"");
 var price=Math.round(Number(document.getElementById("ccArenaAdPrice").value)*100)/100;
 if(!selectedSlot){msg.textContent="Choose an available slot.";return;}
@@ -25247,4 +25260,6 @@ renderSlots();
 <!-- v5.8.309: clickable Career Stats on team rosters and Free Agents; career averages from saved Citizen totals, season/team splits from official game logs. -->
  
 <!-- v5.8.311: compact centered career-stats popup. -->\n<!-- v5.8.313: team roster career-stat buttons use capture-phase click delegation; centered name header; removed oversized top close control. -->
-Cal City Official Box Score Fix  |  Page
+ 
+<!-- v5.8.304: Arena brand-partner slots remain locked until the championship game is completed; then all unpurchased slots unlock for negotiated brand buyouts. Existing sponsorship ownership, payments, and revenue bonuses are preserved. -->
+Cal City Arena Brand Partners Unlock Fix | Page
