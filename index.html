@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.306: sponsored arena ad slots are now tappable to change sponsors; prior deal history is retained and no automatic refund is made. -->\n<!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. -->\n<!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
+<!-- CAL CITY v5.8.316: after the final 00:00.0 display, records are finalized and all players reset to center-court jump-ball formation; no quarter-end resets. -->\n<!-- CAL CITY v5.8.306: sponsored arena ad slots are now tappable to change sponsors; prior deal history is retained and no automatic refund is made. -->\n<!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. -->\n<!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
 <!-- CAL CITY v5.8.288: restores one shared Rims photographic arena for every matchup; keeps dynamic center-court home-team logo lookup and existing home-team accent; removes experimental Lions/Dunks stadium tint variations. -->
 <!-- CAL CITY v5.8.308: 2% independent chance per team per completed game; one And-1 maximum per team per game, attached to a made 2PT/3PT basket. -->
@@ -6171,7 +6171,7 @@ requestAnimationFrame(function(){
 window.scrollTo(0,teamPageScrollY);});
 }
  
-/* v5.8.313: PTS/G and REB/G use Season 53+ official game logs only; equal-width career averages; newest-first history. Reusable player career-stats viewer. Career totals come from
+/* v5.8.315: And-1 pop-up plays after basket/foul and fully clears before the free throw; PTS/G and REB/G use Season 53+ official game logs only; equal-width career averages; newest-first history. Reusable player career-stats viewer. Career totals come from
 saved Citizen records; season/team splits come only from official game logs. */
 (function(){
 "use strict";
@@ -24841,6 +24841,36 @@ actorAction=play.kind==="rebound"?"rebound":play.kind;}
 /* Simulation coordinates are mapped onto the perspective-correct court footprint. */
 sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,elapsed,a===active,actorAction,a.dir,actionPhase);
 });
+/* Quick center-court And-1 celebration: appear on the made basket's finish
+  and remain briefly into its one-shot free throw, then clear automatically. */
+var andOneBannerVisible=!!(play&&play.andOne&&play.kind==="possession"&&
+play.scoringType==="fieldGoal"&&actionPhase>=.78&&actionPhase<.995);
+if(andOneBannerVisible){
+var andOnePlayer=data.teams[play.team]&&(data.teams[play.team].players||[])[play.player];
+var andOneName=String(andOnePlayer&&andOnePlayer.name||"");
+var andOneShake=Math.sin(elapsed*.11)*3.2;
+var andOneIn=Math.min(1,Math.max(0,(actionPhase-.78)/.045));
+var andOneOut=Math.min(1,Math.max(0,(.995-actionPhase)/.055));
+var andOneAlpha=Math.min(andOneIn,andOneOut);
+ctx.save();
+ctx.globalAlpha=andOneAlpha;
+ctx.translate(andOneShake,0);
+ctx.fillStyle="rgba(7,13,22,.88)";
+ctx.strokeStyle="#f4c45e";
+ctx.lineWidth=2;
+ctx.fillRect(458,253,284,66);
+ctx.strokeRect(458,253,284,66);
+ctx.fillStyle="#f5c85f";
+ctx.font="900 27px Arial";
+ctx.textAlign="center";ctx.textBaseline="middle";
+ctx.shadowColor="rgba(245,190,70,.75)";ctx.shadowBlur=10;
+ctx.fillText("AND 1",600,275);
+ctx.shadowBlur=0;
+ctx.fillStyle="#ffffff";
+ctx.font="bold 13px Arial";
+ctx.fillText("by "+andOneName,600,301);
+ctx.restore();
+}
 if(active){
 var phase=actionPhase,teamDir=active.dir,hoopX=teamDir>0?1075:125,hoopY=275;
 var carrier=handler||active,bx=carrier.x+teamDir*24,by=carrier.y+8+Math.abs(Math.sin(elapsed/150))*12;
@@ -25054,16 +25084,49 @@ if(data.ot)html+='<p class="tiny">Overtime periods: '+data.ot+'</p>';box.innerHT
 function setSkipEnabled(on){
 skipButtons.forEach(function(b){
 b.disabled=!on;});}
+function gameFullyResolved(data,elapsed){
+/* The arena may show 00:00 and reset only after the engine has a final,
+  non-tied result AND every recorded overtime play has reached the end
+  of the replay timeline. Regulation ties therefore cannot trigger an
+  early reset while overtime remains to be shown. */
+if(!data||!data.winner||!Array.isArray(data.teams)||data.teams.length<2)return false;
+var a=Number(data.teams[0].score)||0,b=Number(data.teams[1].score)||0;
+if(a===b)return false;
+var progress=Math.max(0,Math.min(1,(elapsed-3600)/600000));
+var finalPeriodProgress=progress>=1?1:Math.max(0,progress*4-3);
+var plays=data._plays||[];
+for(var i=0;i<plays.length;i++){
+var ev=plays[i];
+if(ev&&ev.overtime&&Number(ev.localTime)>finalPeriodProgress)return false;
+}
+return true;
+}
 function completeGame(){
-finished=true;paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=true;pauseButton.textContent="⏸ Pause";}setSkipEnabled(false);box.hidden=false;renderBox(gameData,gameData._plays||[],1);
-play.disabled=false;play.textContent="▶ PLAY NEXT SCHEDULED GAME";
-status.textContent=gameData.winner+" game complete. The Official Box Score now matches the saved game result and player records.";
+if(finished)return;
+finished=true;paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=true;pauseButton.textContent="⏸ Pause";}setSkipEnabled(false);box.hidden=false;
+/* This function is reached only after the final result is non-tied and all
+  recorded overtime plays have completed. Lock in the official records while
+  the arena clock is visibly at 00:00.0. */
+renderBox(gameData,gameData._plays||[],1);
+drawFrame(gameData,duration);
+status.textContent=gameData.winner+" game complete. Final statistics and player records are recorded. Clock 00:00.0.";
+/* Hold the final-zero display briefly, then reset all six players to the
+  center-court opening jump-ball formation exactly once for the next game. */
+setTimeout(function(){
 drawReadyForTipoff(gameData);
+play.disabled=false;play.textContent="▶ PLAY NEXT SCHEDULED GAME";
+status.textContent=gameData.winner+" game complete. Final records are saved; players are reset at center court and ready for the next jump ball.";
+},650);
 }
 function animate(data){
 gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now();if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out.";frameLoop=function(now){
 if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/600000)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
-drawFrame(data,duration);completeGame();}
+drawFrame(data,duration);
+if(gameFullyResolved(data,elapsed))completeGame();
+else{
+status.textContent="Waiting for the final overtime result to be fully completed before resetting the arena.";
+animationId=requestAnimationFrame(frameLoop);
+}}
 }
 ;animationId=requestAnimationFrame(frameLoop);}
 function seek(progress,label){
