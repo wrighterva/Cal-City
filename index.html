@@ -786,6 +786,24 @@ color:#9eabba;
 margin-bottom:4px}
 .team-stat strong{
 font-size:16px}
+/* v5.8.312: compact Team Records modal and leaderboards */
+#teamRecordsModal .modalbox{width:min(92vw,390px);max-height:76vh;padding:12px!important}
+#teamRecordsModal .modalbox>h2{font-size:19px;margin:0 0 8px}
+#teamRecordsModal #teamRecordsModalBody{padding:0!important;max-height:none}
+#teamRecordsModal #teamRecordCategoryGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;margin:0 0 8px!important}
+#teamRecordsModal .team-record-category{min-width:0;min-height:34px!important;padding:5px 3px!important;font-size:10px!important;line-height:1.15;white-space:normal}
+#teamRecordsModal #teamRecordDetail{padding:7px!important;min-height:0!important}
+#teamRecordsModal #teamRecordDetail h4{font-size:13px;margin:0 0 4px!important}
+#teamRecordsModal #teamRecordDetail .team-note{font-size:10px;line-height:1.25;margin:0 0 5px!important}
+#teamRecordsModal .team-table-wrap{overflow-x:hidden;border-radius:7px}
+#teamRecordsModal .team-table{width:100%;min-width:0!important;table-layout:fixed;font-size:11px}
+#teamRecordsModal .team-table th,#teamRecordsModal .team-table td{padding:4px 5px!important;white-space:normal;line-height:1.2}
+#teamRecordsModal .team-table th:first-child,#teamRecordsModal .team-table td:first-child{width:28px;text-align:center}
+#teamRecordsModal .team-table th:nth-child(2),#teamRecordsModal .team-table td:nth-child(2){min-width:0!important;width:auto;overflow-wrap:anywhere}
+#teamRecordsModal .team-table th:last-child,#teamRecordsModal .team-table td:last-child{width:64px;text-align:right;font-weight:800}
+#teamRecordsModal #teamRecordExpandAll{margin-top:6px!important;padding:6px 9px;min-height:32px;font-size:11px}
+#teamRecordsModal #teamRecordAllLeaders{margin-top:6px!important}
+@media(max-width:430px){#teamRecordsModal .team-record-category{font-size:9px!important}#teamRecordsModal .team-table th,#teamRecordsModal .team-table td{padding:4px 3px!important}}
 .team-table-wrap{
 width:100%;
 overflow-x:auto;
@@ -6189,7 +6207,7 @@ var pct=function(m,a){return a>0?((m/a)*100).toFixed(1)+"%":"—";};
 var gp=n(citizen.careerGamesPlayed),pts=n(citizen.careerPts),reb=n(citizen.careerRebs);
 var fgm=n(citizen.careerFGM),fga=n(citizen.careerFGA),tpm=n(citizen.careerTPM),tpa=n(citizen.careerTPA),ftm=n(citizen.careerFTM),fta=n(citizen.careerFTA);
 var html='<div id="playerCareerStatsModal" role="dialog" aria-modal="true" aria-labelledby="playerCareerStatsTitle" style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:14px"><div style="width:min(92vw,520px);max-height:78vh;overflow:auto;background:#111a27;color:#edf2f8;border:1px solid #43536a;border-radius:13px;padding:14px;box-shadow:0 18px 60px rgba(0,0,0,.5)">';
-html+='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h2 id="playerCareerStatsTitle" style="margin:0;font-size:19px">'+escCareer(name)+'</h2></div><button type="button" id="closePlayerCareerStats" aria-label="Close career stats">✕</button></div><div style="height:1px;background:#52647a;margin:10px 0 12px"></div>';
+html+='<div style="text-align:center"><h2 id="playerCareerStatsTitle" style="margin:0;font-size:19px;text-align:center">'+escCareer(name)+'</h2></div><div style="height:1px;background:#52647a;margin:10px 0 12px"></div>';
 html+='<h3 style="margin:5px 0 7px;font-size:14px">Career Averages</h3><div class="team-table-wrap"><table class="team-table"><tr><th>GP</th><th>PTS/G</th><th>REB/G</th><th>FG%</th><th>3P%</th><th>FT%</th></tr><tr><td>'+gp+'</td><td>'+(gp?fmt(pts/gp):"—")+'</td><td>'+(gp?fmt(reb/gp):"—")+'</td><td>'+pct(fgm,fga)+'</td><td>'+pct(tpm,tpa)+'</td><td>'+pct(ftm,fta)+'</td></tr></table></div>';
 html+='<p class="team-note">Career totals: '+pts+' PTS • '+reb+' REB • '+fgm+'/'+fga+' FG • '+tpm+'/'+tpa+' 3PT • '+ftm+'/'+fta+' FT</p><h3 style="margin:13px 0 7px;font-size:14px">Season-by-Season History</h3>';
 if(!seasonRows.length)html+='<p class="muted">No individual season game logs are available for this player yet. Saved career totals above are still shown.</p>';
@@ -6200,15 +6218,33 @@ html+='</table></div><p class="team-note">Season rows are calculated from availa
 }
 html+='<div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closePlayerCareerStatsBottom">Close</button></div></div></div>';
 var old=document.getElementById("playerCareerStatsModal");if(old)old.remove();
+/* Lock the page behind the dialog, including iOS Safari's body scrolling. */
+var root=document.documentElement,body=document.body;
+var scrollY=window.pageYOffset||root.scrollTop||body.scrollTop||0;
+var saved={scrollY:scrollY,rootOverflow:root.style.overflow,bodyOverflow:body.style.overflow,
+bodyPosition:body.style.position,bodyTop:body.style.top,bodyLeft:body.style.left,
+bodyRight:body.style.right,bodyWidth:body.style.width,bodyTouchAction:body.style.touchAction};
+root.style.overflow="hidden";body.style.overflow="hidden";body.style.position="fixed";
+body.style.top=(-scrollY)+"px";body.style.left="0";body.style.right="0";body.style.width="100%";
+body.style.touchAction="none";
 document.body.insertAdjacentHTML("beforeend",html);
-function close(){var modal=document.getElementById("playerCareerStatsModal");if(modal)modal.remove();}
-document.getElementById("closePlayerCareerStats").addEventListener("click",close);
+var modal=document.getElementById("playerCareerStatsModal");
+var panel=modal&&modal.firstElementChild;
+if(panel){panel.style.overscrollBehavior="contain";panel.style.webkitOverflowScrolling="touch";panel.style.touchAction="pan-y";}
+var closed=false;
+function close(){if(closed)return;closed=true;var active=document.getElementById("playerCareerStatsModal");if(active)active.remove();
+root.style.overflow=saved.rootOverflow;body.style.overflow=saved.bodyOverflow;body.style.position=saved.bodyPosition;
+body.style.top=saved.bodyTop;body.style.left=saved.bodyLeft;body.style.right=saved.bodyRight;body.style.width=saved.bodyWidth;body.style.touchAction=saved.bodyTouchAction;
+window.scrollTo(0,saved.scrollY);document.removeEventListener("keydown",onKeyDown,true);
+}
+function onKeyDown(e){if(e.key==="Escape"){e.preventDefault();close();}}
+document.addEventListener("keydown",onKeyDown,true);
 document.getElementById("closePlayerCareerStatsBottom").addEventListener("click",close);
-document.getElementById("playerCareerStatsModal").addEventListener("click",function(e){if(e.target===this)close();});
+modal.addEventListener("click",function(e){if(e.target===modal)close();});
 };
 if(!window.__playerCareerStatsClickBound){
 window.__playerCareerStatsClickBound=true;
-document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest(".career-stats-trigger"):null;if(b)window.openPlayerCareerStats(b.getAttribute("data-career-player"));});
+document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest(".career-stats-trigger"):null;if(b){e.preventDefault();window.openPlayerCareerStats(b.getAttribute("data-career-player"));}},true);
 }
 })();
  
@@ -6328,7 +6364,7 @@ function teamRecordTableRows(rows,field,unit){if(!rows.length)return '<tr><td co
 const titleLeaderRows=Object.entries(titleCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
 const allTeamRecordCategories=teamRecordRows.concat([['Most Titles with '+t.name,titleLeaderRows.map(x=>({name:x[0],titles:x[1]})),'titles','Titles']]);
 const teamRecordsPanel='<div style="text-align:center;margin:7px 0 9px"><button type="button" id="teamRecordsToggle" class="secondary" style="display:inline-block;padding:5px 13px;font-size:12px;min-height:0">Team Records</button></div>';
-const teamRecordsModalContent='<h3 style="text-align:center;margin:0 0 5px">'+t.name+' Team Records</h3><p class="team-note" style="text-align:center;margin:0 0 12px">Choose a record category to view its Top 3. Expand the leaderboard to see every recorded player.</p><div id="teamRecordCategoryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin-bottom:12px">'+allTeamRecordCategories.map((r,i)=>'<button type="button" class="secondary team-record-category" data-team-record-index="'+i+'" style="white-space:normal;min-height:42px">'+r[0]+'</button>').join('')+'</div><div id="teamRecordDetail" class="card" style="padding:10px;min-height:72px"><p class="team-note" style="text-align:center">Select a record above to see its leaders.</p></div><p class="team-note">Records are accumulated separately for this team. A player can hold records for multiple teams. Shooting records use recorded makes and attempts; older games without shooting detail are not estimated.</p>';
+const teamRecordsModalContent='<h3 style="text-align:center;margin:0 0 4px">'+t.name+' Team Records</h3><p class="team-note" style="text-align:center;margin:0 0 7px;font-size:10px">Select a category to see the top three.</p><div id="teamRecordCategoryGrid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px">'+allTeamRecordCategories.map((r,i)=>'<button type="button" class="secondary team-record-category" data-team-record-index="'+i+'" style="white-space:normal;min-height:34px;padding:5px 3px;font-size:10px;line-height:1.15">'+r[0]+'</button>').join('')+'</div><div id="teamRecordDetail" class="card" style="padding:7px;min-height:0"><p class="team-note" style="text-align:center;font-size:10px">Choose a category above.</p></div>';
 document.getElementById("teamPageBody").innerHTML=
 '<div class="team-head"><div class="team-stat"><small>Cash</small><strong>$'+getLiveTeamCash(t.key)+'M</strong></div><div class="team-stat"><small>Arena</small><strong>'+t.arena+'</strong></div><div class="team-stat"><small>Record</small><strong>'+standings.w+'-'+standings.l+'</strong></div><div class="team-stat"><small>Points For</small><strong>'+(standings.ptsFor||0)+'</strong></div><div class="team-stat"><small>Points Against</small><strong>'+(standings.ptsAgainst||0)+'</strong></div><div class="team-stat"><small>🏆 Champs</small><strong>'+((({
 Lions:12,Rims:9,Dunks:7})[t.key]||0)+(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards.filter(a=>Number(a&&a.season||0)>28&&a.champion===t.key).length:0))+'</strong></div></div>'+teamRecordsPanel+stakePanel+rosterTable;
@@ -25166,4 +25202,4 @@ renderSlots();
  
 <!-- v5.8.309: clickable Career Stats on team rosters and Free Agents; career averages from saved Citizen totals, season/team splits from official game logs. -->
  
-<!-- v5.8.311: compact centered career-stats popup with player name header, divider, and close controls. -->
+<!-- v5.8.311: compact centered career-stats popup. -->\n<!-- v5.8.313: team roster career-stat buttons use capture-phase click delegation; centered name header; removed oversized top close control. -->
