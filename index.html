@@ -13562,11 +13562,16 @@ champHtml+='</div>';
 let singleGameHtml='<div id="recordSingleGame" class="record-panel"><h3>Most Points in a Single Game</h3>';
 if(singleGameRecord){singleGameHtml+='<div class="record-rank"><span class="rank">🏆</span><span class="name">'+String(singleGameRecord.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+' — '+singleGameRecord.team+'</span><span class="value">'+singleGameRecord.points+' PTS</span></div><p class="tiny">Opponent: '+singleGameRecord.opponent+' • Season '+singleGameRecord.season+' • '+singleGameRecord.stage+(singleGameRecord.overtime?' • '+singleGameRecord.overtime+' OT':' • Regulation')+'</p>';}else{singleGameHtml+='<p class="muted">Single-game scoring records begin accumulating with completed games in this version.</p>';}
 singleGameHtml+='</div>';
-/* No separate Player Titles panel; championship history is shown in the existing title/championship records. */
-body.innerHTML=seasonLeadersHtml+seasonAwardPanel("recordScoringTitles","Scoring Titles","Scoring Title")+seasonAwardPanel("recordReboundTitles","Rebound Titles","Rebound Title")+seasonAwardPanel("record3PTTitles","3PT Titles","3PT Title")+singleGameHtml +
+/* v5.8.311: Render only panels that still exist. The former Player Titles
+  panel was intentionally removed; its stale variable reference caused a
+  ReferenceError and prevented every Records/HOF panel from rendering. */
+body.innerHTML=seasonLeadersHtml+
+seasonAwardPanel("recordScoringTitles","Scoring Titles","Scoring Title")+
+seasonAwardPanel("recordReboundTitles","Rebound Titles","Rebound Title")+
+seasonAwardPanel("record3PTTitles","3PT Titles","3PT Title")+
+singleGameHtml+
 panel("recordPoints","All-Time Points Leaders — Top 10",points,"careerPts","PTS")+
-panel("recordRebounds","All-Time Rebounds Leaders — Top 10",rebounds,"careerRebs","REB")
-+
+panel("recordRebounds","All-Time Rebounds Leaders — Top 10",rebounds,"careerRebs","REB")+
 panel("recordTitles","Championship Leaders — Top 5",titles,"championships","Titles")+
 panel("recordMvp","MVP Leaders — Top 5",mvps,"mvps","MVPs")+
 shootingPanel("recordFGM","All-Time Field Goals Made — Top 10",fieldGoalsMade,"careerFGM","careerFGA","made")+
@@ -13575,23 +13580,14 @@ shootingPanel("record3PM","All-Time Three-Pointers Made — Top 10",threesMade,"
 shootingPanel("record3PCT","All-Time Three-Point Percentage — Top 10",threePointPct,"careerTPM","careerTPA","pct")+
 shootingPanel("recordFTM","All-Time Free Throws Made — Top 10",freeThrowsMade,"careerFTM","careerFTA","made")+
 shootingPanel("recordFTPCT","All-Time Free-Throw Percentage — Top 10",freeThrowPct,"careerFTM","careerFTA","pct")+
-hofHtml+
-champHtml+
-playerTitlesHtml;
-const tabs=[
-["recordTabSingleGame","recordSingleGame"],["recordTabPoints","recordPoints"],["recordTabRebounds","recordRebounds"],["recordTabTitles","recordTitles"],["recordTabMVP","recordMvp"],["recordTabFGM","recordFGM"],["recordTabFGPCT","recordFGPCT"],["recordTab3PM","record3PM"],["recordTab3PCT","record3PCT"],["recordTabFTM","recordFTM"],["recordTabFTPCT","recordFTPCT"],["recordTabChamps","recordChamps"]
-];
-function activateRecordPanel(buttonId,panelId){
-tabs.forEach(pair=>{const b=document.getElementById(pair[0]),p=document.getElementById(pair[1]);if(b)b.classList.toggle("active",pair[0]===buttonId);if(p)p.classList.toggle("active",pair[1]===panelId);});
-[["recordTabScoringTitles","recordScoringTitles"],["recordTabReboundTitles","recordReboundTitles"],["recordTab3PTTitles","record3PTTitles"],["recordTabSeasonLeaders","recordSeasonLeaders"]].forEach(pair=>{const b=document.getElementById(pair[0]),p=document.getElementById(pair[1]);if(b)b.classList.toggle("active",pair[0]===buttonId);if(p)p.classList.toggle("active",pair[1]===panelId);});
-}
-tabs.forEach(pair=>{const btn=document.getElementById(pair[0]);if(btn)btn.onclick=()=>activateRecordPanel(pair[0],pair[1]);});
-const awardToggle=document.getElementById("recordTabSeasonAwards"),awardSubtabs=document.getElementById("seasonAwardSubtabs");
-if(awardToggle&&awardSubtabs)awardToggle.onclick=()=>{const open=awardSubtabs.style.display!=="flex";awardSubtabs.style.display=open?"flex":"none";awardToggle.classList.toggle("active",open);};
-[["recordTabScoringTitles","recordScoringTitles"],["recordTabReboundTitles","recordReboundTitles"],["recordTab3PTTitles","record3PTTitles"],["recordTabSeasonLeaders","recordSeasonLeaders"]].forEach(pair=>{const btn=document.getElementById(pair[0]);if(btn)btn.onclick=()=>activateRecordPanel(pair[0],pair[1]);});
-document.getElementById("recordSeasonLeaders").classList.remove("active");
-document.getElementById("recordTabPoints").classList.add("active");
-document.getElementById("recordPoints").classList.add("active");
+hofHtml+champHtml;
+/* The single delegated controller below owns every tab. Avoid assigning
+  per-render onclick handlers here: renderRecords runs every time the modal
+  opens and those legacy handlers competed with the document capture handler. */
+const defaultTab=document.getElementById("recordTabPoints");
+const defaultPanel=document.getElementById("recordPoints");
+if(defaultTab)defaultTab.classList.add("active");
+if(defaultPanel)defaultPanel.classList.add("active");
 }
  
 /* v5.8.306: Robust Records tab activation.
@@ -25170,4 +25166,4 @@ renderSlots();
  
 <!-- v5.8.309: clickable Career Stats on team rosters and Free Agents; career averages from saved Citizen totals, season/team splits from official game logs. -->
  
-<!-- v5.8.310: compact centered career-stats popup with player name header, divider, and close controls. -->
+<!-- v5.8.311: compact centered career-stats popup with player name header, divider, and close controls. -->
