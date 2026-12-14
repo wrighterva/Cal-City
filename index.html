@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.292: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
+<!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
 <!-- CAL CITY v5.8.288: restores one shared Rims photographic arena for every matchup; keeps dynamic center-court home-team logo lookup and existing home-team accent; removes experimental Lions/Dunks stadium tint variations. -->
-<!-- CAL CITY — ARENA UPDATE v5.77.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.77.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
+<!-- CAL CITY v5.8.297: Season Leaders and individual seasonal award tabs. CAL CITY — ARENA UPDATE v5.77.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.77.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
 <html lang="en">
 <!-- CALVIN'S CITY — VERSION 5.8.85:
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
@@ -6247,9 +6247,23 @@ const teamHolders=stockRecord?Object.entries(stockRecord.holdings||{
 name:(stockRecord.ownerNames&&stockRecord.ownerNames[key])||key.replace(/^LEGACY:/,"").replace(/\b\w/g,m=>m.toUpperCase()),shares:Number(n),stake:Number(n)/5})).sort((a,b)=>b.shares-a.shares):[];
 const stakePanel='<div class="card" data-public-share-stakes="'+t.key+'" style="margin:10px 0;padding:12px"><h3 style="margin:0 0 8px">📊 Public Share Stakes</h3><p class="team-note">Public stockholders own shares in this team; this is separate from team cash and business ownership.</p>'+(teamHolders.length?'<div class="team-table-wrap"><table class="team-table"><tr><th>Shareholder</th><th>Shares</th><th>Stake</th></tr>'+teamHolders.map(h=>'<tr><td>'+String(h.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+h.shares+'</td><td>'+h.stake.toFixed(2)+'%</td></tr>').join('')+'</table></div>':'<p class="team-note">No public shares are currently recorded as purchased.</p>')+'<p class="team-note">Shares available: '+(stockRecord?Math.max(0,500-teamHolders
 .reduce((sum,h)=>sum+h.shares,0)):500)+' / 500</p></div>';
+/* v5.8.296: Team records are calculated from player game logs by the team
+for which each performance was recorded. Career totals from other teams are
+never included. Shooting splits are available only where the game log saved
+made/attempted totals; older point/rebound-only rows remain usable. */
+const teamGameRows=(pageState.records&&Array.isArray(pageState.records.gameRecords)?pageState.records.gameRecords:[]).flatMap(game=>(Array.isArray(game&&game.playerGameStats)?game.playerGameStats:[]).filter(p=>p&&p.team===t.key&&p.name).map(p=>({name:String(p.name),points:Number(p.points)||0,rebounds:Number(p.rebounds)||0,fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
+const teamPlayerTotals={};teamGameRows.forEach(row=>{const x=teamPlayerTotals[row.name]||(teamPlayerTotals[row.name]={name:row.name,points:0,rebounds:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0});['points','rebounds','fgm','fga','tpm','tpa','ftm','fta'].forEach(k=>x[k]+=row[k]);});
+const teamLeaders=Object.values(teamPlayerTotals);
+const bestFor=(key,requiresAttempts)=>teamLeaders.filter(p=>(Number(p[key])||0)>0&&(!requiresAttempts||p[requiresAttempts]>0)).sort((a,b)=>(b[key]||0)-(a[key]||0)||(b[requiresAttempts]||0)-(a[requiresAttempts]||0))[0]||null;
+const pctText=(p,made,att)=>p&&p[att]>0?((p[made]/p[att])*100).toFixed(1)+'%':'—';
+const titleCounts={};(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards:[]).forEach(a=>{if(!a||a.champion!==t.key||!Array.isArray(a.players))return;a.players.forEach(name=>{const n=String(name||'').trim();if(n)titleCounts[n]=(titleCounts[n]||0)+1;});});
+const titleLeader=Object.entries(titleCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]||null;
+const teamRecordRows=[['Most Points',bestFor('points'),'points','PTS'],['Most Rebounds',bestFor('rebounds'),'rebounds','REB'],['Most Field Goals Made',bestFor('fgm'),'fgm','FGM'],['Best Field-Goal %',bestFor('fgm','fga'),'fgm','FG%'],['Most 3-Pointers Made',bestFor('tpm'),'tpm','3PM'],['Best 3-Point %',bestFor('tpm','tpa'),'tpm','3P%'],['Most Free Throws Made',bestFor('ftm'),'ftm','FTM'],['Best Free-Throw %',bestFor('ftm','fta'),'ftm','FT%']];
+const teamRecordsPanel='<div style="text-align:center;margin:7px 0 9px"><button type="button" id="teamRecordsToggle" class="secondary" style="display:inline-block;padding:5px 13px;font-size:12px;min-height:0">Team Records</button></div><div id="teamRecordsPanel" class="card" style="display:none;margin:0 0 10px;padding:10px"><h3 style="margin:0 0 7px;text-align:center">'+t.name+' Team Records</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Record</th><th>Player</th><th>Team Total</th></tr>'+teamRecordRows.map(r=>{const p=r[1],v=p?(r[3]==='FG%'?pctText(p,'fgm','fga'):r[3]==='3P%'?pctText(p,'tpm','tpa'):r[3]==='FT%'?pctText(p,'ftm','fta'):String(p[r[2]]||0)+' '+r[3]):'—';return '<tr><td>'+r[0]+'</td><td>'+(p?String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'—')+'</td><td>'+v+'</td></tr>';}).join('')+'<tr><td>Most Titles with '+t.name+'</td><td>'+(titleLeader?String(titleLeader[0]).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'—')+'</td><td>'+(titleLeader?titleLeader[1]+' TITLES':'—')+'</td></tr></table></div><p class="team-note">Records are accumulated separately for this team. A player can hold records for multiple teams. Shooting records use recorded makes and attempts; older games without shooting detail are not estimated.</p></div>';
 document.getElementById("teamPageBody").innerHTML=
 '<div class="team-head"><div class="team-stat"><small>Cash</small><strong>$'+getLiveTeamCash(t.key)+'M</strong></div><div class="team-stat"><small>Arena</small><strong>'+t.arena+'</strong></div><div class="team-stat"><small>Record</small><strong>'+standings.w+'-'+standings.l+'</strong></div><div class="team-stat"><small>Points For</small><strong>'+(standings.ptsFor||0)+'</strong></div><div class="team-stat"><small>Points Against</small><strong>'+(standings.ptsAgainst||0)+'</strong></div><div class="team-stat"><small>🏆 Champs</small><strong>'+((({
-Lions:12,Rims:9,Dunks:7})[t.key]||0)+(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards.filter(a=>Number(a&&a.season||0)>28&&a.champion===t.key).length:0))+'</strong></div></div>'+stakePanel+rosterTable;
+Lions:12,Rims:9,Dunks:7})[t.key]||0)+(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards.filter(a=>Number(a&&a.season||0)>28&&a.champion===t.key).length:0))+'</strong></div></div>'+teamRecordsPanel+stakePanel+rosterTable;
+const teamRecordsToggle=document.getElementById('teamRecordsToggle'),teamRecordsContent=document.getElementById('teamRecordsPanel');if(teamRecordsToggle&&teamRecordsContent)teamRecordsToggle.onclick=()=>{const open=teamRecordsContent.style.display==='none';teamRecordsContent.style.display=open?'block':'none';teamRecordsToggle.classList.toggle('active',open);};
 lockTeamPageScroll();
 document.getElementById("teamPageModal").classList.add("show");
 const franchiseSave=document.getElementById("saveTeamFranchise");
@@ -10477,8 +10491,11 @@ return 0;
 });
 }
 function recordHistoryGame(g,stage){
-const mvp=g.winner.players.slice().sort((a,b)=>b.pts-a.pts)[0];state.records.gameRecords.push({
-year:state.year,stage,a:g.A.team,b:g.B.team,winner:g.winner.team,loser:g.loser.team,scoreA:g.A.score,scoreB:g.B.score,championMvp:stage==="Championship"?mvp.name:null,mvpPts:stage==="Championship"?mvp.pts:null,mvpRebs:stage==="Championship"?mvp.rebs:null,spread:null,spreadWinner:null,moneylineA:null,moneylineB:null,winningMoneyline:null,bettingResult:null})}
+const mvp=g.winner.players.slice().sort((a,b)=>b.pts-a.pts)[0];
+/* 5.8.295: Keep official player box-score totals in each permanent game record. */
+const playerGameStats=[g.A,g.B].flatMap(teamGame=>(teamGame.players||[]).map(p=>({name:p.name,team:teamGame.team,opponent:teamGame===g.A?g.B.team:g.A.team,points:Number(p.pts)||0,rebounds:Number(p.rebs)||0,fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
+state.records.gameRecords.push({year:state.year,stage,a:g.A.team,b:g.B.team,winner:g.winner.team,loser:g.loser.team,scoreA:g.A.score,scoreB:g.B.score,championMvp:stage==="Championship"?mvp.name:null,mvpPts:stage==="Championship"?mvp.pts:null,mvpRebs:stage==="Championship"?mvp.rebs:null,playerGameStats,overtime:Number(g.ot)||0,spread:null,spreadWinner:null,moneylineA:null,moneylineB:null,winningMoneyline:null,bettingResult:null});
+}
 /* 4.18.0:
 Final opening-state integrity pass. The season reset above is
 one-time and preserves permanent Seasons 1-28. Normalize Wall's single
@@ -11130,6 +11147,31 @@ championshipRow.mvpPts=mvpPlayer?Number(mvpPlayer.pts)||0:0;
 championshipRow.mvpRebs=mvpPlayer?Number(mvpPlayer.rebs)||0:0;
 }
 }
+/* v5.8.297: End-of-season individual statistical titles. Season totals are
+  calculated from official completed game box scores, including postseason.
+  Ties are shared; each player receives a separate permanent award entry. */
+function recordSeasonStatTitles(season){
+ state.individualSeasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
+ const y=Number(season)||0;
+ const existing=new Set(state.individualSeasonAwards.filter(a=>Number(a&&a.season)===y).map(a=>String(a.category||'')));
+ const totals=new Map();
+ (state.records&&Array.isArray(state.records.gameRecords)?state.records.gameRecords:[])
+   .filter(g=>Number(g&&g.year)===y)
+   .forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{
+     if(!p||!p.name)return;
+     const key=String(p.name).trim();if(!key)return;
+     const row=totals.get(key)||{player:key,points:0,rebounds:0,threes:0,teams:new Set()};
+     row.points+=Number(p.points)||0;row.rebounds+=Number(p.rebounds)||0;row.threes+=Number(p.tpm)||0;
+     if(p.team)row.teams.add(String(p.team));totals.set(key,row);
+   }));
+ const rows=Array.from(totals.values());
+ [['Scoring Title','points'],['Rebound Title','rebounds'],['3PT Title','threes']].forEach(([category,key])=>{
+   if(existing.has(category))return;
+   const max=rows.reduce((m,r)=>Math.max(m,Number(r[key])||0),0);
+   if(max<=0)return;
+   rows.filter(r=>(Number(r[key])||0)===max).forEach(r=>state.individualSeasonAwards.push({season:y,category,player:r.player,value:max,teams:Array.from(r.teams)}));
+ });
+}
 function finishSeason(champ,runnerUp){
 /* 4.17.105: Game winner/runner-up are team-game objects. Store team names
 in season summary fields so the Current Season card never renders
@@ -11138,6 +11180,7 @@ const championTeam=(champ&&typeof champ==="object")?(champ.team||champ.name||"")
 const runnerUpTeam=(runnerUp&&typeof runnerUp==="object")?(runnerUp.team||runnerUp.name||""):String(runnerUp||"");
 const mvpPlayer=(champ&&Array.isArray(champ.players)?champ.players:[]).slice().sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0))[0];
 const mvp=mvpPlayer?mvpPlayer.name:"N/A";
+recordSeasonStatTitles(Number(state.year)||0);
 recordChampionshipAwards(champ);
 applyChampionshipPayouts(championTeam,runnerUpTeam);
 state.lastSeason={
@@ -13328,6 +13371,33 @@ const freeThrowsMade=recordPlayers.filter(p=>Number(p.careerFTA)>0).slice().sort
 const threePointPct=recordPlayers.filter(p=>Number(p.careerTPA)>0).slice().sort((x,y)=>((Number(y.careerTPM)||0)/(Number(y.careerTPA)||1))-((Number(x.careerTPM)||0)/(Number(x.careerTPA)||1))||(Number(y.careerTPA)||0)-(Number(x.careerTPA)||0)).slice(0,10);
 const freeThrowPct=recordPlayers.filter(p=>Number(p.careerFTA)>0).slice().sort((x,y)=>((Number(y.careerFTM)||0)/(Number(y.careerFTA)||1))-((Number(x.careerFTM)||0)/(Number(x.careerFTA)||1))||(Number(y.careerFTA)||0)-(Number(x.careerFTA)||0)).slice(0,10);
 const championships=g.filter(x=>x&&x.stage==="Championship"&&x.winner).slice().sort((a,b)=>(Number(a.year)||0)-(Number(b.year)||0));
+const awardLedger=Array.isArray(state.championshipAwards)?state.championshipAwards:[];
+const playerTitleRows=[];const titleSeen=new Set();
+awardLedger.forEach(a=>{const season=Number(a&&a.season)||0;const team=String(a&&a.champion||'').trim();(Array.isArray(a&&a.players)?a.players:[]).forEach(name=>{const player=String(name||'').trim();const key=season+'|'+player.toLowerCase();if(!player||!team||titleSeen.has(key))return;titleSeen.add(key);playerTitleRows.push({player,team,season});});});
+playerTitleRows.sort((a,b)=>a.season-b.season||a.player.localeCompare(b.player));
+/* v5.8.297: Current season leaders use official box-score totals from all
+  completed games in this season. A player may accumulate stats across teams. */
+const currentSeason=Number(state.year)||0;const seasonTotals=new Map();
+g.filter(game=>Number(game&&game.year)===currentSeason).forEach(game=>(Array.isArray(game&&game.playerGameStats)?game.playerGameStats:[]).forEach(p=>{
+  if(!p||!p.name)return;const key=String(p.name).trim();if(!key)return;
+  const row=seasonTotals.get(key)||{name:key,points:0,rebounds:0,tpm:0,tpa:0,fgm:0,fga:0,ftm:0,fta:0,teams:new Set()};
+  ['points','rebounds','tpm','tpa','fgm','fga','ftm','fta'].forEach(k=>row[k]+=Number(p[k])||0);
+  if(p.team)row.teams.add(String(p.team));seasonTotals.set(key,row);
+}));
+const seasonLeaderRows=Array.from(seasonTotals.values());
+function seasonLeaderPanel(title,key,unit){const rows=seasonLeaderRows.filter(r=>Number(r[key])>0).sort((a,b)=>(Number(b[key])||0)-(Number(a[key])||0)||a.name.localeCompare(b.name)).slice(0,10);let h='<h3>'+title+'</h3>';
+if(!rows.length)return h+'<p class="muted">No completed player statistics recorded for Season '+currentSeason+' yet.</p>';
+h+='<table><tr><th>#</th><th>Player</th><th>Team(s)</th><th>'+unit+'</th></tr>';
+rows.forEach((r,i)=>h+='<tr><td>'+(i+1)+'</td><td><b>'+String(r.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+Array.from(r.teams).join(', ')+'</td><td>'+Number(r[key]||0)+'</td></tr>');return h+'</table>';}
+function seasonShootingLeaderPanel(title,madeKey,attemptKey,mode){const rows=seasonLeaderRows.filter(r=>Number(r[attemptKey])>0).sort((a,b)=>{const av=mode==='pct'?(Number(a[madeKey])||0)/(Number(a[attemptKey])||1):(Number(a[madeKey])||0);const bv=mode==='pct'?(Number(b[madeKey])||0)/(Number(b[attemptKey])||1):(Number(b[madeKey])||0);return bv-av||(Number(b[attemptKey])||0)-(Number(a[attemptKey])||0);}).slice(0,10);let h='<h3>'+title+'</h3>';if(!rows.length)return h+'<p class="muted">No shooting totals recorded for this category yet.</p>';h+='<table><tr><th>#</th><th>Player</th><th>Team(s)</th><th>Made / Att.</th><th>'+(mode==='pct'?'Percentage':'Makes')+'</th></tr>';rows.forEach((r,i)=>{const made=Number(r[madeKey])||0,att=Number(r[attemptKey])||0;h+='<tr><td>'+(i+1)+'</td><td><b>'+String(r.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+Array.from(r.teams).join(', ')+'</td><td>'+made+'/'+att+'</td><td>'+(mode==='pct'?(att?(made/att*100).toFixed(1)+'%':'—'):made)+'</td></tr>';});return h+'</table>';}
+const seasonLeadersHtml='<div id="recordSeasonLeaders" class="record-panel"><h3>Season Leaders — Season '+currentSeason+'</h3><p class="tiny">Totals include all completed regular-season and playoff games recorded for the current season. Leaders update as games are completed. Shooting percentages are calculated from combined makes and attempts across the season.</p>'+seasonLeaderPanel('Scoring Leaders','points','PTS')+seasonLeaderPanel('Rebound Leaders','rebounds','REB')+seasonShootingLeaderPanel('Field Goals Made Leaders','fgm','fga','made')+seasonShootingLeaderPanel('Field-Goal Percentage Leaders','fgm','fga','pct')+seasonShootingLeaderPanel('Three-Pointers Made Leaders','tpm','tpa','made')+seasonShootingLeaderPanel('Three-Point Percentage Leaders','tpm','tpa','pct')+seasonShootingLeaderPanel('Free Throws Made Leaders','ftm','fta','made')+seasonShootingLeaderPanel('Free-Throw Percentage Leaders','ftm','fta','pct')+'</div>';
+const seasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
+function seasonAwardPanel(id,title,category){const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||'').localeCompare(String(b.player||'')));let h='<div id="'+id+'" class="record-panel"><h3>'+title+'</h3><p class="tiny">Official individual award given to the player or players who finish the season leading the league in this category. Ties are shared.</p>';
+if(!rows.length)h+='<p class="muted">No '+title.toLowerCase()+' awarded yet. Awards are recorded when a season ends.</p>';
+else{h+='<table><tr><th>Season</th><th>Player</th><th>Winning total</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+Number(a.value||0)+'</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(', '):'—')+'</td></tr>');h+='</table>';}
+return h+'</div>';}
+const gameScoringRows=[];g.forEach(game=>{(Array.isArray(game&&game.playerGameStats)?game.playerGameStats:[]).forEach(p=>{if(p&&p.name)gameScoringRows.push({name:p.name,team:p.team||'',opponent:p.opponent||'',points:Number(p.points)||0,season:Number(game.year)||0,stage:game.stage||'',overtime:Number(game.overtime)||0});});});
+gameScoringRows.sort((a,b)=>b.points-a.points||b.season-a.season);const singleGameRecord=gameScoringRows[0]||null;
 function panel(id,title,
 rows,field,label){
 let h='<div id="'+id+'" class="record-panel">';
@@ -13361,10 +13431,10 @@ h+='<h3>Hall of Fame</h3>';
 h+='<p class="tiny">Eligibility: <b>500 career PTS OR 500 career REB</b>. Hall of Fame membership is permanent once a player qualifies after retirement.</p>';
 if(!hof.length)h+='<p class="muted">No Hall of Fame players recorded yet.</p>';
 else{
-h+='<table><tr><th>Player</th><th>Points</th><th>Rebounds</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>';
+h+='<table><tr><th>Player</th><th>Retired With</th><th>Points</th><th>Rebounds</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>';
 hof.forEach(p=>{
 const snr=Number(p.currentChampStreak??0)||0;
-h+='<tr><td><b>'+p.name+'</b></td><td>'+Number(p.careerPts||0)+'</td><td>'+Number(p.careerRebs||0)+'</td><td>'+Number(p.mvps||0)+'</td><td>'+Number(p.championships||0)+'</td><td>'+snr+'</td></tr>';
+h+='<tr><td><b>'+p.name+'</b></td><td>'+(p.retirementTeam||'Unknown')+'</td><td>'+Number(p.careerPts||0)+'</td><td>'+Number(p.careerRebs||0)+'</td><td>'+Number(p.mvps||0)+'</td><td>'+Number(p.championships||0)+'</td><td>'+snr+'</td></tr>';
 });
 h+='</table>';
 }
@@ -13372,10 +13442,10 @@ h+='<h3>Retired Players</h3>';
 h+='<p class="tiny">Retired players who do not meet the Hall of Fame threshold are preserved here.</p>';
 if(!retiredNoHof.length)h+='<p class="muted">No retired players outside the Hall of Fame yet.</p>';
 else{
-h+='<table><tr><th>Player</th><th>Points</th><th>Rebounds</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>';
+h+='<table><tr><th>Player</th><th>Retired With</th><th>Points</th><th>Rebounds</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>';
 retiredNoHof.forEach(p=>{
 const snr=Number(p.currentChampStreak??0)||0;
-h+='<tr><td><b>'+p.name+'</b></td><td>'+Number(p.careerPts||0)+'</td><td>'+Number(p.careerRebs||0)+'</td><td>'+Number(p.mvps||0)+'</td><td>'+Number(p.championships||0)+'</td><td>'+snr+'</td></tr>';
+h+='<tr><td><b>'+p.name+'</b></td><td>'+(p.retirementTeam||'Unknown')+'</td><td>'+Number(p.careerPts||0)+'</td><td>'+Number(p.careerRebs||0)+'</td><td>'+Number(p.mvps||0)+'</td><td>'+Number(p.championships||0)+'</td><td>'+snr+'</td></tr>';
 });
 h+='</table>';
 }
@@ -13394,7 +13464,13 @@ const loser=x.loser||"N/A";
 champHtml+='<div class="champ-record"><div class="champ-main">Year '+x.year+' — '+winnerName.toUpperCase()+'</div><div class="champ-mvp">🏆 '+mvp+' — MVP • '+pts+' PTS / '+reb+' REB</div><div class="champ-loser">'+loser+' • Final: '+finalScore+'</div></div>';
 });
 champHtml+='</div>';
-body.innerHTML=
+let singleGameHtml='<div id="recordSingleGame" class="record-panel"><h3>Most Points in a Single Game</h3>';
+if(singleGameRecord){singleGameHtml+='<div class="record-rank"><span class="rank">🏆</span><span class="name">'+String(singleGameRecord.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+' — '+singleGameRecord.team+'</span><span class="value">'+singleGameRecord.points+' PTS</span></div><p class="tiny">Opponent: '+singleGameRecord.opponent+' • Season '+singleGameRecord.season+' • '+singleGameRecord.stage+(singleGameRecord.overtime?' • '+singleGameRecord.overtime+' OT':' • Regulation')+'</p>';}else{singleGameHtml+='<p class="muted">Single-game scoring records begin accumulating with completed games in this version.</p>';}
+singleGameHtml+='</div>';
+let playerTitlesHtml='<div id="recordPlayerTitles" class="record-panel"><h3>Player Championship History</h3><p class="tiny">Each recorded title is listed separately by player, team, and season. Players can have titles with multiple teams.</p>';
+if(playerTitleRows.length){playerTitlesHtml+='<table><tr><th>Player</th><th>Team</th><th>Season</th></tr>';playerTitleRows.forEach(x=>{playerTitlesHtml+='<tr><td><b>'+String(x.player).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+String(x.team).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+x.season+'</td></tr>';});playerTitlesHtml+='</table>';}else{playerTitlesHtml+='<p class="muted">No individual championship award rosters are available yet.</p>';}
+playerTitlesHtml+='<p class="tiny">Earlier seasons’ title totals remain preserved. Player-by-player team and season details are shown where the permanent award ledger contains player rosters.</p></div>';
+body.innerHTML=seasonLeadersHtml+seasonAwardPanel("recordScoringTitles","Scoring Titles","Scoring Title")+seasonAwardPanel("recordReboundTitles","Rebound Titles","Rebound Title")+seasonAwardPanel("record3PTTitles","3PT Titles","3PT Title")+singleGameHtml +
 panel("recordPoints","All-Time Points Leaders — Top 10",points,"careerPts","PTS")+
 panel("recordRebounds","All-Time Rebounds Leaders — Top 10",rebounds,"careerRebs","REB")
 +
@@ -13407,8 +13483,15 @@ shootingPanel("record3PCT","All-Time Three-Point Percentage — Top 10",threePoi
 shootingPanel("recordFTM","All-Time Free Throws Made — Top 10",freeThrowsMade,"careerFTM","careerFTA","made")+
 shootingPanel("recordFTPCT","All-Time Free-Throw Percentage — Top 10",freeThrowPct,"careerFTM","careerFTA","pct")+
 hofHtml+
-champHtml;
+champHtml+
+playerTitlesHtml;
 const tabs=[
+["recordTabSeasonLeaders","recordSeasonLeaders"],
+["recordTabScoringTitles","recordScoringTitles"],
+["recordTabReboundTitles","recordReboundTitles"],
+["recordTab3PTTitles","record3PTTitles"],
+["recordTabSingleGame","recordSingleGame"],
+["recordTabPlayerTitles","recordPlayerTitles"],
 ["recordTabPoints","recordPoints"],
 ["recordTabRebounds","recordRebounds"],
 ["recordTabTitles","recordTitles"],
@@ -13433,9 +13516,8 @@ if(p2)p2.classList.toggle("active",other===pair);
 }
 ;
 });
-document.getElementById("recordPoints").classList.add("active");
-document.getElementById("recordTabPoints").classList.add
-("active");
+document.getElementById("recordSeasonLeaders").classList.add("active");
+document.getElementById("recordTabSeasonLeaders").classList.add("active");
 }
 let recordsScrollY=0;
 let citizenLedgerScrollY=0;
@@ -14204,7 +14286,8 @@ calls the existing global openTeamPage() directly. */
 <div id="contractVerifyModal" class="modal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div id="contractVerifySummary" class="contract-verify-summary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button id="contractVerifyYes" class="goodbtn" type="button">Yes — Verify</button><button id="contractVerifyNo" class="secondary" type="button">No</button></div></div></div>
 <div id="recordsModal" class="modal"><div class="modalbox"><h2>📚 Calvin's City Records</h2>
 <div class="record-tabs">
-<button id="recordTabPoints" class="active" type="button">PTS</button>
+<button id="recordTabSeasonLeaders" class="goodbtn" type="button">SEASON LEADERS</button><button id="recordTabScoringTitles" type="button">SCORING TITLES</button><button id="recordTabReboundTitles" type="button">REBOUND TITLES</button><button id="recordTab3PTTitles" type="button">3PT TITLES</button>
+<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPlayerTitles" type="button">PLAYER TITLES</button><button id="recordTabPoints" class="active" type="button">PTS</button>
 <button id="recordTabRebounds" type="button">REB</button>
 <button id="recordTabTitles" type="button">TITLES</button>
 <button id="recordTabMVP" type="button">MVP</button>
@@ -23479,6 +23562,15 @@ var q=Math.min(3,Math.floor(progress*4)),within=Math.max(0,Math.min(1,progress*4
 var quarter=(p.quarters||[])[q]||{},events=Array.isArray(quarter.scoringEvents)?quarter.scoringEvents:[];
 if(events.length)hasEvents=true;
 events.forEach(function(ev){if(Number(ev.localTime)<=within)total+=Number(ev.points)||0;});
+/* Overtime is presented after regulation Q4 and uses the same quarter-four
+  timeline slot. Include each recorded OT scoring event only when its visual
+  event time has been reached, so the scoreboard can exceed 48 in real time. */
+if(q===3){(Array.isArray(p.overtime)?p.overtime:[]).forEach(function(ot,oi){
+(Array.isArray(ot.scoringEvents)?ot.scoringEvents:[]).forEach(function(ev,ei){
+var otTime=Number(ev.localTime);if(!Number.isFinite(otTime))otTime=Math.min(.99,.90+(oi*.03)+(ei*.002));
+if(otTime<=within){total+=Number(ev.points)||0;hasEvents=true;}
+});
+});}
 });
 return hasEvents?total:total+Math.floor(qPoints(team,q)*within);
 }
@@ -23649,7 +23741,7 @@ data.teams.forEach(function(team,ti){
    plays.push({q:3,localTime:Math.min(.99,.90+(oi*.03)+(ei*.002)),team:ti,player:pi,kind:"possession",
     shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,scoringType:ev.type||"fieldGoal",
     attempt:ev.attempt||null,trip:ev.trip||null,handler:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
-    playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion"][(ei+oi+ti)%5],defender:pi,matchups:[0,1,2],overtime:true});
+    playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion"][(ei+oi+ti)%5],defender:pi,matchups:[0,1,2],overtime:true,overtimePeriod:oi+1});
   });
 });
 });
@@ -24406,7 +24498,8 @@ var span=Math.max(.0001,play.localTime-previousTime);
 actionPhase=Math.max(0,Math.min(1,(qProgress-previousTime)/span));
 }
 }
-var periodLabel=progress>=1?"FINAL":("Q"+(q+1));
+var overtimeStarted=plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;});
+var periodLabel=progress>=1?"FINAL":(overtimeStarted?"OT":("Q"+(q+1)));
 drawCourt(data.teams[0].name);drawScore(data,progress,periodLabel);drawLiveStats(data,plays,progress);renderBox(data,plays,progress);
 var actors=formations(data,elapsed,progress,play,actionPhase);
 var active=actors.find(function(a){
@@ -24623,7 +24716,7 @@ drawReadyForTipoff(gameData);
 }
 function animate(data){
 gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now();if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out.";frameLoop=function(now){
-if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/641520)),q=Math.min(4,Math.floor(progress*4)+1);status.textContent=(progress>=1?"Final whistle":("Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
+if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/641520)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
 drawFrame(data,duration);completeGame();}
 }
 ;animationId=requestAnimationFrame(frameLoop);}
