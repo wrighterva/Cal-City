@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. -->\n<!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
+<!-- CAL CITY v5.8.306: sponsored arena ad slots are now tappable to change sponsors; prior deal history is retained and no automatic refund is made. -->\n<!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. -->\n<!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
 <!-- CAL CITY v5.8.288: restores one shared Rims photographic arena for every matchup; keeps dynamic center-court home-team logo lookup and existing home-team accent; removes experimental Lions/Dunks stadium tint variations. -->
 <!-- CAL CITY v5.8.297: Season Leaders and individual seasonal award tabs. CAL CITY — ARENA UPDATE v5.77.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.77.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
@@ -25126,16 +25126,16 @@ var business=record&&record.business?String(record.business):"";
 var locked=!(unlocked||(record&&record.manualUnlocked===true))&&!business;
 el.classList.toggle("is-sponsored",!!business);
 el.classList.toggle("is-locked",locked);
-el.setAttribute("aria-label",business?("Advertising slot "+id+", sponsored by "+business):(locked?("Advertising slot "+id+", locked until after the championship game"):("Advertising slot "+id+", available")));
-el.setAttribute("aria-disabled",(business||locked)?"true":"false");
+el.setAttribute("aria-label",business?("Advertising slot "+id+", sponsored by "+business+". Tap to change sponsor"):("Advertising slot "+id+", "+(locked?"locked; tap to unlock":"available; tap to negotiate")));
+el.setAttribute("aria-disabled","false");
 el.innerHTML=business
-?("<strong>"+esc(business)+"</strong><span>Official Arena Sponsor</span><em>Sponsored • Locked</em>")
+?("<strong>"+esc(business)+"</strong><span>Official Arena Sponsor</span><em>Sponsored • Tap to change</em>")
 :locked
-?("<strong>AD SLOT 0"+id+"</strong><span>Brand placement</span><em>🔒 Unlocks after Championship</em>")
-:("<strong>AD SLOT 0"+id+"</strong><span>Brand placement</span><em>"+(record&&record.manualUnlocked===true&&!unlocked?"Manually unlocked • Click to negotiate":"Available • Click to negotiate")+"</em>");
+?("<strong>AD SLOT 0"+id+"</strong><span>Brand placement</span><em>🔒 Tap to unlock</em>")
+:("<strong>AD SLOT 0"+id+"</strong><span>Brand placement</span><em>"+(record&&record.manualUnlocked===true&&!unlocked?"Manually unlocked • Tap to negotiate":"Available • Tap to negotiate")+"</em>");
 });
 }
-function showUnlockPrompt(id,onUnlock){
+function showUnlockPrompt(id,onUnlock,changingBusiness){
 var overlay=document.getElementById("ccArenaAdUnlockPrompt");
 if(!overlay){
 overlay=document.createElement("div");overlay.id="ccArenaAdUnlockPrompt";
@@ -25146,30 +25146,47 @@ overlay.addEventListener("click",function(e){if(e.target===overlay)overlay.style
 overlay.querySelector("#ccArenaAdUnlockCancel").addEventListener("click",function(){overlay.style.display="none";});
 overlay.querySelector("#ccArenaAdUnlockYes").addEventListener("click",function(){var fn=overlay._ccOnUnlock;overlay.style.display="none";if(typeof fn==="function")fn();});
 }
-overlay.querySelector("#ccArenaAdUnlockCopy").textContent="Would you like to unlock "+slotNames[Number(id)]+"? Unlocking this tab lets you negotiate a new arena sponsorship agreement between TV Company and an eligible business for this specific slot.";
+overlay.querySelector("#ccArenaAdUnlockTitle").textContent=changingBusiness?"Change arena sponsor?":"Unlock arena promotions tab?";
+overlay.querySelector("#ccArenaAdUnlockYes").textContent=changingBusiness?"Change sponsor":"Unlock tab";
+overlay.querySelector("#ccArenaAdUnlockCopy").textContent=changingBusiness
+?" "+slotNames[Number(id)]+" is currently sponsored. Would you like to end the current slot assignment and choose a different business? The existing payment and transaction history will be preserved; no refund is issued automatically. The new agreement will be paid to TV Company."
+:"Would you like to unlock "+slotNames[Number(id)]+"? Unlocking this tab lets you negotiate a new arena sponsorship agreement between TV Company and an eligible business for this specific slot.";
 overlay._ccOnUnlock=onUnlock;overlay.style.display="flex";
 }
 function openPurchase(id){
 var st=getState();if(!st)return;
 var list=slots(st),record=list.find(function(x){return Number(x.id)===Number(id);});
-if(!record||record.business)return;
-if(!slotUnlocked(st,record)){
+if(!record)return;
+var changingBusiness=!!record.business;
+if(changingBusiness||!slotUnlocked(st,record)){
 showUnlockPrompt(id,function(){
  var current=getState();if(!current)return;
  var currentRecord=slots(current).find(function(x){return Number(x.id)===Number(id);});
- if(!currentRecord||currentRecord.business)return;
+ if(!currentRecord)return;
+ var before=JSON.parse(JSON.stringify(currentRecord));
+ if(currentRecord.business){
+  currentRecord.sponsorshipHistory=Array.isArray(currentRecord.sponsorshipHistory)?currentRecord.sponsorshipHistory:[];
+  currentRecord.sponsorshipHistory.push({
+   business:currentRecord.business,price:currentRecord.price,purchasedAt:currentRecord.purchasedAt,
+   transactionId:currentRecord.transactionId,seller:currentRecord.seller,rewardRate:currentRecord.rewardRate,
+   status:currentRecord.status,endedAt:new Date().toISOString(),endedSeason:Number(current.year)||29
+  });
+  currentRecord.business=null;currentRecord.price=null;currentRecord.purchasedAt=null;
+  currentRecord.transactionId=null;currentRecord.seller=null;currentRecord.rewardRate=null;currentRecord.status="replaced";
+ }
  currentRecord.manualUnlocked=true;
  currentRecord.manualUnlockedAt=new Date().toISOString();
  currentRecord.manualUnlockedSeason=Number(current.year)||29;
  var unlockedSave=saveState();
  if(unlockedSave===false){
-  currentRecord.manualUnlocked=false;
+  Object.keys(currentRecord).forEach(function(k){delete currentRecord[k];});
+  Object.assign(currentRecord,before);
   var purchaseMessage=document.getElementById("ccArenaAdPurchaseMessage");
-  if(purchaseMessage)purchaseMessage.textContent="The promotions tab could not be saved as unlocked. Please try again when game storage is available.";
+  if(purchaseMessage)purchaseMessage.textContent="The promotions tab could not be saved. The previous sponsor assignment has been restored.";
   renderSlots();return;
  }
  renderSlots();openPurchase(id);
-});
+},changingBusiness);
 return;
 }
 selectedSlot=Number(id);
