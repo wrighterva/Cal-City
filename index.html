@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- CAL CITY v5.8.345: adds a legacy-only Treasury closeout that repays every outstanding old bill and bond, permits a negative old Fed cash balance, preserves security/ledger history, and leaves the new dealer system unchanged. -->
 <!-- CAL CITY v5.8.333: after the final 00:00.0 display, records are finalized and all players reset to center-court jump-ball formation; no quarter-end resets. --><!-- CAL CITY v5.8.306: sponsored arena ad slots are now tappable to change sponsors; prior deal history is retained and no automatic refund is made. --><!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. --><!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
 <!-- CAL CITY v5.8.288: restores one shared Rims photographic arena for every matchup; keeps dynamic center-court home-team logo lookup and existing home-team accent; removes experimental Lions/Dunks stadium tint variations. -->
@@ -9,7 +10,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.343">
+<meta name="calvins-city-build" content="5.8.345">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -2741,6 +2742,12 @@ id="fedTreasuryIssue" disabled>4. Issue Securities</button>
 <h4>Maturity Processing</h4>
 <p class="tiny">Repay any due security individually from its row, or use Process All Due Maturities to settle every due security in one transaction. Each repayment pays the recorded investor principal plus interest, reduces Federal Reserve cash, and closes the security only after verified saving. Payments stop if available cash is insufficient.</p>
 <button type="button" class="secondary" id="fedTreasuryProcessMaturities">Process All Due Maturities</button>
+<section style="margin-top:12px;padding:12px;border:1px solid #b45309;border-radius:10px;background:rgba(180,83,9,.08)">
+<h4 style="margin:0 0 6px">Legacy Treasury System — Final Closeout</h4>
+<p class="tiny">This action applies only to the old Treasury bill and bond system. It repays every outstanding legacy security immediately, including securities not yet due, paying the recorded holder the full saved maturity total (principal plus interest). If the old Federal Reserve lacks cash, its cash balance will go negative. Historical securities and ledger entries are preserved and marked repaid.</p>
+<p id="fedTreasuryLegacyCloseoutSummary" class="tiny" role="status" aria-live="polite">Loading outstanding legacy obligations…</p>
+<button type="button" class="secondary" id="fedTreasuryCloseoutAll" style="border-color:#b45309">Repay &amp; Close Out All Old Bills and Bonds</button>
+</section>
 <div id="fedTreasuryLedger" style="overflow-x:auto;margin-top:12px"></div>
 <section class="card" id="fedDealerDesk" style="margin-top:18px;border:1px solid
 #64748b">
@@ -16143,7 +16150,7 @@ catch(err){
 console.error("Treasury offerings display failed; issuance and purchase data were not changed.",err);}
 }
 function render(){
-const st=getState();if(!st)return;const f=fedState(st),season=getSeason(st);let open=getOffering(st);const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);const active=(draft&&Number(draft.season)===
+const st=getState();if(!st)return;const f=fedState(st),season=getSeason(st);const legacyOpen=f.treasurySecurities.filter(x=>x&&x.status==="outstanding");const legacyPrincipal=legacyOpen.reduce((n,x)=>n+(Number(x.principal)||0),0);const legacyPayoff=legacyOpen.reduce((n,x)=>n+(Number(x.maturityTotal)||0),0);const closeoutSummary=$("fedTreasuryLegacyCloseoutSummary");if(closeoutSummary)closeoutSummary.textContent=legacyOpen.length+" outstanding legacy security/securities · Principal "+fmt(legacyPrincipal)+" · Full repayment total "+fmt(legacyPayoff)+" · Fed cash after closeout (estimate) "+fmt(Number(f.cash)-legacyPayoff)+".";const closeoutButton=$("fedTreasuryCloseoutAll");if(closeoutButton)closeoutButton.disabled=legacyOpen.length===0;const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);const active=(draft&&Number(draft.season)===
 season&&["recommended","verified","approved"].includes(String(draft.status||""))?draft:null);const securitySelectForDisplay=$("fedTreasurySecurity");const selectedId=securitySelectForDisplay?String(securitySelectForDisplay.value||""):"";const displayOffering=active||f.treasuryOfferings.filter(o=>o&&String(o.status||"").toLowerCase()==="open"&&Number(o.season)===season).find(o=>String(o.id)===selectedId)||f.treasuryOfferings.filter(o=>o&&String(o.status||"").toLowerCase()==="open"&&Number(o.season)===season).slice().sort((a,b)=>(Number(b.sequence)||0)-(Number(a.sequence)||0))[0]||null;const target=displayOffering?Number(displayOffering.target)||0:0;/* Aggregate funds still outstanding across every Treasury security. Purchases increase this; maturity repayment changes security status to repaid and therefore reduces it. Per-offering history continues to use totalRaised(f, offeringId). */const raised=outstanding(f);
 /* 5.8.24: the saved offering status is the single source of truth for step availability. */
 const step1=$("fedTreasuryRecommend"),step2=$("fedTreasuryVerify"),step3=$("fedTreasuryApprove"),step4=$("fedTreasuryIssue");
@@ -16292,13 +16299,13 @@ status("Purchase stopped: "+String(e&&e.message||e)+". No purchase should be ret
 console.error("Treasury investor purchase failed",e);
 }
 }
-function processMaturities(securityId){
+function processMaturities(securityId,forceCloseout){
 const st=getState();if(!st){
 status("Maturity processing blocked: game state unavailable.");return;}
 const before=JSON.stringify(st),oldCalBankRaw=localStorage.getItem("calvins_city_calbank_v1");
 try{
 const f=fedState(st),season=getSeason(st);
-const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season&&(!securityId||String(s.id)===String(securityId)));
+const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&(forceCloseout||Number(s.maturitySeason)<=season)&&(!securityId||String(s.id)===String(securityId)));
 if(!due.length)throw Error(securityId?"This security is not outstanding and due for repayment.":"No outstanding securities are due in Season "+season+".");
 let total=0;const expectedInvestorBalances=new Map();
 for(const sec of due){
@@ -16314,7 +16321,7 @@ expectedInvestorBalances.set(key,Math.round((current+amount+Number.EPSILON)*100)
 total=Math.round((total+amount+Number.EPSILON)*100)/100;
 }
 if(!Number.isFinite(total)||total<0)throw Error("Invalid maturity total.");
-if(Number(f.cash)+0.000001<total)throw Error("Federal Reserve cash is insufficient. Selected due total is "+fmt(total)+"; available cash is "+fmt(f.cash)+". No securities were repaid.");
+if(!forceCloseout&&Number(f.cash)+0.000001<total)throw Error("Federal Reserve cash is insufficient. Selected due total is "+fmt(total)+"; available cash is "+fmt(f.cash)+". No securities were repaid.");
 const now=new Date().toISOString();
 for(const sec of due){
 if(sec.status!=="outstanding")throw Error("Security is no longer outstanding: "+sec.id);
@@ -16335,7 +16342,7 @@ const sec=sf.treasurySecurities.find(y=>y&&String(y.id)===String(x.id));return !
 if(Math.abs(Number(sf.cash)-(Number(f.cash)||0))>0.011)throw Error("Post-save Federal Reserve cash verification failed.");
 for(const [key,expected] of expectedInvestorBalances){
 const split=key.indexOf("|"),type=key.slice(0,split),name=key.slice(split+1),account=getAccounts(saved).find(a=>a.type===type&&a.name===name);if(!account||Math.abs(getCash(saved,account)-expected)>0.011)throw Error("Post-save investor repayment verification failed for "+type+" "+name+".");}
-status("Maturity repayment saved and verified: "+due.length+" security/securities paid to the recorded investor(s), total "+fmt(total)+" including principal and interest. Status updated to repaid.");render();
+status((forceCloseout?"Legacy closeout saved and verified: ":"Maturity repayment saved and verified: ")+due.length+" security/securities paid to their recorded holders, total "+fmt(total)+" including principal and interest. "+(forceCloseout?"Any negative Federal Reserve cash is carried forward for the new system. Historical records were preserved.":"Status updated to repaid."));render();
 }
 catch(e){
 try{
@@ -16365,6 +16372,7 @@ status("Repayment blocked: security record not found.");return;}
 if(sec.status!=="outstanding"||Number(sec.maturitySeason)>getSeason(st)){
 status("Repayment blocked: this security is not currently due.");return;}
 status("Processing repayment for "+String(sec.investorType)+" "+String(sec.investorName)+"…");processMaturities(id);},true);document.documentElement.dataset.ccTreasuryRepayDelegated="1";}
+const legacyCloseoutButton=$("fedTreasuryCloseoutAll");if(legacyCloseoutButton&&!legacyCloseoutButton.dataset.bound){legacyCloseoutButton.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();const current=getState(),currentFed=current?fedState(current):null;const open=currentFed?currentFed.treasurySecurities.filter(x=>x&&x.status==="outstanding"):[];if(!open.length){status("Legacy Treasury closeout: no outstanding old bills or bonds remain.");render();return;}const total=open.reduce((n,x)=>n+(Number(x.maturityTotal)||0),0);const count=open.length;if(!window.confirm("FINAL OLD-SYSTEM CLOSEOUT\n\nRepay all "+count+" outstanding legacy Treasury security/securities now?\n\nTotal paid to holders: "+fmt(total)+"\n\nThis includes securities not yet due. The old Fed cash balance may become negative. New dealer securities are not affected. Historical records will be preserved.\n\nContinue?"))return;status("Closing out all outstanding legacy Treasury securities…");processMaturities(null,true);});legacyCloseoutButton.dataset.bound="1";}
 const purchaseButton=$("fedTreasuryBuy");if(purchaseButton){
 purchaseButton.type="button";purchaseButton.disabled=false;purchaseButton.style.pointerEvents="auto";purchaseButton.style.touchAction="manipulation";purchaseButton.onclick=null;}
 /* 5.8.37: single delegated capture-phase purchase entry point. Delegation is attached to document so a later button property/handler assignment cannot replace this route. It only handles the exact Treasury purchase button; the buy() function remains the authority for validation, accounting, save and rollback. */
