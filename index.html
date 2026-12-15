@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.375: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
+<!-- CAL CITY v5.8.377: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
 <!-- CAL CITY v5.8.364: adds separate fallback cancellation/refund of legacy released offerings; refunds original investor principal only, verifies recipients and durable save, preserves history, and excludes new Dealer Desk. -->
 <!-- CAL CITY v5.8.364: fixes legacy closeout holder-reconciliation deadlock by applying dropdown selections before enabling confirmation. -->
@@ -2771,6 +2771,12 @@ id="fedTreasuryIssue" disabled>4. Issue Securities</button>
 <p class="tiny">This action applies only to the old Treasury bill and bond system. It repays every outstanding legacy security immediately, including securities not yet due, paying the recorded holder the full saved maturity total (principal plus interest). If the old Federal Reserve lacks cash, its cash balance will go negative. Historical securities and ledger entries are preserved and marked repaid.</p>
 <p id="fedTreasuryLegacyCloseoutSummary" class="tiny" role="status" aria-live="polite">Loading outstanding legacy obligations…</p>
 <div id="fedTreasuryLegacyHolderReview" class="tiny" style="overflow-x:auto;margin:8px 0"></div>
+<div id="ccEmergencyLegacySettlementPanel" style="margin:12px 0;padding:12px;border:1px solid #b45309;border-radius:12px;background:rgba(180,83,9,.08)">
+<p style="margin:0 0 8px;font-weight:800">Independent legacy settlement</p>
+<p class="tiny" style="margin:0 0 10px">Returns original purchase principal to each verified original investor, cancels old released offerings, and permanently closes the old Treasury system. No future interest is added. The new Treasury Dealer Desk is excluded.</p>
+<button type="button" class="secondary" id="ccEmergencyLegacySettlement" style="border-color:#b45309;width:100%">Emergency Closeout — Return All Investor Cash</button>
+<p id="ccEmergencyLegacySettlementStatus" class="tiny" role="status" aria-live="polite" style="margin:8px 0 0">Independent settlement is ready. It will preview totals and require confirmation before changing records.</p>
+</div>
 <button type="button" class="secondary" id="fedTreasuryCloseoutAll" style="border-color:#b45309">Repay &amp; Close Out All Old Bills and Bonds</button>
 <p class="tiny" style="margin:8px 0 4px">Fallback: cancel the old released offerings and refund the original purchase principal to each eligible investor. This does not pay future interest. Historical purchase and repayment records are retained.</p>
 <button type="button" class="secondary" id="fedTreasuryCancelReleasedRefund" style="border-color:#b45309">Fallback: Cancel Released Bills &amp; Bonds and Refund Investors</button>
@@ -16202,7 +16208,7 @@ return keys.length===1?{type:"Team",name:keys[0],cash:Number(map[keys[0]])}:null
 const matches=getAccounts(st).filter(a=>a.type.toLocaleLowerCase()===typeKey&&a.name.toLocaleLowerCase()===nameKey);
 return matches.length===1?matches[0]:null;
 }
-/* CURRENT BUILD 5.8.375: one-tap legacy closeout routing plus complete Citizen/CalBank holder reconciliation. */
+/* CURRENT BUILD 5.8.377: one-tap legacy closeout routing plus complete Citizen/CalBank holder reconciliation. */
 /* 5.8.356: stable recipient identity for legacy citizens with missing IDs.
   A missing ID must not collapse every unidentified citizen into the same "undefined" key.
   Name fallback is safe here because resolveSecurityInvestor() only accepts a unique name match. */
@@ -26571,6 +26577,121 @@ function sell(){var st=state();if(!st){status("Game state unavailable; no sale m
 function mature(){var st=state();if(!st)return;var before=JSON.stringify(st),oldBank=localStorage.getItem(KEY);try{var x=getFed(st),f=x.f,d=x.d,season=Number(st.year)||1,due=d.sales.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);if(!due.length){status("No new dealer securities are due for maturity.");return;}var total=due.reduce((n,s)=>n+Number(s.maturityTotal||0),0);var treasuryReceipts=due.reduce(function(n,s){var lot=d.lots.find(function(l){return l&&l.id===s.lotId;});if(!lot)throw Error("Original Fed acquisition lot is missing for "+s.id+".");return n+Number(s.face)*(1+Number(lot.acquisitionRate)/100);},0);d.lots.forEach(function(l){if(l&&Number(l.maturitySeason)<=season&&Number(l.availableFace)>0)treasuryReceipts+=Number(l.availableFace)*(1+Number(l.acquisitionRate)/100);});if(Number(f.cash)+treasuryReceipts+.000001<total)throw Error("Fed cash plus Treasury maturity receipts is insufficient. Investor payments require "+money(total)+"; available cash and maturing asset proceeds total "+money(Number(f.cash)+treasuryReceipts)+".");var expected={};due.forEach(function(s){var k=s.investorType+"|"+s.investorName,acc=findAccount(st,s.investorType,s.investorName,s.investorId);if(!acc)throw Error("Current recorded owner not found: "+k);expected[k]=(expected[k]||cash(st,acc))+Number(s.maturityTotal);});var now=new Date().toISOString();var dueLotIds={};due.forEach(function(s){dueLotIds[s.lotId]=true;var lot=d.lots.find(function(l){return l&&l.id===s.lotId;});if(!lot)throw Error("Original Fed acquisition lot is missing for "+s.id+".");var treasuryReceipt=round(Number(s.face)*(1+Number(lot.acquisitionRate)/100));f.cash=round(Number(f.cash)+treasuryReceipt);var acc=findAccount(st,s.investorType,s.investorName,s.investorId);var beforeCash=cash(st,acc),amt=Number(s.maturityTotal);setCash(st,acc,beforeCash+amt);f.cash=round(Number(f.cash)-amt);s.status="repaid";s.repaidAt=now;s.repaymentAmount=amt;var pnl=round(treasuryReceipt-amt);d.realizedPnL=round(Number(d.realizedPnL)+pnl);d.ledger.push({id:s.id+"-maturity",type:"dealer_security_maturity",saleId:s.id,investorType:s.investorType,investorName:s.investorName,treasuryMaturityReceipt:treasuryReceipt,investorPayment:amt,realizedPnL:pnl,fedCashAfter:f.cash,timestamp:now});});d.lots.forEach(function(l){if(l&&Number(l.maturitySeason)<=season&&Number(l.availableFace)>0){var unsold=Number(l.availableFace),receipt=round(unsold*(1+Number(l.acquisitionRate)/100));f.cash=round(Number(f.cash)+receipt);l.availableFace=0;l.status="matured";d.realizedPnL=round(Number(d.realizedPnL)+receipt-unsold);d.ledger.push({id:l.id+"-unsold-maturity",type:"dealer_unsold_inventory_maturity",lotId:l.id,face:unsold,treasuryMaturityReceipt:receipt,realizedPnL:round(receipt-unsold),fedCashAfter:f.cash,timestamp:now});}});if(!save())throw Error("Save was not confirmed.");var saved=state(),sf=saved&&saved.federalReserve,sd=sf&&sf.dealer;if(!sd||due.some(s=>{var q=sd.sales.find(z=>z.id===s.id);return !q||q.status!=="repaid";}))throw Error("Maturity post-save verification failed.");status("Paid "+due.length+" dealer security maturities to their recorded current owners. Total paid: "+money(total)+".");render();}catch(e){try{var old=JSON.parse(before);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,old);if(oldBank!==null)localStorage.setItem(KEY,oldBank);save();}catch(_){}status("Maturity processing stopped: "+e.message);}}
 function bind(){["fedTreasuryRecommend","fedTreasuryVerify","fedTreasuryApprove","fedTreasuryIssue","fedTreasuryBuy"].forEach(function(id){var b=$(id);if(b){b.disabled=true;b.style.display="none";}});["fedTreasuryTarget","fedTreasuryRate","fedTreasuryReleaseType","fedTreasuryInvestor","fedTreasurySecurity","fedTreasuryPurchaseAmount"].forEach(function(id){var e=$(id);if(e)e.disabled=true;});var legacyNote=document.createElement("p");legacyNote.className="tiny";legacyNote.textContent="Legacy issuance and direct-purchase controls are retired for new transactions. Existing legacy securities and their original maturity obligations remain preserved and can still be repaid below.";var oldCard=$("fedTreasuryCard");if(oldCard&&!oldCard.querySelector(".legacy-dealer-note")){legacyNote.className+=" legacy-dealer-note";oldCard.insertBefore(legacyNote,oldCard.firstChild);}var ids=["fedDealerAcquire","fedDealerSell"];if($(ids[0]))$(ids[0]).addEventListener("click",acquire);if($(ids[1]))$(ids[1]).addEventListener("click",sell);["fedDealerBuyTerm","fedDealerLot"].forEach(function(id){if($(id))$(id).addEventListener("change",function(){if(id==="fedDealerBuyTerm"){$("fedDealerBuyRate").dataset.userEdited="";}else{$("fedDealerSellRate").dataset.userEdited="";}syncControls();});});if($("fedDealerBuyRate"))$("fedDealerBuyRate").readOnly=true;if($("fedDealerSellRate"))$("fedDealerSellRate").addEventListener("input",function(){$("fedDealerSellRate").dataset.userEdited="1";});var popup=$("fedTreasuryPopup");if(popup){popup.addEventListener("click",function(e){if(e.target&&e.target.id==="fedTreasuryProcessMaturities"){mature();}});}render();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();window.addEventListener("focus",render);
+})();
+</script>
+<script id="ccEmergencyLegacySettlement377">
+(function(){
+"use strict";
+var BUTTON_ID="ccEmergencyLegacySettlement", STATUS_ID="ccEmergencyLegacySettlementStatus";
+var running=false;
+function note(message){var el=document.getElementById(STATUS_ID);if(el)el.textContent=message;var legacy=document.getElementById("fedTreasuryStatus");if(legacy)legacy.textContent=message;}
+function round2(n){return Math.round((Number(n)+Number.EPSILON)*100)/100;}
+function state(){var b=window.__calvinsCityBridge;return b&&typeof b.getState==="function"?b.getState():null;}
+function save(){var b=window.__calvinsCityBridge;if(!b||typeof b.save!=="function")throw Error("The game save bridge is not ready.");if(b.save()===false)throw Error("The game state could not be queued for saving.");}
+function resolve(st,sec,bank){
+var chosenType=String(sec.reconciledInvestorType||sec.investorType||"").trim().toLowerCase();
+var chosenName=String(sec.reconciledInvestorName||sec.investorName||"").trim();
+var id=sec.reconciledInvestorType?(sec.reconciledInvestorId==null?"":String(sec.reconciledInvestorId)):(sec.investorId==null?"":String(sec.investorId));
+var nameKey=chosenName.toLocaleLowerCase();
+if(chosenType==="calbank"||chosenType==="cal bank")return bank&&Number.isFinite(Number(bank.bankCash))?{type:"CalBank",name:"CalBank"}:null;
+if(chosenType==="citizen"||chosenType==="person"){
+ var citizens=(Array.isArray(st.citizens)?st.citizens:[]).filter(function(c){return c&&Number.isFinite(Number(c.cash));});
+ var matches=id?citizens.filter(function(c){return String(c.id)===id;}):citizens.filter(function(c){return String(c.name||"").trim().toLocaleLowerCase()===nameKey;});
+ if(matches.length!==1)return null;return {type:"Citizen",name:String(matches[0].name),id:matches[0].id};
+}
+if(chosenType==="business"||chosenType==="company"){
+ var bm=st.businessCash&&typeof st.businessCash==="object"?st.businessCash:{};
+ var bk=Object.keys(bm).filter(function(k){return k.toLocaleLowerCase()===nameKey&&Number.isFinite(Number(bm[k]));});
+ return bk.length===1?{type:"Business",name:bk[0]}:null;
+}
+if(chosenType==="team"){
+ var tm=st.teamCash&&typeof st.teamCash==="object"?st.teamCash:{};
+ var tk=Object.keys(tm).filter(function(k){return k.toLocaleLowerCase()===nameKey&&Number.isFinite(Number(tm[k]));});
+ return tk.length===1?{type:"Team",name:tk[0]}:null;
+}
+return null;
+}
+function getCash(st,a,bank){
+if(a.type==="CalBank")return Number(bank.bankCash);
+if(a.type==="Citizen"){var c=(st.citizens||[]).find(function(x){return x&&String(x.name)===a.name&&(a.id==null||String(x.id)===String(a.id));});return c?Number(c.cash):NaN;}
+var map=a.type==="Team"?st.teamCash:st.businessCash;return map&&Object.prototype.hasOwnProperty.call(map,a.name)?Number(map[a.name]):NaN;
+}
+function setCash(st,a,value,bank){
+value=round2(value);
+if(a.type==="CalBank"){bank.bankCash=value;return;}
+if(a.type==="Citizen"){var c=(st.citizens||[]).find(function(x){return x&&String(x.name)===a.name&&(a.id==null||String(x.id)===String(a.id));});if(!c)throw Error("Citizen account disappeared: "+a.name);c.cash=value;return;}
+var map=a.type==="Team"?st.teamCash:st.businessCash;if(!map||!Object.prototype.hasOwnProperty.call(map,a.name))throw Error("Investor account disappeared: "+a.name);map[a.name]=value;
+}
+function key(a){return a.type==="Citizen"?"Citizen|"+(a.id==null?"name:"+a.name.toLowerCase():"id:"+a.id):a.type+"|"+a.name.toLowerCase();}
+function activeOffers(f){return (Array.isArray(f.treasuryOfferings)?f.treasuryOfferings:[]).filter(function(o){return o&&["open","approved","verified","prepared","draft"].includes(String(o.status||"").trim().toLowerCase());});}
+async function settle(){
+if(running)return;running=true;var button=document.getElementById(BUTTON_ID);if(button){button.disabled=true;button.setAttribute("aria-busy","true");}
+var st=state(),before=null,bankRaw=null,bank=null,storage=window.__calvinsCityStorage;
+try{
+ if(!st)throw Error("Game state is not available yet. Reload after the IndexedDB connection finishes.");
+ if(!storage||typeof storage.flush!=="function")throw Error("Verified IndexedDB storage is unavailable. No changes were made.");
+ var f=st.federalReserve;if(!f||typeof f!=="object")throw Error("The legacy Federal Reserve record is missing.");
+ if(f.legacyTreasuryCloseout&&f.legacyTreasuryCloseout.completed===true||f.legacyTreasuryFallbackRefund&&f.legacyTreasuryFallbackRefund.completed===true||f.emergencyLegacyTreasurySettlement&&f.emergencyLegacyTreasurySettlement.completed===true)throw Error("The legacy Treasury system already has a completed closeout marker. No second refund is allowed.");
+ if(!Array.isArray(f.treasurySecurities))f.treasurySecurities=[];if(!Array.isArray(f.treasuryOfferings))f.treasuryOfferings=[];if(!Array.isArray(f.treasuryLedger))f.treasuryLedger=[];
+ bankRaw=localStorage.getItem("calvins_city_calbank_v1");bank=bankRaw?JSON.parse(bankRaw):null;
+ var securities=f.treasurySecurities.filter(function(x){return x&&typeof x==="object";});
+ var eligible=[],unclassified=[],alreadyPaid=[],terminal=["repaid","refunded","cancelled","closed"];
+ var ledger=f.treasuryLedger;
+ securities.forEach(function(sec){
+  var status=String(sec.status||"").trim().toLowerCase(),sid=String(sec.id||"");
+  var related=ledger.filter(function(row){return row&&(String(row.securityId||"")===sid||String(row.id||"").indexOf(sid+"-")===0);});
+  var paid=terminal.includes(status)||!!sec.repaidAt||!!sec.refundedAt||related.some(function(row){var type=String(row.type||"").toLowerCase();return /security_(repaid|refunded)|repayment|refund/.test(type)||String(row.id||"")===sid+"-repayment"||String(row.id||"")===sid+"-refund";});
+  if(paid){alreadyPaid.push({id:sid||"(no ID)",status:status||"(blank)"});return;}
+  var purchaseEvidence=related.some(function(row){return String(row.type||"").toLowerCase()==="security_purchased"||String(row.id||"")===sid+"-purchase";})||!!sec.purchasedAt||!!sec.soldAt;
+  if(!sid||!purchaseEvidence){unclassified.push({id:sid||"(no ID)",status:status||"(blank)",reason:"No reliable purchase evidence"});return;}
+  eligible.push(sec);
+ });
+ if(unclassified.length)throw Error("Settlement paused safely: "+unclassified.length+" old security record(s) lack reliable purchase evidence: "+unclassified.map(function(x){return x.id+" ["+x.status+"]: "+x.reason;}).join(", ")+". No balances or records were changed.");
+ var offers=activeOffers(f),seen=new Set(),plans=[],totals=new Map(),accounts=new Map(),grand=0;
+ for(var i=0;i<eligible.length;i++){
+  var sec=eligible[i],id=String(sec.id||"");if(!id)throw Error("An outstanding security has no ID. No refunds were made.");if(seen.has(id))throw Error("Duplicate security ID "+id+". No refunds were made.");seen.add(id);
+  if(ledger.some(function(row){if(!row)return false;var rid=String(row.id||""),rsid=String(row.securityId||"");var type=String(row.type||"").toLowerCase();return rsid===id&&(/security_(repaid|refunded)|repayment|refund/.test(type))||rid===id+"-refund"||rid===id+"-repayment";}))throw Error("A repayment/refund ledger entry already exists for "+id+". It will not be paid twice.");
+  var principal=Number(sec.principal);if(!Number.isFinite(principal)||principal<=0)throw Error("Invalid saved original principal for "+id+". No refunds were made.");
+  var account=resolve(st,sec,bank);if(!account)throw Error("Cannot uniquely identify the original investor for "+id+" ("+String(sec.investorType||"?")+" / "+String(sec.investorName||"?")+" ). Resolve this holder before settlement.");
+  var k=key(account),cash=getCash(st,account,bank);if(!Number.isFinite(cash))throw Error("Cash balance unavailable for "+account.type+" "+account.name+".");
+  if(!accounts.has(k))accounts.set(k,account);totals.set(k,round2((totals.get(k)||0)+principal));
+  plans.push({security:sec,id:id,principal:round2(principal),account:account,key:k});grand=round2(grand+principal);
+ }
+ if(!eligible.length&&!offers.length)throw Error("No outstanding old-system securities or active old offerings were found. Nothing was changed.");
+ var estimateFed=Number(f.cash);if(!Number.isFinite(estimateFed))throw Error("Old Federal Reserve cash is invalid.");
+ var preview="EMERGENCY LEGACY TREASURY SETTLEMENT\n\nOutstanding securities to refund: "+plans.length+"\nOriginal principal to return: $"+grand.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+"\nAlready settled securities skipped: "+alreadyPaid.length+"\nOld released offerings to cancel: "+offers.length+"\nOld Fed cash after refunds: $"+round2(estimateFed-grand).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+"\n\nRecipients:\n"+Array.from(totals.entries()).map(function(pair){var a=accounts.get(pair[0]);return a.type+" — "+a.name+": $"+pair[1].toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}).join("\n")+"\n\nPrincipal only; no future interest. New Dealer Desk is excluded. Historical records are retained.\n\nProceed?";
+ if(!window.confirm(preview)){note("Emergency settlement cancelled. No balances or records were changed.");return;}
+ before=JSON.stringify(st);if(typeof before!=="string")throw Error("Could not create a pre-settlement snapshot.");
+ var now=new Date().toISOString(),season=Number(st.season||st.year||st.currentSeason)||0;
+ // Snapshot exact expected recipient balances before any mutation.
+ var expected=new Map();totals.forEach(function(amount,k){var a=accounts.get(k);expected.set(k,round2(getCash(st,a,bank)+amount));});
+ for(var j=0;j<plans.length;j++){
+  var p=plans[j],prior=getCash(st,p.account,bank);setCash(st,p.account,prior+p.principal,bank);f.cash=round2(Number(f.cash)-p.principal);
+  p.security.status="refunded";p.security.refundedAt=now;p.security.refundAmount=p.principal;p.security.refundedSeason=season;p.security.refundedToType=p.account.type;p.security.refundedToName=p.account.name;if(p.account.type==="Citizen"&&p.account.id!=null)p.security.refundedToId=String(p.account.id);
+  ledger.push({id:p.id+"-refund",type:"security_refunded",securityId:p.id,offeringId:p.security.offeringId||null,season:season,principal:p.principal,refundAmount:p.principal,interestRefunded:0,investorType:p.security.investorType,investorName:p.security.investorName,paidAccountType:p.account.type,paidAccountName:p.account.name,paidAccountId:p.account.id==null?null:p.account.id,investorCashBefore:prior,investorCashAfter:getCash(st,p.account,bank),federalReserveCashAfter:f.cash,timestamp:now,emergencyLegacySettlement:true});
+ }
+ offers.forEach(function(o){var old=String(o.status||"").trim().toLowerCase(),oid=String(o.id||"offering"),ledgerId=oid+"-legacy-emergency-cancel";o.status="cancelled";o.cancelledAt=now;o.cancelledByEmergencyLegacySettlement=true;if(!ledger.some(function(row){return row&&String(row.id)===ledgerId;}))ledger.push({id:ledgerId,type:"legacy_offering_cancelled_refund",offeringId:o.id||null,priorStatus:old,finalStatus:"cancelled",season:season,timestamp:now,emergencyLegacySettlement:true});});
+ f.emergencyLegacyTreasurySettlement={completed:true,completedAt:now,season:season,securitiesRefunded:plans.length,offeringsCancelled:offers.length,totalPrincipalRefunded:grand,interestRefunded:0};
+ f.legacyTreasuryFallbackRefund={completed:true,completedAt:now,season:season,securitiesRefunded:plans.length,offeringsCancelled:offers.length,totalPrincipalRefunded:grand,interestRefunded:0,completedBy:"emergency-independent-settlement"};
+ if(bank){var bankSerialized=JSON.stringify(bank);localStorage.setItem("calvins_city_calbank_v1",bankSerialized);if(localStorage.getItem("calvins_city_calbank_v1")!==bankSerialized)throw Error("CalBank refund could not be verified in local storage.");}
+ save();var flush=await storage.flush();if(!flush||flush.committed!==true||flush.verified!==true)throw Error("IndexedDB did not confirm a durable, verified settlement save.");
+ var saved=state(),sf=saved&&saved.federalReserve;if(!sf)throw Error("Saved Federal Reserve state could not be read back.");
+ for(var v=0;v<plans.length;v++){var plan=plans[v],ss=(sf.treasurySecurities||[]).find(function(x){return x&&String(x.id)===plan.id;}),lr=(sf.treasuryLedger||[]).filter(function(x){return x&&String(x.id)===plan.id+"-refund";});if(!ss||ss.status!=="refunded"||Math.abs(Number(ss.refundAmount)-plan.principal)>.011||lr.length!==1)throw Error("Saved refund verification failed for security "+plan.id+".");}
+ for(var q=0;q<offers.length;q++){var so=(sf.treasuryOfferings||[]).find(function(x){return x&&String(x.id)===String(offers[q].id);});if(!so||so.status!=="cancelled"||!so.cancelledByEmergencyLegacySettlement)throw Error("Saved offering cancellation verification failed.");}
+ if(Math.abs(Number(sf.cash)-Number(f.cash))>.011)throw Error("Saved old Federal Reserve cash does not match the settlement.");
+ if(!sf.emergencyLegacyTreasurySettlement||sf.emergencyLegacyTreasurySettlement.completed!==true)throw Error("Permanent legacy closure marker did not save.");
+ // Verify every recipient account, not only the security status and Fed balance.
+ totals.forEach(function(amount,k){var a=accounts.get(k),actual;if(a.type==="CalBank"){var savedBank=JSON.parse(localStorage.getItem("calvins_city_calbank_v1")||"null");actual=savedBank?Number(savedBank.bankCash):NaN;}else if(a.type==="Citizen"){var citizen=(saved.citizens||[]).find(function(x){return x&&String(x.name)===a.name&&(a.id==null||String(x.id)===String(a.id));});actual=citizen?Number(citizen.cash):NaN;}else{var map=a.type==="Team"?saved.teamCash:saved.businessCash;actual=map?Number(map[a.name]):NaN;}var expectedBalance=round2((function(){var original=0;if(a.type==="CalBank"){var priorBank=bankRaw?JSON.parse(bankRaw):null;original=priorBank?Number(priorBank.bankCash):NaN;}else if(a.type==="Citizen"){var priorCitizen=(JSON.parse(before).citizens||[]).find(function(x){return x&&String(x.name)===a.name&&(a.id==null||String(x.id)===String(a.id));});original=priorCitizen?Number(priorCitizen.cash):NaN;}else{var priorState=JSON.parse(before),priorMap=a.type==="Team"?priorState.teamCash:priorState.businessCash;original=priorMap?Number(priorMap[a.name]):NaN;}return original+amount;})());if(!Number.isFinite(actual)||Math.abs(actual-expectedBalance)>.011)throw Error("Saved refund recipient balance verification failed for "+a.type+" "+a.name+".");});
+ note("SETTLEMENT VERIFIED: "+plans.length+" old securities refunded; $"+grand.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" principal returned; "+offers.length+" old offerings cancelled. No interest paid. New Dealer Desk untouched. Historical records retained.");
+ console.info("Cal City emergency legacy Treasury settlement verified",{securitiesRefunded:plans.length,totalPrincipalRefunded:grand,offeringsCancelled:offers.length,federalReserveCash:sf.cash});
+}catch(err){
+ if(before!==null){try{var restored=JSON.parse(before);Object.keys(st).forEach(function(k){delete st[k];});Object.keys(restored).forEach(function(k){st[k]=restored[k];});if(bankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",bankRaw);else localStorage.removeItem("calvins_city_calbank_v1");save();var rb=await storage.flush();if(!rb||rb.committed!==true||rb.verified!==true)throw Error("Rollback save was not durably verified.");}catch(rollbackError){console.error("Emergency Treasury settlement rollback failed",rollbackError);note("SETTLEMENT ERROR: "+String(err.message||err)+". WARNING: rollback verification also failed: "+String(rollbackError.message||rollbackError)+". Stop and inspect balances before retrying.");}}
+ if(before===null||!String(document.getElementById(STATUS_ID).textContent||"").startsWith("SETTLEMENT ERROR:")){note("Settlement stopped safely: "+String(err&&err.message||err)+". Check status and ledger before retrying.");}
+ console.error("Emergency legacy Treasury settlement stopped",err);
+}finally{running=false;if(button){button.disabled=false;button.removeAttribute("aria-busy");}}
+}
+// Install at window capture from a normal script, independently of the old Fed module.
+window.addEventListener("click",function(ev){var t=ev.target;if(t&&t.nodeType!==1)t=t.parentElement;var b=t&&t.closest?t.closest("#"+BUTTON_ID):null;if(!b)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();settle();},true);
 })();
 </script>
 </body>
