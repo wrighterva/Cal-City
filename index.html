@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- CAL CITY v5.8.347: adds holder-by-holder legacy Treasury reconciliation, blocks ambiguous recipient matches, verifies payouts by stable account identity, and preserves rollback and ledger history. -->
 <!-- CAL CITY v5.8.345: adds a legacy-only Treasury closeout that repays every outstanding old bill and bond, permits a negative old Fed cash balance, preserves security/ledger history, and leaves the new dealer system unchanged. -->
 <!-- CAL CITY v5.8.333: after the final 00:00.0 display, records are finalized and all players reset to center-court jump-ball formation; no quarter-end resets. --><!-- CAL CITY v5.8.306: sponsored arena ad slots are now tappable to change sponsors; prior deal history is retained and no automatic refund is made. --><!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. --><!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
@@ -10,7 +11,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.345">
+<meta name="calvins-city-build" content="5.8.347">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -2746,6 +2747,7 @@ id="fedTreasuryIssue" disabled>4. Issue Securities</button>
 <h4 style="margin:0 0 6px">Legacy Treasury System — Final Closeout</h4>
 <p class="tiny">This action applies only to the old Treasury bill and bond system. It repays every outstanding legacy security immediately, including securities not yet due, paying the recorded holder the full saved maturity total (principal plus interest). If the old Federal Reserve lacks cash, its cash balance will go negative. Historical securities and ledger entries are preserved and marked repaid.</p>
 <p id="fedTreasuryLegacyCloseoutSummary" class="tiny" role="status" aria-live="polite">Loading outstanding legacy obligations…</p>
+<div id="fedTreasuryLegacyHolderReview" class="tiny" style="overflow-x:auto;margin:8px 0"></div>
 <button type="button" class="secondary" id="fedTreasuryCloseoutAll" style="border-color:#b45309">Repay &amp; Close Out All Old Bills and Bonds</button>
 </section>
 <div id="fedTreasuryLedger" style="overflow-x:auto;margin-top:12px"></div>
@@ -16107,6 +16109,57 @@ return NaN;}
 if(a.type==="Citizen"){
 const c=accountMap(st,a);return c?Number(c.cash):NaN;}
 const map=a.type==="Team"?st.teamCash:st.businessCash;return map?Number(map[a.name]):NaN;}
+function resolveSecurityInvestor(st,sec){
+const rawType=String(sec&&sec.investorType||"").trim(),typeKey=rawType.toLowerCase();
+const rawName=String(sec&&sec.investorName||"").trim(),nameKey=rawName.toLocaleLowerCase();
+const savedId=sec&&((sec.reconciledInvestorId!=null&&String(sec.reconciledInvestorId))||(sec.investorId!=null&&String(sec.investorId)))||"";
+if(typeKey==="calbank"||typeKey==="cal bank")return getAccounts(st).find(a=>a.type==="CalBank")||null;
+if(typeKey==="citizen"||typeKey==="person"){
+const citizens=Array.isArray(st.citizens)?st.citizens:[];
+if(savedId){const idMatches=citizens.filter(x=>x&&String(x.id)===savedId&&Number.isFinite(Number(x.cash)));if(idMatches.length===1)return {type:"Citizen",name:String(idMatches[0].name),cash:Number(idMatches[0].cash),id:idMatches[0].id};if(idMatches.length>1)return null;}
+const matches=citizens.filter(x=>x&&String(x.name||"").trim().toLocaleLowerCase()===nameKey&&Number.isFinite(Number(x.cash)));
+if(matches.length!==1)return null;
+const c=matches[0];return {type:"Citizen",name:String(c.name),cash:Number(c.cash),id:c.id||null};
+}
+if(typeKey==="business"||typeKey==="company"){
+const map=st.businessCash&&typeof st.businessCash==="object"?st.businessCash:{};
+const keys=Object.keys(map).filter(k=>k.toLocaleLowerCase()===nameKey&&Number.isFinite(Number(map[k])));
+return keys.length===1?{type:"Business",name:keys[0],cash:Number(map[keys[0]])}:null;
+}
+if(typeKey==="team"){
+const map=st.teamCash&&typeof st.teamCash==="object"?st.teamCash:{};
+const keys=Object.keys(map).filter(k=>k.toLocaleLowerCase()===nameKey&&Number.isFinite(Number(map[k])));
+return keys.length===1?{type:"Team",name:keys[0],cash:Number(map[keys[0]])}:null;
+}
+const matches=getAccounts(st).filter(a=>a.type.toLocaleLowerCase()===typeKey&&a.name.toLocaleLowerCase()===nameKey);
+return matches.length===1?matches[0]:null;
+}
+function securityAccountKey(a){
+if(!a) return "";
+if(a.type==="Citizen")return "Citizen|id:"+String(a.id);
+if(a.type==="CalBank")return "CalBank|CalBank";
+return a.type+"|"+String(a.name).toLocaleLowerCase();
+}
+function renderLegacyHolderReview(st,open){
+const el=$("fedTreasuryLegacyHolderReview");if(!el)return;
+const rows=[];let unresolved=0;
+for(const sec of open){
+ const type=String(sec.investorType||""),name=String(sec.investorName||"");
+ let account=resolveSecurityInvestor(st,sec),control="";
+ if(!account&&(type.toLowerCase()==="citizen"||type.toLowerCase()==="person")){
+  const matches=(Array.isArray(st.citizens)?st.citizens:[]).filter(c=>c&&String(c.name||"").trim().toLocaleLowerCase()===name.trim().toLocaleLowerCase()&&c.id!=null&&Number.isFinite(Number(c.cash)));
+  if(matches.length>1){
+   unresolved++;
+   const options=matches.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · ID '+esc(c.id)+' · Cash '+fmt(c.cash)+'</option>').join("");
+   control='<select data-legacy-holder-map="'+esc(sec.id)+'" style="min-width:220px"><option value="">Choose correct citizen…</option>'+options+'</select>';
+  }
+ }
+ if(!account&&!control){unresolved++;control='<span style="color:#f59e0b">Unresolved — cannot safely pay</span>';}
+ rows.push('<tr><td style="padding:6px;border-bottom:1px solid #475569">'+esc(sec.id||"(missing ID)")+'</td><td style="padding:6px;border-bottom:1px solid #475569">'+esc(type+": "+name)+'</td><td style="padding:6px;border-bottom:1px solid #475569">'+(account?esc(account.type+": "+account.name+(account.id!=null?" · ID "+account.id:"")):control)+'</td><td style="padding:6px;text-align:right;border-bottom:1px solid #475569">'+fmt(sec.maturityTotal)+'</td></tr>');
+}
+el.innerHTML='<p><b>Holder reconciliation:</b> '+(unresolved?unresolved+' security/security holders need attention.':'All '+open.length+' security holders resolved.')+' Ambiguous names must be matched manually before any money moves.</p><table style="width:100%;min-width:650px;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:6px">Security ID</th><th style="text-align:left;padding:6px">Recorded holder</th><th style="text-align:left;padding:6px">Payment account</th><th style="text-align:right;padding:6px">Payoff</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>';
+}
+ 
 function setCash(st,a,v){if(a.type==="CalBank"){
 const key="calvins_city_calbank_v1",d=JSON.parse(localStorage.getItem(key)||"null");if(!d||!Number.isFinite(Number(d.bankCash)))throw Error("CalBank cash account is unavailable.");d.bankCash=Math.round((Number(v)+Number.EPSILON)*100)/100;const raw=JSON.stringify(d);localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)throw Error("CalBank cash save could not be verified.");return;}
 if(a.type==="Citizen"){
@@ -16150,7 +16203,7 @@ catch(err){
 console.error("Treasury offerings display failed; issuance and purchase data were not changed.",err);}
 }
 function render(){
-const st=getState();if(!st)return;const f=fedState(st),season=getSeason(st);const legacyOpen=f.treasurySecurities.filter(x=>x&&x.status==="outstanding");const legacyPrincipal=legacyOpen.reduce((n,x)=>n+(Number(x.principal)||0),0);const legacyPayoff=legacyOpen.reduce((n,x)=>n+(Number(x.maturityTotal)||0),0);const closeoutSummary=$("fedTreasuryLegacyCloseoutSummary");if(closeoutSummary)closeoutSummary.textContent=legacyOpen.length+" outstanding legacy security/securities · Principal "+fmt(legacyPrincipal)+" · Full repayment total "+fmt(legacyPayoff)+" · Fed cash after closeout (estimate) "+fmt(Number(f.cash)-legacyPayoff)+".";const closeoutButton=$("fedTreasuryCloseoutAll");if(closeoutButton)closeoutButton.disabled=legacyOpen.length===0;const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);const active=(draft&&Number(draft.season)===
+const st=getState();if(!st)return;const f=fedState(st),season=getSeason(st);const legacyOpen=f.treasurySecurities.filter(x=>x&&x.status==="outstanding");const legacyPrincipal=legacyOpen.reduce((n,x)=>n+(Number(x.principal)||0),0);const legacyPayoff=legacyOpen.reduce((n,x)=>n+(Number(x.maturityTotal)||0),0);const closeoutSummary=$("fedTreasuryLegacyCloseoutSummary");if(closeoutSummary)closeoutSummary.textContent=legacyOpen.length+" outstanding legacy security/securities · Principal "+fmt(legacyPrincipal)+" · Full repayment total "+fmt(legacyPayoff)+" · Fed cash after closeout (estimate) "+fmt(Number(f.cash)-legacyPayoff)+".";renderLegacyHolderReview(st,legacyOpen);const closeoutButton=$("fedTreasuryCloseoutAll");if(closeoutButton)closeoutButton.disabled=legacyOpen.length===0;const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);const active=(draft&&Number(draft.season)===
 season&&["recommended","verified","approved"].includes(String(draft.status||""))?draft:null);const securitySelectForDisplay=$("fedTreasurySecurity");const selectedId=securitySelectForDisplay?String(securitySelectForDisplay.value||""):"";const displayOffering=active||f.treasuryOfferings.filter(o=>o&&String(o.status||"").toLowerCase()==="open"&&Number(o.season)===season).find(o=>String(o.id)===selectedId)||f.treasuryOfferings.filter(o=>o&&String(o.status||"").toLowerCase()==="open"&&Number(o.season)===season).slice().sort((a,b)=>(Number(b.sequence)||0)-(Number(a.sequence)||0))[0]||null;const target=displayOffering?Number(displayOffering.target)||0:0;/* Aggregate funds still outstanding across every Treasury security. Purchases increase this; maturity repayment changes security status to repaid and therefore reduces it. Per-offering history continues to use totalRaised(f, offeringId). */const raised=outstanding(f);
 /* 5.8.24: the saved offering status is the single source of truth for step availability. */
 const step1=$("fedTreasuryRecommend"),step2=$("fedTreasuryVerify"),step3=$("fedTreasuryApprove"),step4=$("fedTreasuryIssue");
@@ -16300,57 +16353,40 @@ console.error("Treasury investor purchase failed",e);
 }
 }
 function processMaturities(securityId,forceCloseout){
-const st=getState();if(!st){
-status("Maturity processing blocked: game state unavailable.");return;}
+const st=getState();if(!st){status("Maturity processing blocked: game state unavailable.");return;}
 const before=JSON.stringify(st),oldCalBankRaw=localStorage.getItem("calvins_city_calbank_v1");
 try{
 const f=fedState(st),season=getSeason(st);
 const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&(forceCloseout||Number(s.maturitySeason)<=season)&&(!securityId||String(s.id)===String(securityId)));
 if(!due.length)throw Error(securityId?"This security is not outstanding and due for repayment.":"No outstanding securities are due in Season "+season+".");
-let total=0;const expectedInvestorBalances=new Map();
+let total=0;const expectedInvestorBalances=new Map(),expectedInvestorAccounts=new Map(),resolvedBySecurity=new Map();
 for(const sec of due){
-const amount=Number(sec.maturityTotal);
-if(!Number.isFinite(amount)||amount<0)throw Error("Invalid maturity total for security "+sec.id+".");
-const type=String(sec.investorType||""),name=String(sec.investorName||"");
-const investor=getAccounts(st).find(a=>a.type===type&&a.name===name);
-if(!investor)throw Error("Recorded investor account could not be found: "+type+" "+name+". No repayment was made.");
-const key=type+"|"+name;
-const current=expectedInvestorBalances.has(key)?expectedInvestorBalances.get(key):getCash(st,investor);
-if(!Number.isFinite(current))throw Error("Recorded investor cash is unavailable: "+type+" "+name+".");
-expectedInvestorBalances.set(key,Math.round((current+amount+Number.EPSILON)*100)/100);
-total=Math.round((total+amount+Number.EPSILON)*100)/100;
+const amount=Number(sec.maturityTotal);if(!Number.isFinite(amount)||amount<0)throw Error("Invalid maturity total for security "+sec.id+".");
+const investor=resolveSecurityInvestor(st,sec);if(!investor)throw Error("Holder could not be uniquely resolved for security "+sec.id+" ("+String(sec.investorType)+" "+String(sec.investorName)+"). Review the holder reconciliation and select the correct account. No repayment was made.");
+const key=securityAccountKey(investor);if(!key)throw Error("Could not establish a unique payment-account identity for security "+sec.id+".");
+resolvedBySecurity.set(String(sec.id),investor);expectedInvestorAccounts.set(key,investor);
+const current=expectedInvestorBalances.has(key)?expectedInvestorBalances.get(key):getCash(st,investor);if(!Number.isFinite(current))throw Error("Recorded investor cash is unavailable: "+investor.type+" "+investor.name+".");
+expectedInvestorBalances.set(key,Math.round((current+amount+Number.EPSILON)*100)/100);total=Math.round((total+amount+Number.EPSILON)*100)/100;
 }
 if(!Number.isFinite(total)||total<0)throw Error("Invalid maturity total.");
 if(!forceCloseout&&Number(f.cash)+0.000001<total)throw Error("Federal Reserve cash is insufficient. Selected due total is "+fmt(total)+"; available cash is "+fmt(f.cash)+". No securities were repaid.");
 const now=new Date().toISOString();
 for(const sec of due){
 if(sec.status!=="outstanding")throw Error("Security is no longer outstanding: "+sec.id);
-const amount=Math.round((Number(sec.maturityTotal)+Number.EPSILON)*100)/100;
-const investor=getAccounts(st).find(a=>a.type===String(sec.investorType||"")&&a.name===String(sec.investorName||""));
-if(!investor)throw Error("Recordedinvestor account disappeared: "+sec.investorType+" "+sec.investorName+".");
-const investorBefore=getCash(st,investor);
-setCash(st,investor,Math.round((investorBefore+amount+Number.EPSILON)*100)/100);
+const amount=Math.round((Number(sec.maturityTotal)+Number.EPSILON)*100)/100,investor=resolvedBySecurity.get(String(sec.id));if(!investor)throw Error("Resolved holder account missing for security "+sec.id+".");
+const investorBefore=getCash(st,investor);setCash(st,investor,Math.round((investorBefore+amount+Number.EPSILON)*100)/100);
 f.cash=Math.round((Number(f.cash)-amount+Number.EPSILON)*100)/100;
 sec.status="repaid";sec.repaidAt=now;sec.repaymentAmount=amount;sec.repaidSeason=season;
-f.treasuryLedger.push({
-id:sec.id+"-repayment",type:"security_repaid",securityId:sec.id,season,principal:Number(sec.principal),interest:Number(sec.interest),total:amount,investorType:sec.investorType,investorName:sec.investorName,investorCashBefore:investorBefore,investorCashAfter:getCash(st,investor),federalReserveCashAfter:f.cash,timestamp:now});
+if(investor.type==="Citizen"&&investor.id!=null)sec.reconciledInvestorId=String(investor.id);
+f.treasuryLedger.push({id:sec.id+"-repayment",type:"security_repaid",securityId:sec.id,season,principal:Number(sec.principal),interest:Number(sec.interest),total:amount,investorType:sec.investorType,investorName:sec.investorName,paidAccountType:investor.type,paidAccountName:investor.name,paidAccountId:investor.id||null,investorCashBefore:investorBefore,investorCashAfter:getCash(st,investor),federalReserveCashAfter:f.cash,timestamp:now,closeout:!!forceCloseout});
 }
 if(!save())throw Error("Could not save maturity repayments.");
 const saved=getState(),sf=saved&&saved.federalReserve;
-if(!sf||due.some(x=>{
-const sec=sf.treasurySecurities.find(y=>y&&String(y.id)===String(x.id));return !sec||sec.status!=="repaid"||!sec.repaidAt||!sf.treasuryLedger.some(row=>row&&row.id===x.id+"-repayment");}))throw Error("Post-save maturity verification failed: one or more securities did not close in the saved state.");
+if(!sf||due.some(x=>{const sec=sf.treasurySecurities.find(y=>y&&String(y.id)===String(x.id));return !sec||sec.status!=="repaid"||!sec.repaidAt||!sf.treasuryLedger.some(row=>row&&row.id===x.id+"-repayment");}))throw Error("Post-save maturity verification failed: one or more securities did not close in the saved state.");
 if(Math.abs(Number(sf.cash)-(Number(f.cash)||0))>0.011)throw Error("Post-save Federal Reserve cash verification failed.");
-for(const [key,expected] of expectedInvestorBalances){
-const split=key.indexOf("|"),type=key.slice(0,split),name=key.slice(split+1),account=getAccounts(saved).find(a=>a.type===type&&a.name===name);if(!account||Math.abs(getCash(saved,account)-expected)>0.011)throw Error("Post-save investor repayment verification failed for "+type+" "+name+".");}
-status((forceCloseout?"Legacy closeout saved and verified: ":"Maturity repayment saved and verified: ")+due.length+" security/securities paid to their recorded holders, total "+fmt(total)+" including principal and interest. "+(forceCloseout?"Any negative Federal Reserve cash is carried forward for the new system. Historical records were preserved.":"Status updated to repaid."));render();
-}
-catch(e){
-try{
-const old=JSON.parse(before);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,old);save();if(oldCalBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldCalBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");}
-catch(_e){
-}
-status("Maturity repayment stopped: "+e.message+". The attempted change was rolled back where possible; verify the Treasury ledger and balances before retrying.");
-}
+for(const [key,expected] of expectedInvestorBalances){const account=expectedInvestorAccounts.get(key),savedAccount=account.type==="Citizen"?resolveSecurityInvestor(saved,{investorType:"Citizen",investorName:account.name,investorId:account.id}):resolveSecurityInvestor(saved,{investorType:account.type,investorName:account.name});if(!savedAccount||Math.abs(getCash(saved,savedAccount)-expected)>0.011)throw Error("Post-save investor repayment verification failed for "+account.type+" "+account.name+". Expected "+fmt(expected)+".");}
+status((forceCloseout?"Legacy closeout saved and verified: ":"Maturity repayment saved and verified: ")+due.length+" security/securities paid to their resolved holders, total "+fmt(total)+" including principal and interest. "+(forceCloseout?"Any negative Federal Reserve cash is carried forward for the new system. Historical records and recipient identities were preserved.":"Status updated to repaid."));render();
+}catch(e){try{const old=JSON.parse(before);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,old);save();if(oldCalBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldCalBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");}catch(_e){}status("Maturity repayment stopped: "+e.message+". The attempted change was rolled back where possible; verify the Treasury ledger and balances before retrying.");}
 }
 /* 5.8.34: one purchase entry point. Other Treasury workflow buttons retain their existing direct handlers. */
 const treasuryActions={
@@ -16372,7 +16408,34 @@ status("Repayment blocked: security record not found.");return;}
 if(sec.status!=="outstanding"||Number(sec.maturitySeason)>getSeason(st)){
 status("Repayment blocked: this security is not currently due.");return;}
 status("Processing repayment for "+String(sec.investorType)+" "+String(sec.investorName)+"…");processMaturities(id);},true);document.documentElement.dataset.ccTreasuryRepayDelegated="1";}
-const legacyCloseoutButton=$("fedTreasuryCloseoutAll");if(legacyCloseoutButton&&!legacyCloseoutButton.dataset.bound){legacyCloseoutButton.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();const current=getState(),currentFed=current?fedState(current):null;const open=currentFed?currentFed.treasurySecurities.filter(x=>x&&x.status==="outstanding"):[];if(!open.length){status("Legacy Treasury closeout: no outstanding old bills or bonds remain.");render();return;}const total=open.reduce((n,x)=>n+(Number(x.maturityTotal)||0),0);const count=open.length;if(!window.confirm("FINAL OLD-SYSTEM CLOSEOUT\n\nRepay all "+count+" outstanding legacy Treasury security/securities now?\n\nTotal paid to holders: "+fmt(total)+"\n\nThis includes securities not yet due. The old Fed cash balance may become negative. New dealer securities are not affected. Historical records will be preserved.\n\nContinue?"))return;status("Closing out all outstanding legacy Treasury securities…");processMaturities(null,true);});legacyCloseoutButton.dataset.bound="1";}
+if(!document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated){
+document.addEventListener("click",function(ev){
+const button=ev.target&&ev.target.closest?ev.target.closest("#fedTreasuryCloseoutAll"):null;if(!button)return;
+ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+try{
+const current=getState(),currentFed=current?fedState(current):null;
+const open=currentFed?currentFed.treasurySecurities.filter(x=>x&&x.status==="outstanding"):[];
+if(!open.length){status("Legacy Treasury closeout: no outstanding old bills or bonds were found. Check the legacy security status values in the ledger.");render();return;}
+const invalid=open.filter(x=>!Number.isFinite(Number(x.maturityTotal))||Number(x.maturityTotal)<0);
+if(invalid.length){status("Closeout blocked safely: "+invalid.length+" outstanding security record(s) have an invalid payoff amount. No payments were made.");return;}
+const holderSelections=Array.from(document.querySelectorAll("[data-legacy-holder-map]"));
+for(const sec of open){
+const type=String(sec.investorType||"").toLowerCase(),name=String(sec.investorName||"");
+if((type==="citizen"||type==="person")&&!resolveSecurityInvestor(current,sec)){
+ const picker=holderSelections.find(el=>String(el.getAttribute("data-legacy-holder-map"))===String(sec.id));
+ if(!picker||!picker.value){status("Closeout blocked safely: choose the correct citizen account for security "+String(sec.id)+" before processing. No payments were made.");return;}
+ const chosen=(Array.isArray(current.citizens)?current.citizens:[]).filter(c=>c&&String(c.id)===String(picker.value)&&String(c.name||"").trim().toLocaleLowerCase()===name.trim().toLocaleLowerCase());
+ if(chosen.length!==1){status("Closeout blocked safely: the selected citizen could not be uniquely verified for security "+String(sec.id)+".");return;}
+ sec.reconciledInvestorId=String(chosen[0].id);
+}
+if(!resolveSecurityInvestor(current,sec)){status("Closeout blocked safely: holder for security "+String(sec.id)+" cannot be uniquely matched. No payments were made.");return;}
+}
+const total=open.reduce((n,x)=>n+Number(x.maturityTotal),0),count=open.length;
+if(!window.confirm("FINAL OLD-SYSTEM CLOSEOUT\n\nRepay all "+count+" outstanding legacy Treasury security/securities now?\n\nTotal paid to holders: "+fmt(total)+"\n\nThis includes securities not yet due. The old Fed cash balance may become negative. New dealer securities are not affected. Every recipient has been reconciled. Historical records will be preserved.\n\nContinue?"))return;
+status("Closing out all outstanding legacy Treasury securities…");processMaturities(null,true);
+}catch(err){status("Legacy Treasury closeout click failed: "+String(err&&err.message||err)+". No closeout was confirmed.");console.error("Legacy Treasury closeout click failed",err);}
+},true);document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated="1";
+}
 const purchaseButton=$("fedTreasuryBuy");if(purchaseButton){
 purchaseButton.type="button";purchaseButton.disabled=false;purchaseButton.style.pointerEvents="auto";purchaseButton.style.touchAction="manipulation";purchaseButton.onclick=null;}
 /* 5.8.37: single delegated capture-phase purchase entry point. Delegation is attached to document so a later button property/handler assignment cannot replace this route. It only handles the exact Treasury purchase button; the buy() function remains the authority for validation, accounting, save and rollback. */
