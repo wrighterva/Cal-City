@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.353: fixes a split word in a source comment and blocks Treasury confirmation until all holders are reconciled. -->
+<!-- CAL CITY v5.8.354: fixes legacy closeout holder-reconciliation deadlock by applying dropdown selections before enabling confirmation. -->\n<!-- CAL CITY v5.8.353: fixes a split word in a source comment and blocks Treasury confirmation until all holders are reconciled. -->
 <!-- CAL CITY v5.8.351: replaces native closeout confirmation with an iOS-safe in-app confirmation; shows full legacy Treasury status history; adds live Hall of Fame search. -->
 <!-- CAL CITY v5.8.350: window-capture legacy closeout routing, single-flight protection, duplicate-ledger preflight, and legacy/dealer isolation retained. -->
 <!-- CAL CITY v5.8.349: adds holder-by-holder legacy Treasury reconciliation, blocks ambiguous recipient matches, verifies payouts by stable account identity, and preserves rollback and ledger history. -->
@@ -18,7 +18,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.353">
+<meta name="calvins-city-build" content="5.8.354">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -393,7 +393,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.353</title>
+<title>Cal City 5.8.354</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -2517,7 +2517,7 @@ is Calvin’s City’s commercial bank. Use the section tabs to manage deposits,
 <button type="button" id="calBankWithdrawFunds">Withdraw</button>
 <button type="button" id="calBankSaveDepositRate">Save APR</button>
 <button type="button" id="calBankProcessInterest">Process Season-End Interest</button>
-</div>
+</div> 
 <p id="calBankDepositStatus" class="tiny" role="status" aria-live="polite">One complete season equals one year. Process and verify deposit interest before finalizing the offseason and starting the next season.</p>
 <h4>Customer Accounts</h4>
 <div id="calBankDepositAccountsList
@@ -9627,7 +9627,7 @@ contract:{
 value:450,years:2,rookie:false,totalPackage:450,teamValue:450,paymentModel:"starting-balance",totalPaid:450,paymentsMade:2,contractYears
 :2,contractStartSeason:null},shoeDeals:[]}
 }
-;
+; 
 Object.entries(players).forEach(([key,p])=>{
 /* 5.8.321 RETIRED PLAYER SLOT PROTECTION:
 A retired citizen or a player already present in the permanent retired-player
@@ -15117,7 +15117,7 @@ return false;
 yes.ontouchend=function(e){
 e.preventDefault();
 e.stopImmediatePropagation();
-window.confirmContractVerification();
+window.confirmContractVerification(); 
 return false;
 }
 ;
@@ -16062,7 +16062,7 @@ details.innerHTML=html+'</tbody></table>';}
 </script>
 <script type="application/x-calvins-city-deferred">
 /* 5.8.9: Fed selects one security type per offering; preserves Treasury ledger and maturity safeguards. */
-(function(){
+(function(){ 
 "use strict";
 const $=id=>document.getElementById(id);
 const fmt=n=>"$"+(Number(n)||0).toLocaleString("en-US",{
@@ -16107,7 +16107,7 @@ if(cb&&Number.isFinite(Number(cb.bankCash)))bankCash=Number(cb.bankCash);
 catch(_){
 }
 a.push({
-type:"CalBank",name:"CalBank",cash:bankCash}); 
+type:"CalBank",name:"CalBank",cash:bankCash});
 return a;
 }
 function accountMap(st,a){
@@ -16160,9 +16160,16 @@ return keys.length===1?{type:"Team",name:keys[0],cash:Number(map[keys[0]])}:null
 const matches=getAccounts(st).filter(a=>a.type.toLocaleLowerCase()===typeKey&&a.name.toLocaleLowerCase()===nameKey);
 return matches.length===1?matches[0]:null;
 }
+/* CURRENT BUILD 5.8.355: closes the missing-ID citizen recipient-key collision in legacy closeout. */
+/* 5.8.355: stable recipient identity for legacy citizens with missing IDs.
+  A missing ID must not collapse every unidentified citizen into the same "undefined" key.
+  Name fallback is safe here because resolveSecurityInvestor() only accepts a unique name match. */
 function securityAccountKey(a){
 if(!a) return "";
-if(a.type==="Citizen")return "Citizen|id:"+String(a.id);
+if(a.type==="Citizen"){
+const id=a.id==null?"":String(a.id).trim();
+return id?"Citizen|id:"+id:"Citizen|name:"+String(a.name||"").trim().toLocaleLowerCase();
+}
 if(a.type==="CalBank")return "CalBank|CalBank";
 return a.type+"|"+String(a.name).toLocaleLowerCase();
 }
@@ -16606,8 +16613,32 @@ return;
 }
 const invalid=open.filter(x=>!Number.isFinite(Number(x.maturityTotal))||Number(x.maturityTotal)<0);
 if(invalid.length){status("Closeout blocked safely: "+invalid.length+" outstanding security record(s) have an invalid payoff amount. No payments were made.");return;}
-let unresolved=0;
-for(const sec of open)if(!resolveSecurityInvestor(current,sec))unresolved++;
+/* 5.8.355: apply holder dropdown choices BEFORE deciding whether confirmation is allowed.
+  Previously unresolved was counted before reading the dropdowns. That made the confirm
+  button permanently disabled even after the user selected every missing holder. */
+const holderSelections=Array.from(document.querySelectorAll("[data-legacy-holder-map]"));
+let unresolved=0,invalidHolderSelections=0;
+for(const sec of open){
+if(!resolveSecurityInvestor(current,sec)){
+ const picker=holderSelections.find(el=>String(el.getAttribute("data-legacy-holder-map"))===String(sec.id));
+ if(picker&&picker.value){
+  let selected=null;
+  try{selected=JSON.parse(decodeURIComponent(picker.value));}catch(_){selected=null;}
+  const chosen=selected?getAccounts(current).filter(a=>
+   a.type===selected.type&&String(a.name)===String(selected.name)&&
+   (a.type!=="Citizen"||String(a.id)===String(selected.id))):[];
+  if(chosen.length===1){
+   sec.reconciledInvestorType=chosen[0].type;
+   sec.reconciledInvestorName=chosen[0].name;
+   if(chosen[0].type==="Citizen")sec.reconciledInvestorId=String(chosen[0].id);
+   else delete sec.reconciledInvestorId;
+  }else{
+   invalidHolderSelections++;
+  }
+ }
+}
+if(!resolveSecurityInvestor(current,sec))unresolved++;
+}
 const total=open.reduce((n,x)=>n+Number(x.maturityTotal),0),count=open.length;
 let confirmPanel=document.getElementById("ccLegacyTreasuryCloseoutConfirm");
 if(confirmPanel)confirmPanel.remove();
@@ -16618,7 +16649,7 @@ confirmPanel.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="cc
 '<p style="line-height:1.45">You are about to repay <b>'+count+'</b> outstanding legacy Treasury bill(s) and bond(s).</p>'+
 '<p style="font-size:18px;font-weight:900;color:#f1d37a">Total holder payments: '+fmt(total)+'</p>'+
 '<p class="tiny">This includes securities not yet due. The old Fed cash balance may become negative. New Treasury Dealer securities are not affected. Historical records will be preserved.</p>'+
-(unresolved?'<p style="color:#f1d37a;font-weight:800">Attention: '+unresolved+' holder account(s) still need reconciliation. Cancel this panel, select the correct account(s) in the holder review table, then tap closeout again to review and confirm.</p>':'<p style="color:#9ff0b5;font-weight:800">All holder accounts are currently resolved.</p>')+
+(unresolved?'<p style="color:#f1d37a;font-weight:800">Attention: '+unresolved+' holder account(s) still need reconciliation. Cancel this panel, choose a valid payment account for each outstanding security in the holder review table, then tap closeout again. The selections will be checked before confirmation is enabled.</p>':'<p style="color:#9ff0b5;font-weight:800">All holder accounts are resolved. Confirmation is enabled.</p>')+
 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px"><button type="button" data-cc-legacy-closeout-cancel style="margin:0;background:#344255">Cancel</button><button type="button" data-cc-legacy-closeout-confirm'+(unresolved?' disabled':'')+' style="margin:0;background:#246b46">Confirm Repayment</button></div></div>';
 document.body.appendChild(confirmPanel);
 const cancel=confirmPanel.querySelector("[data-cc-legacy-closeout-cancel]");if(cancel)cancel.focus();
@@ -22736,7 +22767,6 @@ if("cash" in prior)prior.cash=value;else prior.currentCash=value}
 else st.teamCash[name]=value;}
 else{
 st.businessCash=st.businessCash||{
-
 }
 ;const prior=st.businessCash[name];if(prior&&typeof prior==="object"){
 if("cash" in prior)prior.cash=value;else prior.currentCash=value}
@@ -24311,7 +24341,6 @@ padding:3px}
 }
 #betsDoneBettingModal{
 z-index:2147483101!important}
-
 #ccArenaAdPurchaseModal{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
 #ccArenaAdPurchaseModal .cc-arena-ad-purchase-card{box-sizing:border-box;width:min(100%,460px);max-height:90vh;overflow:auto;background:#171e2b;color:#f5f1e8;border:1px solid #8b704b;border-radius:14px;padding:16px;box-shadow:0 20px 60px #000b}
 #ccArenaAdPurchaseModal .cc-arena-ad-purchase-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -24566,6 +24595,7 @@ ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.strokeRect(105,175,990,325);
 ctx.beginPath();ctx.moveTo(600,175);ctx.lineTo(600,500);ctx.stroke();
 ctx.beginPath();ctx.arc(600,337,65,0,Math.PI*2);ctx.stroke();
 }
+
 
 /* v5.8.284: add a first pass of seated pixel-art spectators to the two
 lower side-bowl sections marked for fan seating. The crowd stays clipped
@@ -25615,7 +25645,6 @@ sprite(centerB,arenaX(635),arenaY(313),data.teams[1].name,elapsed,jumpActive,jum
 /* Administering official stands just above the circle, then raises the ball. */
 drawReferee(arenaX(600),arenaY(236),elapsed,elapsed<1250?"toss":"signal","white");
 drawReferee(arenaX(190),arenaY(407),elapsed,"ready","black");
-
 /* Ball is tossed vertically, tapped on its downward flight, then redirected
 toward a teammate instead of spinning down onto the floor. */
 var bx=600,by=276,rotation=elapsed/85;
