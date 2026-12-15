@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.374: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
+<!-- CAL CITY v5.8.375: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
 <!-- CAL CITY v5.8.364: adds separate fallback cancellation/refund of legacy released offerings; refunds original investor principal only, verifies recipients and durable save, preserves history, and excludes new Dealer Desk. -->
 <!-- CAL CITY v5.8.364: fixes legacy closeout holder-reconciliation deadlock by applying dropdown selections before enabling confirmation. -->
@@ -16202,7 +16202,7 @@ return keys.length===1?{type:"Team",name:keys[0],cash:Number(map[keys[0]])}:null
 const matches=getAccounts(st).filter(a=>a.type.toLocaleLowerCase()===typeKey&&a.name.toLocaleLowerCase()===nameKey);
 return matches.length===1?matches[0]:null;
 }
-/* CURRENT BUILD 5.8.374: one-tap legacy closeout routing plus complete Citizen/CalBank holder reconciliation. */
+/* CURRENT BUILD 5.8.375: one-tap legacy closeout routing plus complete Citizen/CalBank holder reconciliation. */
 /* 5.8.356: stable recipient identity for legacy citizens with missing IDs.
   A missing ID must not collapse every unidentified citizen into the same "undefined" key.
   Name fallback is safe here because resolveSecurityInvestor() only accepts a unique name match. */
@@ -16678,6 +16678,8 @@ if(target&&target.nodeType!==1)target=target.parentElement;
 const button=target&&target.closest?target.closest("#fedTreasuryCloseoutAll"):null;
 if(!button)return;
 ev.preventDefault();
+ev.stopPropagation();
+ev.stopImmediatePropagation();
 if(window.__ccLegacyTreasuryCloseoutRunning){
  status("Legacy Treasury closeout is already running. Wait for save verification to finish.");
  return;
@@ -16753,8 +16755,10 @@ try{
  try{render();}catch(renderError){console.error("Legacy closeout final render failed",renderError);}
 }
 };
-const legacyCloseoutButton=document.getElementById("fedTreasuryCloseoutAll");
-if(legacyCloseoutButton&&!legacyCloseoutButton.dataset.ccDirectCloseoutBound){legacyCloseoutButton.addEventListener("click",legacyCloseoutClickHandler);legacyCloseoutButton.dataset.ccDirectCloseoutBound="1";}
+/* Bind at WINDOW capture, before document/ancestor tab handlers can consume the tap.
+  A direct button bubble listener is too late when an earlier capture listener stops
+  propagation; this delegated route also survives button replacement/re-rendering. */
+window.addEventListener("click",legacyCloseoutClickHandler,true);
 document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated="1";
 }
 /* 5.8.364: separate, explicit fallback button. It refunds original purchase principal only. */
@@ -16763,6 +16767,8 @@ const legacyRefundClickHandler=async function(ev){
  let target=ev.target;if(target&&target.nodeType!==1)target=target.parentElement;
  const button=target&&target.closest?target.closest("#fedTreasuryCancelReleasedRefund"):null;if(!button)return;
  ev.preventDefault();
+ ev.stopPropagation();
+ ev.stopImmediatePropagation();
  if(window.__ccLegacyTreasuryCloseoutRunning||window.__ccLegacyTreasuryTransactionRunning){status("A legacy Treasury transaction is already running. Wait for it to finish.");return;}
  const current=getState(),f=current?fedState(current):null;if(!current){status("Fallback refund blocked: game state unavailable.");return;}
  if(window.legacyTreasuryClosed(current)){status("Legacy Treasury is already permanently closed. No second refund is allowed.");return;}
@@ -16790,8 +16796,8 @@ const legacyRefundClickHandler=async function(ev){
  catch(err){status("Fallback refund stopped: "+String(err&&err.message||err)+". Check balances and ledger before retrying.");console.error("Legacy Treasury fallback refund failed",err);}
  finally{button.removeAttribute("aria-busy");const latest=getState(),lf=latest?fedState(latest):null;const pending=lf&&((lf.treasurySecurities||[]).some(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding")||activeLegacyOfferings(lf).length);button.disabled=window.legacyTreasuryClosed(latest)||!pending;try{render();}catch(e){console.error("Fallback refund render failed",e);}}
 };
-const legacyRefundButton=document.getElementById("fedTreasuryCancelReleasedRefund");
-if(legacyRefundButton&&!legacyRefundButton.dataset.ccDirectRefundBound){legacyRefundButton.addEventListener("click",legacyRefundClickHandler);legacyRefundButton.dataset.ccDirectRefundBound="1";}
+/* Use the same earliest capture route for the fallback button. */
+window.addEventListener("click",legacyRefundClickHandler,true);
 document.documentElement.dataset.ccLegacyTreasuryRefundDelegated="1";
 }
 const purchaseButton=$("fedTreasuryBuy");if(purchaseButton){
