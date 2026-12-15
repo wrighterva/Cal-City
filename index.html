@@ -2010,6 +2010,33 @@ display:none!important}
 #shoeCompanyPastContracts .shoe-past-contracts-preview .tiny{
 margin:4px 0 8px}
 </style>
+<style id="cc-shoe-company-tracker-launcher-v58227">
+.shoe-company-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shoe-company-metrics .shoe-tracker-launcher{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;width:100%;min-width:0;margin:0;padding:14px 16px;text-align:left;cursor:pointer;border:1px solid #d7ad70;background:linear-gradient(180deg,#293548,#202b3d);color:#eef3fa;border-radius:14px;box-shadow:0 2px 5px #0003}
+.shoe-company-metrics .shoe-tracker-launcher small{font-size:13px;color:#d7b98f;font-weight:800}
+.shoe-company-metrics .shoe-tracker-launcher strong{font-size:clamp(16px,4vw,20px);color:#fff}
+.shoe-company-metrics .shoe-tracker-launcher:active{transform:scale(.985)}
+#shoeCompanyOverviewPanel[hidden],#shoeCompanyTrackerPanel[hidden]{display:none!important}
+#shoeCompanyTrackerBack{margin:4px 0 12px}
+#shoeCompanyTrackerPanel .metric{min-width:0;overflow:hidden}
+#shoeCompanyTrackerPanel .metric strong{display:block;overflow-wrap:anywhere;font-size:clamp(14px,4vw,18px)}
+#shoeCompanyTrackerRows{overflow-x:auto}
+#shoeCompanyTrackerRows table{width:100%;border-collapse:collapse;font-size:13px}
+#shoeCompanyTrackerRows th,#shoeCompanyTrackerRows td{padding:9px 7px;border-bottom:1px solid #475569;text-align:left;vertical-align:top}
+#shoeCompanyTrackerRows th:not(:first-child),#shoeCompanyTrackerRows td:not(:first-child){text-align:right}
+</style>
+<style id="cc-offseason-shoe-brand-cash-overview-v58228">
+.offseason-slot-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.offseason-shoe-brand{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid #64748b;border-radius:999px;background:#263448;color:#e8c58f;font-size:12px;font-weight:850;white-space:nowrap}
+.offseason-cash-open{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:34px;margin:0 0 10px;padding:6px 11px;border:1px solid #64748b;border-radius:9px;background:#273548;color:#dce7f4;font-size:12px;font-weight:800}
+#offseasonCashOverview{display:none;margin:10px 0 16px;padding:14px;border:1px solid #475569;border-radius:14px;background:#171f2c}
+#offseasonCashOverview.show{display:block}
+.offseason-cash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.offseason-cash-group{margin:10px 0}
+.offseason-cash-group h4{margin:8px 0}
+.offseason-cash-item{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #334155;font-size:13px}
+.offseason-cash-item strong{white-space:nowrap}
+</style>
 </head>
 <body>
 <header><h1>🏙️ Cal City — 5.8.225</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
@@ -3475,7 +3502,7 @@ ded from automatic wagers for that game. Automatic wagers use real citizen/compa
 <button type="button" id="playNextGame" class="goodbtn">▶️ PLAY GAME</button><div id="seasonOutput" class="log" style="margin-top:12px"></div></div>
 <div class="card"><h2>🧾 Current Season</h2><div class="basketball-current-season-top"><div class="basketball-season-chip"><small>Current Season</small><strong id="basketballSeasonTop">Season —</strong></div></div><div id="standingsOutput"><p class="muted">No games played yet.</p></div></div>
 <div class="card"><h2>📋 Offseason Management</h2><p><b>The year does not advance automatically.</b> Finish contracts, trades, releases and roster decisions first.</p><div class="grid"><div class="metric"><small>Season Status</small><strong id="seasonStatus">Not Played</strong></div><div class="metric"><small>Offseason</small><strong id="offseasonStatus">Locked</strong></div></div><button id="openOffseason">Open Offseason</button></div>
-<div class="card" id="offseasonCard" style="display:none"><h2>🏀 Offseason Decisions</h2><p>You are the player agent and final contract authority.</p><div id="contractBoard"></div><button class="goodbtn" id="finalizeOffseason">Finalize Offseason</button><p id="offseasonMessage" class="tiny"></p></div>
+<div class="card" id="offseasonCard" style="display:none"><div class="offseason-heading-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>🏀 Offseason Decisions</h2><button type="button" class="offseason-cash-open" id="offseasonCashOpen" onclick="window.toggleOffseasonCashOverview()">💰 Cash Overview</button></div><p>You are the player agent and final contract authority.</p><div id="offseasonCashOverview" aria-live="polite"><h3>Team Cash</h3><div id="offseasonTeamCash" class="offseason-cash-grid"></div><div class="offseason-cash-group"><h3>Shoe Company Cash</h3><div id="offseasonShoeCash" class="offseason-cash-grid"></div></div></div><div id="contractBoard"></div><button class="goodbtn" id="finalizeOffseason">Finalize Offseason</button><p id="offseasonMessage" class="tiny"></p></div>
 <div class="card" id="testGameTools" style="display:none"><h2>🎲 Test Game</h2><p>Hidden maintenance tool. The
 test-game code and handler are retained for troubleshooting.</p><button id="runGame">Run Lions vs Rims</button><div id="gameOutput" class="log" style="margin-top:12px"></div></div>
 </section>
@@ -6097,11 +6124,15 @@ if(adapter)adapter.close();details.textContent=lines.join("\n");button.disabled=
 <div class="modalbox">
 <h2 id="shoeCompanyTitle">👟 Shoe Company</h2>
 <p id="shoeCompanyType" class="tiny">Shoe Company</p>
-<div class="grid">
+<div class="grid shoe-company-metrics">
 <div class="metric"><small>Cash</small><strong id="shoeCompanyCash">—</strong></div>
 <div class="metric"><small>Valuation</small><strong id="shoeCompanyValuation">—</strong></div>
 <div class="metric"><small>Owners</small><strong id="shoeCompanyOwnerCount">—</strong></div>
+<button type="button" class="metric shoe-tracker-launcher" id="shoeCompanyTrackerLauncher" onclick="window.showShoeCompanyTracker(true)" aria-label="Open Shoe Tracker">
+<small>👟 Shoe Tracker</small><strong>View Sales</strong>
+</button>
 </div>
+<div id="shoeCompanyOverviewPanel">
 <h3>Ownership</h3>
 <div id="shoeCompanyOwnership"></div>
 <h3>Current Shoe Deals</h3>
@@ -6109,8 +6140,16 @@ if(adapter)adapter.close();details.textContent=lines.join("\n");button.disabled=
 <h3>Past Contracts</h3>
 <p class="tiny">Historical shoe contracts help compare player prices and judge fair value. This section is read-only and does not change cash or contracts.</p>
 <div id="shoeCompanyPastContracts"><p class="muted">No past contracts recorded.</p></div>
-<p class="tiny">Shoe deals are business records. Displaying a deal here does not change player cash in the Citizen
-Ledger.</p>
+<p class="tiny">Shoe deals are business records. Displaying a deal here does not change player cash in the Citizen Ledger.</p>
+</div>
+<div id="shoeCompanyTrackerPanel" hidden>
+<button type="button" class="secondary" id="shoeCompanyTrackerBack" onclick="window.showShoeCompanyTracker(false)">← Back to Company</button>
+<h3>👟 Player Shoe Sales Tracker</h3>
+<p class="tiny">Tracks retail pairs sold for this brand and the revenue credited to the shoe company from each player's models. Company revenue is the brand's 70% share of retail sales; the Shoe Store's share is excluded.</p>
+<div id="shoeCompanyTrackerSummary" class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"></div>
+<div id="shoeCompanyTrackerRows"><p class="muted">No player shoe sales recorded yet.</p></div>
+<p class="tiny">Sales are counted from recorded CalSims retail transactions. Models without recorded sales show zero. Historical sales before the retail ledger existed are not reconstructed.</p>
+</div>
 <button id="shoeCompanyClose" class="secondary" type="button">Close</button>
 </div>
 </div>
@@ -11859,6 +11898,36 @@ h+='<option value="'+String(c.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;')
 });
 return h;
 }
+function getActiveShoeBrandForPlayer(playerName){
+const citizen=(state.citizens||[]).find(c=>c&&String(c.name||"").trim().toLowerCase()===String(playerName||"").trim().toLowerCase());
+if(!citizen||!Array.isArray(citizen.shoeDeals))return "";
+const active=citizen.shoeDeals.filter(deal=>{
+if(!deal||!deal.company)return false;
+const status=String(deal.status||"").trim().toLowerCase();
+const remaining=Number(deal.yearsRemaining!=null?deal.yearsRemaining:deal.years)||0;
+return remaining>0&&status!=="ended"&&status!=="cancelled"&&status!=="terminated";
+}).sort((a,b)=>(Number(b.yearsRemaining!=null?b.yearsRemaining:b.years)||0)-(Number(a.yearsRemaining!=null?a.yearsRemaining:a.years)||0));
+return active.length?String(active[0].company):"";
+}
+function escOffseasonText(value){
+return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+window.toggleOffseasonCashOverview=function(force){
+const panel=document.getElementById("offseasonCashOverview");
+if(!panel)return;
+const open=typeof force==="boolean"?force:!panel.classList.contains("show");
+if(open){
+const teamOut=document.getElementById("offseasonTeamCash"),shoeOut=document.getElementById("offseasonShoeCash");
+const teamCash=state.teamCash&&typeof state.teamCash==="object"?state.teamCash:{};
+const businessCash=state.businessCash&&typeof state.businessCash==="object"?state.businessCash:{};
+const moneyText=value=>value==null?"—":"$"+(Number(value)||0).toLocaleString("en-US",{maximumFractionDigits:2})+"M";
+if(teamOut)teamOut.innerHTML=TEAMS.map(team=>'<div class="offseason-cash-item"><span>'+escOffseasonText(team)+'</span><strong>'+moneyText(teamCash[team])+'</strong></div>').join("");
+if(shoeOut)shoeOut.innerHTML=SHOES.map(company=>'<div class="offseason-cash-item"><span>'+escOffseasonText(company)+'</span><strong>'+moneyText(businessCash[company])+'</strong></div>').join("");
+}
+panel.classList.toggle("show",open);
+const button=document.getElementById("offseasonCashOpen");
+if(button)button.setAttribute("aria-expanded",String(open));
+};
 function buildContractBoard(){
 let h='<p class="tiny offseason-instructions">Choose an active player, select the offseason Decision, then use <b>Verify</b> to make that decision effective for that roster spot. Retired players are never shown in the player selector.</p>';
 h+='<div class="offseason-board">';
@@ -11881,7 +11950,7 @@ const statusHead=openSpot?'REPLACEMENT NEEDED':(locked?'VERIFIED / LOCKED':p);
 const contractText=openSpot?'Open roster spot':'Current: '+money(Number(c.value)||0)+' · '+Number(c.years||0)+' yr left';
 const oldText=openSpot&&openInfo?'<div class="replacement-note">'+(openInfo.reason==="Retire"?'Retired':'Released')+': <b>'+String(openInfo.previousPlayer||"")+'</b>. Select a replacement player to fill this slot.</div>':'';
 h+='<div class="offseason-slot'+(locked?' locked':'')+(openSpot?' replacement-needed':'')+'">'+
-'<div class="offseason-slot-head"><span class="offseason-position">'+statusHead+'</span><span class="offseason-contract">'+contractText+'</span></div>'+
+'<div class="offseason-slot-head"><span class="offseason-position">'+statusHead+'</span>'+( !openSpot&&state.roster[k]&&getActiveShoeBrandForPlayer(state.roster[k])?'<span class="offseason-shoe-brand">👟 '+escOffseasonText(getActiveShoeBrandForPlayer(state.roster[k]))+'</span>':'')+'<span class="offseason-contract">'+contractText+'</span></div>'+
 '<label class="offseason-field"><span>'+(openSpot?'Replacement Player':'Player')+'</span><select class="contract-player-select'+(openSpot?' replacement-player-select':'')+'" data-team="'+t+'" data-pos="'+p+'"'+disabled+'>'+
 (openSpot?getActivePlayerOptions(k)+'<option value="__NEW_PLAYER__">＋ Create New Player</option>':getActivePlayerOptions(k))+'</select></label>'+
 (openSpot?'<input type="text" class="replacement-new-name" data-team="'+t+'" data-pos="'+p+'" placeholder="New Player Name" value="'+String(openSpot&&newPlayerSelected?replacementName:"").replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" style="display:'+(newPlayerSelected?'block':'none')+'"'+disabled+'>':'')+
@@ -16095,6 +16164,63 @@ document.body.classList.remove("business-modal-open");
 document.body.style.top="";
 window.scrollTo(0,scrollY);
 }
+window.showShoeCompanyTracker=function(open){
+const overviewPanel=document.getElementById("shoeCompanyOverviewPanel");
+const trackerPanel=document.getElementById("shoeCompanyTrackerPanel");
+const launcher=document.getElementById("shoeCompanyTrackerLauncher");
+const showing=!!open;
+if(overviewPanel)overviewPanel.hidden=showing;
+if(trackerPanel)trackerPanel.hidden=!showing;
+if(launcher)launcher.setAttribute("aria-expanded",String(showing));
+};
+function renderShoeCompanyTracker(company,liveState){
+const summary=document.getElementById("shoeCompanyTrackerSummary");
+const rowsOut=document.getElementById("shoeCompanyTrackerRows");
+if(!summary||!rowsOut)return;
+const economy=liveState&&liveState.calSimsEconomy&&typeof liveState.calSimsEconomy==="object"?liveState.calSimsEconomy:{};
+const models=Array.isArray(economy.models)?economy.models:[];
+const ledger=Array.isArray(economy.retailLedger)?economy.retailLedger:[];
+const companyModels=models.filter(m=>m&&m.company===company&&m.playerAssociation&&!m.isRetro);
+const modelById=new Map(companyModels.map(m=>[String(m.id),m]));
+const playerTotals=new Map();
+const ledgerModelIds=new Set();
+ledger.forEach(sale=>{
+if(!sale||sale.company!==company)return;
+const model=modelById.get(String(sale.modelId));
+if(!model)return;
+ledgerModelIds.add(String(model.id));
+const player=String(model.playerAssociation||"Unknown Player");
+const item=playerTotals.get(player)||{player,units:0,companyRevenue:0,retailRevenue:0,models:new Set()};
+item.units+=Math.max(0,Number(sale.units)||0);
+item.companyRevenue+=Math.max(0,Number(sale.companyShare)||0);
+item.retailRevenue+=Math.max(0,Number(sale.revenue)||0);
+item.models.add(model.name||"Unnamed model");
+playerTotals.set(player,item);
+});
+/* Older model totals are used only when that model has no detailed ledger rows. */
+companyModels.forEach(model=>{
+if(ledgerModelIds.has(String(model.id)))return;
+const units=Math.max(0,Number(model.unitsSold)||0);
+const retailRevenue=Math.max(0,Number(model.retailRevenue)||0);
+if(units<=0&&retailRevenue<=0)return;
+const player=String(model.playerAssociation||"Unknown Player");
+const item=playerTotals.get(player)||{player,units:0,companyRevenue:0,retailRevenue:0,models:new Set()};
+item.units+=units;
+item.retailRevenue+=retailRevenue;
+item.companyRevenue+=Math.round(retailRevenue*0.70*100)/100;
+item.models.add(model.name||"Unnamed model");
+playerTotals.set(player,item);
+});
+const data=[...playerTotals.values()].sort((a,b)=>b.companyRevenue-a.companyRevenue||b.units-a.units||a.player.localeCompare(b.player));
+const totalUnits=data.reduce((sum,x)=>sum+x.units,0);
+const totalCompanyRevenue=Math.round(data.reduce((sum,x)=>sum+x.companyRevenue,0)*100)/100;
+const totalModels=companyModels.length;
+const fmtMoney=value=>"$"+(Number(value)||0).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2})+"M";
+summary.innerHTML='<div class="metric"><small>Pairs Sold</small><strong>'+totalUnits.toLocaleString("en-US")+'</strong></div><div class="metric"><small>Company Revenue from Player Shoes</small><strong>'+fmtMoney(totalCompanyRevenue)+'</strong></div><div class="metric"><small>Player Shoe Models</small><strong>'+totalModels.toLocaleString("en-US")+'</strong></div><div class="metric"><small>Players with Sales</small><strong>'+data.filter(x=>x.units>0).length.toLocaleString("en-US")+'</strong></div>';
+if(!data.length){rowsOut.innerHTML='<p class="muted">No player-associated shoe models or recorded sales for this company yet.</p>';return;}
+const escText=value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+rowsOut.innerHTML='<table><thead><tr><th>Player</th><th>Pairs Sold</th><th>Company Revenue</th><th>Models</th></tr></thead><tbody>'+data.map(item=>'<tr><td>'+escText(item.player)+'</td><td>'+item.units.toLocaleString("en-US")+'</td><td>'+fmtMoney(item.companyRevenue)+'</td><td>'+[...item.models].map(escText).join(", ")+'</td></tr>').join("")+'</tbody></table>';
+}
 function openShoeCompanySection(company){
 const details=SHOE_COMPANY_DETAILS[company];
 const modal=document.getElementById("shoeCompanyModal");
@@ -16219,6 +16345,8 @@ toggle.setAttribute('aria-expanded',opening?'true':'false');
 }
 }
 }
+renderShoeCompanyTracker(company,liveState);
+window.showShoeCompanyTracker(false);
 lockBusinessPageScroll();
 modal.classList.add("show");
 }
