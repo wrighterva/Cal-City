@@ -16211,7 +16211,7 @@ catch(err){
 console.error("Treasury offerings display failed; issuance and purchase data were not changed.",err);}
 }
 function render(){
-const st=getState();if(!st)return;const f=fedState(st),season=getSeason(st);const legacyOpen=f.treasurySecurities.filter(x=>x&&x.status==="outstanding");const legacyPrincipal=legacyOpen.reduce((n,x)=>n+(Number(x.principal)||0),0);const legacyPayoff=legacyOpen.reduce((n,x)=>n+(Number(x.maturityTotal)||0),0);const closeoutSummary=$("fedTreasuryLegacyCloseoutSummary");if(closeoutSummary)closeoutSummary.textContent=legacyOpen.length+" outstanding legacy security/securities · Principal "+fmt(legacyPrincipal)+" · Full repayment total "+fmt(legacyPayoff)+" · Fed cash after closeout (estimate) "+fmt(Number(f.cash)-legacyPayoff)+".";renderLegacyHolderReview(st,legacyOpen);const closeoutButton=$("fedTreasuryCloseoutAll");if(closeoutButton)closeoutButton.disabled=legacyOpen.length===0;const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);const active=(draft&&Number(draft.season)===
+const st=getState();if(!st)return;const f=fedState(st),season=getSeason(st);const legacyOpen=f.treasurySecurities.filter(x=>x&&x.status==="outstanding");const legacyPrincipal=legacyOpen.reduce((n,x)=>n+(Number(x.principal)||0),0);const legacyPayoff=legacyOpen.reduce((n,x)=>n+(Number(x.maturityTotal)||0),0);const closeoutSummary=$("fedTreasuryLegacyCloseoutSummary");if(closeoutSummary)closeoutSummary.textContent=legacyOpen.length+" outstanding legacy security/securities · Principal "+fmt(legacyPrincipal)+" · Full repayment total "+fmt(legacyPayoff)+" · Fed cash after closeout (estimate) "+fmt(Number(f.cash)-legacyPayoff)+".";renderLegacyHolderReview(st,legacyOpen);const closeoutButton=$("fedTreasuryCloseoutAll");if(closeoutButton){closeoutButton.disabled=!(Array.isArray(f.treasurySecurities)&&f.treasurySecurities.length);closeoutButton.title=legacyOpen.length?"Close out all outstanding legacy bills and bonds":"No records currently have status outstanding; click to view status diagnostics.";}const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);const active=(draft&&Number(draft.season)===
 season&&["recommended","verified","approved"].includes(String(draft.status||""))?draft:null);const securitySelectForDisplay=$("fedTreasurySecurity");const selectedId=securitySelectForDisplay?String(securitySelectForDisplay.value||""):"";const displayOffering=active||f.treasuryOfferings.filter(o=>o&&String(o.status||"").toLowerCase()==="open"&&Number(o.season)===season).find(o=>String(o.id)===selectedId)||f.treasuryOfferings.filter(o=>o&&String(o.status||"").toLowerCase()==="open"&&Number(o.season)===season).slice().sort((a,b)=>(Number(b.sequence)||0)-(Number(a.sequence)||0))[0]||null;const target=displayOffering?Number(displayOffering.target)||0:0;/* Aggregate funds still outstanding across every Treasury security. Purchases increase this; maturity repayment changes security status to repaid and therefore reduces it. Per-offering history continues to use totalRaised(f, offeringId). */const raised=outstanding(f);
 /* 5.8.24: the saved offering status is the single source of truth for step availability. */
 const step1=$("fedTreasuryRecommend"),step2=$("fedTreasuryVerify"),step3=$("fedTreasuryApprove"),step4=$("fedTreasuryIssue");
@@ -16361,8 +16361,8 @@ console.error("Treasury investor purchase failed",e);
 }
 }
 /* 5.8.349: isolated legacy closeout transaction. This does not call the routine maturity processor. */
-function closeoutLegacyTreasuries(){
-const st=getState();if(!st)throw Error("Game state unavailable; legacy closeout cannot start.");
+async function closeoutLegacyTreasuries(providedState){
+const st=providedState||getState();if(!st)throw Error("Game state unavailable; legacy closeout cannot start.");
 const f=fedState(st),oldState=JSON.stringify(st),oldBankRaw=localStorage.getItem("calvins_city_calbank_v1");
 try{
  const open=f.treasurySecurities.filter(x=>x&&x.status==="outstanding");
@@ -16395,6 +16395,11 @@ try{
   f.treasuryLedger.push({id:ledgerId,type:"security_repaid",securityId:sec.id,season,principal:Number(sec.principal)||0,interest:Number(sec.interest)||0,total:amount,investorType:sec.investorType,investorName:sec.investorName,paidAccountType:account.type,paidAccountName:account.name,paidAccountId:account.id||null,investorCashBefore:before,investorCashAfter:getCash(st,account),federalReserveCashAfter:f.cash,timestamp:now,closeout:true});
  }
  if(!save())throw Error("Game state save did not confirm success.");
+ // Synchronous compatibility save only queues the write. Require a verified IndexedDB commit.
+ const durableStorage=window.__calvinsCityStorage;
+ if(!durableStorage||typeof durableStorage.flush!=="function")throw Error("Durable IndexedDB storage service is unavailable; closeout was not confirmed.");
+ const durableResult=await durableStorage.flush();
+ if(!durableResult||durableResult.committed!==true||durableResult.verified!==true)throw Error("IndexedDB did not confirm a durable, verified closeout save.");
  const saved=getState(),sf=saved&&saved.federalReserve;
  if(!sf)throw Error("Saved Federal Reserve state is unavailable for verification.");
  for(const sec of open){
@@ -16412,7 +16417,16 @@ try{
  status("OLD TREASURY CLOSEOUT VERIFIED: "+open.length+" bills/bonds repaid; "+fmt(total)+" paid to reconciled holders. The old Fed balance is carried forward, even if negative. Historical records retained; new dealer securities untouched.");
  render();return {count:open.length,total};
 }catch(err){
- try{const restored=JSON.parse(oldState);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,restored);if(oldBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");save();}catch(rollbackError){console.error("Legacy closeout rollback error",rollbackError);}
+ try{
+  const restored=JSON.parse(oldState);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,restored);
+  if(oldBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");
+  if(!save())throw Error("Rollback state could not be queued for saving.");
+  const rollbackStorage=window.__calvinsCityStorage;
+  if(rollbackStorage&&typeof rollbackStorage.flush==="function"){
+   const rollbackResult=await rollbackStorage.flush();
+   if(!rollbackResult||rollbackResult.committed!==true||rollbackResult.verified!==true)throw Error("Rollback save was not durably verified.");
+  }
+ }catch(rollbackError){console.error("Legacy closeout rollback error",rollbackError);}
  throw err;
 }
 }
@@ -16475,13 +16489,20 @@ if(sec.status!=="outstanding"||Number(sec.maturitySeason)>getSeason(st)){
 status("Repayment blocked: this security is not currently due.");return;}
 status("Processing repayment for "+String(sec.investorType)+" "+String(sec.investorName)+"…");processMaturities(id);},true);document.documentElement.dataset.ccTreasuryRepayDelegated="1";}
 if(!document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated){
-document.addEventListener("click",function(ev){
+document.addEventListener("click",async function(ev){
 const button=ev.target&&ev.target.closest?ev.target.closest("#fedTreasuryCloseoutAll"):null;if(!button)return;
 ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
 try{
 const current=getState(),currentFed=current?fedState(current):null;
 const open=currentFed?currentFed.treasurySecurities.filter(x=>x&&x.status==="outstanding"):[];
-if(!open.length){status("Legacy Treasury closeout: no outstanding old bills or bonds were found. Check the legacy security status values in the ledger.");render();return;}
+if(!open.length){
+const all=currentFed&&Array.isArray(currentFed.treasurySecurities)?currentFed.treasurySecurities:[];
+const counts={};all.forEach(x=>{const k=String(x&&x.status||"(missing status)");counts[k]=(counts[k]||0)+1;});
+const breakdown=Object.entries(counts).map(([k,v])=>k+": "+v).join(", ")||"no legacy security records";
+status("Closeout did not run: found "+all.length+" legacy security record(s), but none have status exactly 'outstanding'. Status breakdown: "+breakdown+". No payments were made.");
+console.warn("Legacy Treasury closeout status diagnostic",{total:all.length,statusCounts:counts,records:all.map(x=>({id:x&&x.id,status:x&&x.status,type:x&&x.investorType,name:x&&x.investorName}))});
+render();return;
+}
 const invalid=open.filter(x=>!Number.isFinite(Number(x.maturityTotal))||Number(x.maturityTotal)<0);
 if(invalid.length){status("Closeout blocked safely: "+invalid.length+" outstanding security record(s) have an invalid payoff amount. No payments were made.");return;}
 const holderSelections=Array.from(document.querySelectorAll("[data-legacy-holder-map]"));
@@ -16499,10 +16520,39 @@ if(!resolveSecurityInvestor(current,sec)){status("Closeout blocked safely: holde
 }
 const total=open.reduce((n,x)=>n+Number(x.maturityTotal),0),count=open.length;
 if(!window.confirm("FINAL OLD-SYSTEM CLOSEOUT\n\nRepay all "+count+" outstanding legacy Treasury security/securities now?\n\nTotal paid to holders: "+fmt(total)+"\n\nThis includes securities not yet due. The old Fed cash balance may become negative. New dealer securities are not affected. Every recipient has been reconciled. Historical records will be preserved.\n\nContinue?"))return;
-status("Running isolated legacy Treasury closeout…");const result=closeoutLegacyTreasuries();console.info("Legacy Treasury closeout completed",result);
+status("Saving and verifying old Treasury closeout in IndexedDB…");const result=await closeoutLegacyTreasuries(current);console.info("Legacy Treasury closeout completed",result);
 }catch(err){status("Legacy Treasury closeout click failed: "+String(err&&err.message||err)+". No closeout was confirmed.");console.error("Legacy Treasury closeout click failed",err);}
 },true);document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated="1";
 }
+(function bindLegacyCloseoutButtonDirect(){
+const button=$("fedTreasuryCloseoutAll");if(!button||button.dataset.ccLegacyCloseoutDirect==="1")return;
+button.dataset.ccLegacyCloseoutDirect="1";
+button.addEventListener("click",async function(ev){
+ // The document capture handler owns the action when it has already stopped propagation.
+ // This direct handler is a fallback for environments where the delegated listener was not installed.
+ if(document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated==="1")return;
+ ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+ try{
+  const current=getState(),f=current?fedState(current):null,open=f?f.treasurySecurities.filter(x=>x&&x.status==="outstanding"):[];
+  if(!open.length){status("Closeout did not run: no records have status exactly 'outstanding'. No payments were made.");return;}
+  for(const sec of open){
+   if(!resolveSecurityInvestor(current,sec)){
+    const picker=Array.from(document.querySelectorAll("[data-legacy-holder-map]")).find(el=>String(el.getAttribute("data-legacy-holder-map"))===String(sec.id));
+    if(!picker||!picker.value)throw Error("Select the payment account for security "+sec.id+".");
+    const selected=JSON.parse(decodeURIComponent(picker.value));
+    const chosen=getAccounts(current).filter(a=>a.type===selected.type&&String(a.name)===String(selected.name)&&(a.type!=="Citizen"||String(a.id)===String(selected.id)));
+    if(chosen.length!==1)throw Error("Selected payment account is missing or ambiguous for security "+sec.id+".");
+    sec.reconciledInvestorType=chosen[0].type;sec.reconciledInvestorName=chosen[0].name;
+    if(chosen[0].type==="Citizen")sec.reconciledInvestorId=String(chosen[0].id);
+   }
+  }
+  const total=open.reduce((n,x)=>n+Number(x.maturityTotal),0);
+  if(!window.confirm("FINAL OLD-SYSTEM CLOSEOUT\\n\\nRepay "+open.length+" outstanding legacy bills/bonds for "+fmt(total)+"? The old Fed balance may become negative. New dealer securities are excluded. Historical records are preserved."))return;
+  status("Saving and verifying old Treasury closeout in IndexedDB…");
+  const result=await closeoutLegacyTreasuries(current);console.info("Legacy Treasury closeout completed",result);
+ }catch(err){status("Legacy Treasury closeout failed: "+String(err&&err.message||err)+". No successful closeout was confirmed.");console.error("Legacy Treasury direct button handler failed",err);}
+},true);
+})();
 const purchaseButton=$("fedTreasuryBuy");if(purchaseButton){
 purchaseButton.type="button";purchaseButton.disabled=false;purchaseButton.style.pointerEvents="auto";purchaseButton.style.touchAction="manipulation";purchaseButton.onclick=null;}
 /* 5.8.37: single delegated capture-phase purchase entry point. Delegation is attached to document so a later button property/handler assignment cannot replace this route. It only handles the exact Treasury purchase button; the buy() function remains the authority for validation, accounting, save and rollback. */
