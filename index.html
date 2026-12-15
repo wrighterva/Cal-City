@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.364: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
+<!-- CAL CITY v5.8.374: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
 <!-- CAL CITY v5.8.364: adds separate fallback cancellation/refund of legacy released offerings; refunds original investor principal only, verifies recipients and durable save, preserves history, and excludes new Dealer Desk. -->
 <!-- CAL CITY v5.8.364: fixes legacy closeout holder-reconciliation deadlock by applying dropdown selections before enabling confirmation. -->
@@ -14168,7 +14168,7 @@ const hof=retiredAll.filter(p=>(Number(p.careerPts)||0)>=500||(Number(p.careerRe
 const retiredNoHof=retiredAll.filter(p=>(Number(p.careerPts)||0)<500&&(Number(p.careerRebs)||0)<500)
 .sort((a,b)=>(Number(b.careerPts)||0)-(Number(a.careerPts)||0)||(Number(b.careerRebs)||0)-(Number(a.careerRebs)||0));
 let h='<div id="recordHOF" class="record-panel">';
-h+='<div style="display:flex;align-items:center;justify-content:flex-start;gap:14px;flex-wrap:nowrap;margin:0 0 10px"><h3 style="margin:0;flex:0 1 auto;white-space:nowrap">Hall of Fame</h3><div style="position:relative;flex:0 1 190px;min-width:115px;max-width:48%"><input id="hallOfFameSearch" type="search" placeholder="Search players…" aria-label="Search Hall of Fame players" autocomplete="off" style="width:100%;box-sizing:border-box;margin:0;padding:8px 10px;font-size:14px!important"><div id="hallOfFameSearchResults" role="listbox" style="display:none;position:absolute;z-index:10050;top:calc(100% + 6px);right:0;width:min(330px,78vw);max-height:260px;overflow:auto;background:#20252b;border:1px solid #59616b;border-radius:10px;box-shadow:0 8px 24px #0009;padding:5px"></div></div></div><div id="hallOfFameSearchDetail" style="display:none;margin:8px 0 14px;padding:12px;background:#252b32;border:1px solid #59616b;border-radius:10px"></div>';
+h+='<div style="display:flex;align-items:center;justify-content:flex-start;gap:14px;flex-wrap:nowrap;margin:0 0 10px"><h3 style="margin:0;flex:0 1 auto;white-space:nowrap">Hall of Fame</h3><input id="hallOfFameSearch" type="search" placeholder="Type a name, press Enter…" aria-label="Find Hall of Fame player" autocomplete="off" style="flex:0 1 210px;min-width:115px;max-width:52%;box-sizing:border-box;margin:0;padding:8px 10px;font-size:14px!important"></div><p id="hallOfFameSearchFeedback" class="tiny" role="status" aria-live="polite" style="display:none;margin:0 0 8px"></p>';
 h+='<p class="tiny">Eligibility: <b>500 career PTS OR 500 career REB</b>. Hall of Fame membership is permanent once a player qualifies after retirement.</p>';
 if(!hof.length)h+='<p class="muted">No Hall of Fame players recorded yet.</p>';
 else{
@@ -14193,26 +14193,16 @@ h+='</table>';
 return h+'</div>';
 }
 if(!window.__ccHallOfFameSearchBound){
-function closeHofSuggestions(){const box=document.getElementById("hallOfFameSearchResults");if(box){box.style.display="none";box.innerHTML="";}}
-document.addEventListener("input",function(ev){
-const input=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSearch"):null;if(!input)return;
-const query=String(input.value||"").trim().toLocaleLowerCase();
-const panel=document.getElementById("recordHOF");if(!panel)return;
-const rows=Array.from(panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]"));
-let visible=0;const matches=[];
-rows.forEach((row,index)=>{const name=String(row.cells&&row.cells[0]?row.cells[0].textContent:"").trim();const match=!query||name.toLocaleLowerCase().includes(query);row.style.display=match?"":"none";if(match)visible++;if(query&&match)matches.push({row,index,name});});
-const noMatches=document.getElementById("hallOfFameNoMatches");if(noMatches)noMatches.style.display=query&&rows.length&&visible===0?"":"none";
-const box=document.getElementById("hallOfFameSearchResults");if(!box)return;
-if(!query){closeHofSuggestions();const detail=document.getElementById("hallOfFameSearchDetail");if(detail)detail.style.display="none";return;}
-if(!matches.length){box.innerHTML='<div style="padding:10px;color:#c4cbd4">No matching Hall of Fame players.</div>';box.style.display="block";return;}
-box.innerHTML=matches.slice(0,10).map(item=>{const c=item.row.cells;return '<button type="button" role="option" data-hof-match-index="'+item.index+'" style="display:block;width:100%;text-align:left;padding:10px;border:0;border-radius:7px;background:transparent;color:#f4f6f8;font:inherit;cursor:pointer"><b>'+item.name.replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))+'</b><span style="display:block;color:#c4cbd4;font-size:12px;margin-top:3px">'+c[2].textContent+' PTS · '+c[3].textContent+' REB · '+c[4].textContent+' MVPs</span></button>';}).join("");
-box.style.display="block";
-},true);
-document.addEventListener("click",function(ev){
-const option=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSearchResults [data-hof-match-index]"):null;
-if(option){const panel=document.getElementById("recordHOF"),rows=panel?Array.from(panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]")):[],row=rows[Number(option.getAttribute("data-hof-match-index"))];if(row){const c=row.cells,detail=document.getElementById("hallOfFameSearchDetail"),input=document.getElementById("hallOfFameSearch");if(input)input.value=c[0].textContent.trim();if(detail){const safeCell=i=>String(c[i]?c[i].textContent:"").replace(/[&<>\"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));detail.innerHTML='<b style="font-size:17px">'+safeCell(0)+'</b><div style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><span>Retired with: <b>'+safeCell(1)+'</b></span><span>Points: <b>'+safeCell(2)+'</b></span><span>Rebounds: <b>'+safeCell(3)+'</b></span><span>MVPs: <b>'+safeCell(4)+'</b></span><span>Titles: <b>'+safeCell(5)+'</b></span><span>TNR: <b>'+safeCell(6)+'</b></span></div>';detail.style.display="block";}closeHofSuggestions();}return;}
-if(!ev.target.closest||!ev.target.closest("#hallOfFameSearch, #hallOfFameSearchResults"))closeHofSuggestions();
-},true);
+function clearHofHighlight(){const panel=document.getElementById("recordHOF");if(!panel)return;panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]").forEach(row=>{row.style.backgroundColor="";row.style.boxShadow="";row.style.transition="background-color .25s ease";});}
+document.addEventListener("keydown",function(ev){
+const input=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSearch"):null;if(!input||ev.key!=="Enter")return;
+ev.preventDefault();const query=String(input.value||"").trim().toLocaleLowerCase();const panel=input.closest("#recordHOF");const feedback=panel&&panel.querySelector("#hallOfFameSearchFeedback");if(!panel||!query){if(feedback){feedback.textContent="Enter a player's name, then press Enter.";feedback.style.display="block";}return;}
+const rows=Array.from(panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]"));const matches=rows.filter(row=>String(row.cells&&row.cells[0]?row.cells[0].textContent:"").trim().toLocaleLowerCase().includes(query));clearHofHighlight();
+if(!matches.length){if(feedback){feedback.textContent="No Hall of Fame player found matching ‘"+input.value.trim()+"’.";feedback.style.display="block";}return;}
+const row=matches[0];row.style.backgroundColor="rgba(245,190,75,.20)";row.style.boxShadow="inset 0 0 0 2px rgba(245,190,75,.85)";row.style.transition="background-color .25s ease";row.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"});
+if(feedback){feedback.textContent=matches.length>1?"Highlighted "+row.cells[0].textContent.trim()+" (first of "+matches.length+" matches).":"Found "+row.cells[0].textContent.trim()+" — highlighted below.";feedback.style.display="block";}
+});
+document.addEventListener("input",function(ev){const input=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSearch"):null;if(!input)return;const panel=input.closest("#recordHOF"),feedback=panel&&panel.querySelector("#hallOfFameSearchFeedback");if(feedback){feedback.style.display="none";}if(panel)panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]").forEach(row=>{row.style.backgroundColor="";row.style.boxShadow="";});});
 window.__ccHallOfFameSearchBound=true;
 }
  
@@ -16212,7 +16202,7 @@ return keys.length===1?{type:"Team",name:keys[0],cash:Number(map[keys[0]])}:null
 const matches=getAccounts(st).filter(a=>a.type.toLocaleLowerCase()===typeKey&&a.name.toLocaleLowerCase()===nameKey);
 return matches.length===1?matches[0]:null;
 }
-/* CURRENT BUILD 5.8.367: one-tap legacy closeout routing plus complete Citizen/CalBank holder reconciliation. */
+/* CURRENT BUILD 5.8.374: one-tap legacy closeout routing plus complete Citizen/CalBank holder reconciliation. */
 /* 5.8.356: stable recipient identity for legacy citizens with missing IDs.
   A missing ID must not collapse every unidentified citizen into the same "undefined" key.
   Name fallback is safe here because resolveSecurityInvestor() only accepts a unique name match. */
@@ -16318,7 +16308,7 @@ catch(err){
 console.error("Treasury offerings display failed; issuance and purchase data were not changed.",err);}
 }
 function render(){
-const st=getState();if(!st)return;const f=fedState(st),season=getSeason(st);const legacyOpen=f.treasurySecurities.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding");const legacyOffers=activeLegacyOfferings(f);const legacyPrincipal=legacyOpen.reduce((n,x)=>n+(Number(x.principal)||0),0);const legacyInvalidPayoffs=legacyOpen.filter(x=>{try{legacyPayoffAmount(x);return false;}catch(_){return true;}}).length;const legacyPayoff=legacyOpen.reduce((n,x)=>{try{return n+legacyPayoffAmount(x);}catch(_){return n;}},0);const closeoutSummary=$("fedTreasuryLegacyCloseoutSummary");if(closeoutSummary)closeoutSummary.textContent=window.legacyTreasuryClosed(st)?"Legacy Treasury system permanently closed on "+String((f.legacyTreasuryCloseout&&f.legacyTreasuryCloseout.completedAt)||(f.legacyTreasuryFallbackRefund&&f.legacyTreasuryFallbackRefund.completedAt)||"saved date")+". Historical securities and offerings retained. New Dealer Desk remains separate.":legacyOpen.length+" outstanding legacy security/securities · Principal "+fmt(legacyPrincipal)+" · Valid saved payoff total "+fmt(legacyPayoff)+(legacyInvalidPayoffs?" · INVALID / MISSING PAYOFFS: "+legacyInvalidPayoffs:"")+" · Active released/unissued offerings to close: "+legacyOffers.length+" · Fed cash after security repayments (estimate) "+fmt(Number(f.cash)-legacyPayoff)+".";renderLegacyHolderReview(st,f.treasurySecurities);const closeoutButton=$("fedTreasuryCloseoutAll");if(closeoutButton){closeoutButton.disabled=window.legacyTreasuryClosed(st)||(!legacyOpen.length&&!legacyOffers.length);closeoutButton.title=window.legacyTreasuryClosed(st)?"Legacy system already closed out":legacyOpen.length||legacyOffers.length?"Repay legacy securities and close remaining legacy offerings":"No outstanding securities or active offerings remain.";}const fallbackButton=$("fedTreasuryCancelReleasedRefund");if(fallbackButton)fallbackButton.disabled=window.legacyTreasuryClosed(st)||(!legacyOpen.length&&!legacyOffers.length);const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);const active=(draft&&Number(draft.season)===
+const st=getState();if(!st)return;const f=fedState(st),season=getSeason(st);const legacyOpen=f.treasurySecurities.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding");const legacyOffers=activeLegacyOfferings(f);const legacyUnclassified=f.treasurySecurities.filter(x=>x&&!['outstanding','repaid','refunded','cancelled','closed'].includes(String(x.status||'').trim().toLowerCase()));const legacyPrincipal=legacyOpen.reduce((n,x)=>n+(Number(x.principal)||0),0);const legacyInvalidPayoffs=legacyOpen.filter(x=>{try{legacyPayoffAmount(x);return false;}catch(_){return true;}}).length;const legacyPayoff=legacyOpen.reduce((n,x)=>{try{return n+legacyPayoffAmount(x);}catch(_){return n;}},0);const closeoutSummary=$("fedTreasuryLegacyCloseoutSummary");if(closeoutSummary)closeoutSummary.textContent=window.legacyTreasuryClosed(st)?"Legacy Treasury system permanently closed on "+String((f.legacyTreasuryCloseout&&f.legacyTreasuryCloseout.completedAt)||(f.legacyTreasuryFallbackRefund&&f.legacyTreasuryFallbackRefund.completedAt)||"saved date")+". Historical securities and offerings retained. New Dealer Desk remains separate.":legacyOpen.length+" outstanding legacy security/securities · Principal "+fmt(legacyPrincipal)+" · Valid saved payoff total "+fmt(legacyPayoff)+(legacyInvalidPayoffs?" · INVALID / MISSING PAYOFFS: "+legacyInvalidPayoffs:"")+" · Active released/unissued offerings to close: "+legacyOffers.length+" · Fed cash after security repayments (estimate) "+fmt(Number(f.cash)-legacyPayoff)+".";renderLegacyHolderReview(st,f.treasurySecurities);const closeoutButton=$("fedTreasuryCloseoutAll");if(closeoutButton){closeoutButton.disabled=window.legacyTreasuryClosed(st)||(!legacyOpen.length&&!legacyOffers.length&&!legacyUnclassified.length);closeoutButton.title=window.legacyTreasuryClosed(st)?"Legacy system already closed out":legacyOpen.length||legacyOffers.length?"Repay legacy securities and close remaining legacy offerings":"No outstanding securities or active offerings remain.";}const fallbackButton=$("fedTreasuryCancelReleasedRefund");if(fallbackButton)fallbackButton.disabled=window.legacyTreasuryClosed(st)||(!legacyOpen.length&&!legacyOffers.length&&!legacyUnclassified.length);const due=f.treasurySecurities.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);const active=(draft&&Number(draft.season)===
 season&&["recommended","verified","approved"].includes(String(draft.status||""))?draft:null);const securitySelectForDisplay=$("fedTreasurySecurity");const selectedId=securitySelectForDisplay?String(securitySelectForDisplay.value||""):"";const displayOffering=active||f.treasuryOfferings.filter(o=>o&&String(o.status||"").toLowerCase()==="open"&&Number(o.season)===season).find(o=>String(o.id)===selectedId)||f.treasuryOfferings.filter(o=>o&&String(o.status||"").toLowerCase()==="open"&&Number(o.season)===season).slice().sort((a,b)=>(Number(b.sequence)||0)-(Number(a.sequence)||0))[0]||null;const target=displayOffering?Number(displayOffering.target)||0:0;/* Aggregate funds still outstanding across every Treasury security. Purchases increase this; maturity repayment changes security status to repaid and therefore reduces it. Per-offering history continues to use totalRaised(f, offeringId). */const raised=outstanding(f);
 /* 5.8.24: the saved offering status is the single source of truth for step availability. */
 const step1=$("fedTreasuryRecommend"),step2=$("fedTreasuryVerify"),step3=$("fedTreasuryApprove"),step4=$("fedTreasuryIssue");
@@ -16682,14 +16672,12 @@ status("Processing repayment for "+String(sec.investorType)+" "+String(sec.inves
   This route performs the validated closeout on the button tap itself, with explicit
   status feedback, holder validation, single-flight protection, and transaction rollback. */
 if(!document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated){
-document.addEventListener("click",async function(ev){
+const legacyCloseoutClickHandler=async function(ev){
 let target=ev.target;
 if(target&&target.nodeType!==1)target=target.parentElement;
 const button=target&&target.closest?target.closest("#fedTreasuryCloseoutAll"):null;
 if(!button)return;
 ev.preventDefault();
-ev.stopPropagation();
-if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
 if(window.__ccLegacyTreasuryCloseoutRunning){
  status("Legacy Treasury closeout is already running. Wait for save verification to finish.");
  return;
@@ -16708,8 +16696,8 @@ if(!open.length&&!activeOffers.length){
  const counts={};
  all.forEach(x=>{const k=String(x&&x.status||"(missing status)").trim().toLowerCase();counts[k]=(counts[k]||0)+1;});
  const breakdown=Object.entries(counts).map(([k,v])=>k+": "+v).join(", ")||"no legacy security records";
- status("Closeout did not run: "+all.length+" legacy security record(s) were found, but none are marked outstanding. Status breakdown: "+breakdown+". No payments were made.");
- console.warn("Legacy Treasury closeout status diagnostic",{total:all.length,statusCounts:counts,records:all.map(x=>({id:x&&x.id,status:x&&x.status,type:x&&x.investorType,name:x&&x.investorName}))});
+ status("Closeout did not run: "+all.length+" legacy security record(s) were found, but none are marked outstanding. Status breakdown: "+breakdown+". No payments were made. Unrecognized statuses must be reviewed before safely including them.");
+ console.warn("Legacy Treasury closeout status diagnostic",{total:all.length,statusCounts:counts,records:all.map(x=>({id:x&&x.id,status:x&&x.status,type:x&&x.investorType,name:x&&x.investorName,principal:x&&x.principal,interest:x&&x.interest,maturityTotal:x&&x.maturityTotal,term:x&&x.term,offeringId:x&&(x.offeringId||x.treasuryOfferingId)}))});
  return;
 }
 const invalid=open.filter(x=>{try{legacyPayoffAmount(x);return false;}catch(_){return true;}});
@@ -16764,15 +16752,17 @@ try{
  button.disabled=window.legacyTreasuryClosed(latest)||(!latestOpen&&!latestOffers);
  try{render();}catch(renderError){console.error("Legacy closeout final render failed",renderError);}
 }
-},true);
+};
+const legacyCloseoutButton=document.getElementById("fedTreasuryCloseoutAll");
+if(legacyCloseoutButton&&!legacyCloseoutButton.dataset.ccDirectCloseoutBound){legacyCloseoutButton.addEventListener("click",legacyCloseoutClickHandler);legacyCloseoutButton.dataset.ccDirectCloseoutBound="1";}
 document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated="1";
 }
 /* 5.8.364: separate, explicit fallback button. It refunds original purchase principal only. */
 if(!document.documentElement.dataset.ccLegacyTreasuryRefundDelegated){
-document.addEventListener("click",async function(ev){
+const legacyRefundClickHandler=async function(ev){
  let target=ev.target;if(target&&target.nodeType!==1)target=target.parentElement;
  const button=target&&target.closest?target.closest("#fedTreasuryCancelReleasedRefund"):null;if(!button)return;
- ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
+ ev.preventDefault();
  if(window.__ccLegacyTreasuryCloseoutRunning||window.__ccLegacyTreasuryTransactionRunning){status("A legacy Treasury transaction is already running. Wait for it to finish.");return;}
  const current=getState(),f=current?fedState(current):null;if(!current){status("Fallback refund blocked: game state unavailable.");return;}
  if(window.legacyTreasuryClosed(current)){status("Legacy Treasury is already permanently closed. No second refund is allowed.");return;}
@@ -16799,7 +16789,9 @@ document.addEventListener("click",async function(ev){
  try{status("Fallback refund started. Returning original principal to each investor and verifying the save…");const result=await cancelReleasedTreasuriesAndRefund(current);console.info("Legacy Treasury fallback refund completed",result);}
  catch(err){status("Fallback refund stopped: "+String(err&&err.message||err)+". Check balances and ledger before retrying.");console.error("Legacy Treasury fallback refund failed",err);}
  finally{button.removeAttribute("aria-busy");const latest=getState(),lf=latest?fedState(latest):null;const pending=lf&&((lf.treasurySecurities||[]).some(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding")||activeLegacyOfferings(lf).length);button.disabled=window.legacyTreasuryClosed(latest)||!pending;try{render();}catch(e){console.error("Fallback refund render failed",e);}}
-},true);
+};
+const legacyRefundButton=document.getElementById("fedTreasuryCancelReleasedRefund");
+if(legacyRefundButton&&!legacyRefundButton.dataset.ccDirectRefundBound){legacyRefundButton.addEventListener("click",legacyRefundClickHandler);legacyRefundButton.dataset.ccDirectRefundBound="1";}
 document.documentElement.dataset.ccLegacyTreasuryRefundDelegated="1";
 }
 const purchaseButton=$("fedTreasuryBuy");if(purchaseButton){
