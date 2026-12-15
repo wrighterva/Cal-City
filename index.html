@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.347: adds holder-by-holder legacy Treasury reconciliation, blocks ambiguous recipient matches, verifies payouts by stable account identity, and preserves rollback and ledger history. -->
+<!-- CAL CITY v5.8.348: adds holder-by-holder legacy Treasury reconciliation, blocks ambiguous recipient matches, verifies payouts by stable account identity, and preserves rollback and ledger history. -->
 <!-- CAL CITY v5.8.345: adds a legacy-only Treasury closeout that repays every outstanding old bill and bond, permits a negative old Fed cash balance, preserves security/ledger history, and leaves the new dealer system unchanged. -->
 <!-- CAL CITY v5.8.333: after the final 00:00.0 display, records are finalized and all players reset to center-court jump-ball formation; no quarter-end resets. --><!-- CAL CITY v5.8.306: sponsored arena ad slots are now tappable to change sponsors; prior deal history is retained and no automatic refund is made. --><!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. --><!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
@@ -11,7 +11,7 @@
 Fast storage compression; CalBank/Federal Reserve integration retained; CalBank stock portfolio UI and transaction module excluded. Preserves game records and existing localStorage keys. Based on v5.8.72 startup recovery. -->
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
-<meta name="calvins-city-build" content="5.8.347">
+<meta name="calvins-city-build" content="5.8.348">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -16112,24 +16112,32 @@ const map=a.type==="Team"?st.teamCash:st.businessCash;return map?Number(map[a.na
 function resolveSecurityInvestor(st,sec){
 const rawType=String(sec&&sec.investorType||"").trim(),typeKey=rawType.toLowerCase();
 const rawName=String(sec&&sec.investorName||"").trim(),nameKey=rawName.toLocaleLowerCase();
+const chosenType=String(sec&&sec.reconciledInvestorType||"").trim();
+const chosenName=String(sec&&sec.reconciledInvestorName||"").trim();
 const savedId=sec&&((sec.reconciledInvestorId!=null&&String(sec.reconciledInvestorId))||(sec.investorId!=null&&String(sec.investorId)))||"";
+// A manually reconciled account is authoritative, but it must still resolve uniquely in the current saved state.
+if(chosenType){
+ const candidates=getAccounts(st).filter(a=>a.type.toLowerCase()===chosenType.toLowerCase()&&
+  (a.type==="Citizen"&&savedId?String(a.id)===savedId:String(a.name).toLocaleLowerCase()===chosenName.toLocaleLowerCase()));
+ return candidates.length===1?candidates[0]:null;
+}
 if(typeKey==="calbank"||typeKey==="cal bank")return getAccounts(st).find(a=>a.type==="CalBank")||null;
 if(typeKey==="citizen"||typeKey==="person"){
-const citizens=Array.isArray(st.citizens)?st.citizens:[];
-if(savedId){const idMatches=citizens.filter(x=>x&&String(x.id)===savedId&&Number.isFinite(Number(x.cash)));if(idMatches.length===1)return {type:"Citizen",name:String(idMatches[0].name),cash:Number(idMatches[0].cash),id:idMatches[0].id};if(idMatches.length>1)return null;}
-const matches=citizens.filter(x=>x&&String(x.name||"").trim().toLocaleLowerCase()===nameKey&&Number.isFinite(Number(x.cash)));
-if(matches.length!==1)return null;
-const c=matches[0];return {type:"Citizen",name:String(c.name),cash:Number(c.cash),id:c.id||null};
+ const citizens=Array.isArray(st.citizens)?st.citizens:[];
+ if(savedId){const idMatches=citizens.filter(x=>x&&String(x.id)===savedId&&Number.isFinite(Number(x.cash)));if(idMatches.length===1)return {type:"Citizen",name:String(idMatches[0].name),cash:Number(idMatches[0].cash),id:idMatches[0].id};if(idMatches.length>1)return null;}
+ const matches=citizens.filter(x=>x&&String(x.name||"").trim().toLocaleLowerCase()===nameKey&&Number.isFinite(Number(x.cash)));
+ if(matches.length!==1)return null;
+ const c=matches[0];return {type:"Citizen",name:String(c.name),cash:Number(c.cash),id:c.id||null};
 }
 if(typeKey==="business"||typeKey==="company"){
-const map=st.businessCash&&typeof st.businessCash==="object"?st.businessCash:{};
-const keys=Object.keys(map).filter(k=>k.toLocaleLowerCase()===nameKey&&Number.isFinite(Number(map[k])));
-return keys.length===1?{type:"Business",name:keys[0],cash:Number(map[keys[0]])}:null;
+ const map=st.businessCash&&typeof st.businessCash==="object"?st.businessCash:{};
+ const keys=Object.keys(map).filter(k=>k.toLocaleLowerCase()===nameKey&&Number.isFinite(Number(map[k])));
+ return keys.length===1?{type:"Business",name:keys[0],cash:Number(map[keys[0]])}:null;
 }
 if(typeKey==="team"){
-const map=st.teamCash&&typeof st.teamCash==="object"?st.teamCash:{};
-const keys=Object.keys(map).filter(k=>k.toLocaleLowerCase()===nameKey&&Number.isFinite(Number(map[k])));
-return keys.length===1?{type:"Team",name:keys[0],cash:Number(map[keys[0]])}:null;
+ const map=st.teamCash&&typeof st.teamCash==="object"?st.teamCash:{};
+ const keys=Object.keys(map).filter(k=>k.toLocaleLowerCase()===nameKey&&Number.isFinite(Number(map[k])));
+ return keys.length===1?{type:"Team",name:keys[0],cash:Number(map[keys[0]])}:null;
 }
 const matches=getAccounts(st).filter(a=>a.type.toLocaleLowerCase()===typeKey&&a.name.toLocaleLowerCase()===nameKey);
 return matches.length===1?matches[0]:null;
@@ -16142,22 +16150,21 @@ return a.type+"|"+String(a.name).toLocaleLowerCase();
 }
 function renderLegacyHolderReview(st,open){
 const el=$("fedTreasuryLegacyHolderReview");if(!el)return;
-const rows=[];let unresolved=0;
+const accounts=getAccounts(st),rows=[];let unresolved=0;
 for(const sec of open){
  const type=String(sec.investorType||""),name=String(sec.investorName||"");
- let account=resolveSecurityInvestor(st,sec),control="";
- if(!account&&(type.toLowerCase()==="citizen"||type.toLowerCase()==="person")){
-  const matches=(Array.isArray(st.citizens)?st.citizens:[]).filter(c=>c&&String(c.name||"").trim().toLocaleLowerCase()===name.trim().toLocaleLowerCase()&&c.id!=null&&Number.isFinite(Number(c.cash)));
-  if(matches.length>1){
-   unresolved++;
-   const options=matches.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · ID '+esc(c.id)+' · Cash '+fmt(c.cash)+'</option>').join("");
-   control='<select data-legacy-holder-map="'+esc(sec.id)+'" style="min-width:220px"><option value="">Choose correct citizen…</option>'+options+'</select>';
-  }
+ const account=resolveSecurityInvestor(st,sec);let control="";
+ if(!account){
+  unresolved++;
+  const options=accounts.map(a=>{
+   const payload=encodeURIComponent(JSON.stringify({type:a.type,name:a.name,id:a.id==null?null:String(a.id)}));
+   return '<option value="'+esc(payload)+'">'+esc(a.type+": "+a.name+(a.id!=null?" · ID "+a.id:"")+" · Cash "+fmt(a.cash))+'</option>';
+  }).join("");
+  control='<select data-legacy-holder-map="'+esc(sec.id)+'" style="min-width:260px"><option value="">Choose payment account…</option>'+options+'</select>';
  }
- if(!account&&!control){unresolved++;control='<span style="color:#f59e0b">Unresolved — cannot safely pay</span>';}
  rows.push('<tr><td style="padding:6px;border-bottom:1px solid #475569">'+esc(sec.id||"(missing ID)")+'</td><td style="padding:6px;border-bottom:1px solid #475569">'+esc(type+": "+name)+'</td><td style="padding:6px;border-bottom:1px solid #475569">'+(account?esc(account.type+": "+account.name+(account.id!=null?" · ID "+account.id:"")):control)+'</td><td style="padding:6px;text-align:right;border-bottom:1px solid #475569">'+fmt(sec.maturityTotal)+'</td></tr>');
 }
-el.innerHTML='<p><b>Holder reconciliation:</b> '+(unresolved?unresolved+' security/security holders need attention.':'All '+open.length+' security holders resolved.')+' Ambiguous names must be matched manually before any money moves.</p><table style="width:100%;min-width:650px;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:6px">Security ID</th><th style="text-align:left;padding:6px">Recorded holder</th><th style="text-align:left;padding:6px">Payment account</th><th style="text-align:right;padding:6px">Payoff</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>';
+el.innerHTML='<p><b>Holder reconciliation:</b> '+(unresolved?unresolved+' security/security holders need an account selected.':'All '+open.length+' security holders resolved.')+' Select the correct destination account for every unresolved security before closing out. No payment is made until all selections are validated.</p><table style="width:100%;min-width:650px;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:6px">Security ID</th><th style="text-align:left;padding:6px">Recorded holder</th><th style="text-align:left;padding:6px">Payment account</th><th style="text-align:right;padding:6px">Payoff</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>';
 }
  
 function setCash(st,a,v){if(a.type==="CalBank"){
@@ -16420,15 +16427,16 @@ const invalid=open.filter(x=>!Number.isFinite(Number(x.maturityTotal))||Number(x
 if(invalid.length){status("Closeout blocked safely: "+invalid.length+" outstanding security record(s) have an invalid payoff amount. No payments were made.");return;}
 const holderSelections=Array.from(document.querySelectorAll("[data-legacy-holder-map]"));
 for(const sec of open){
-const type=String(sec.investorType||"").toLowerCase(),name=String(sec.investorName||"");
-if((type==="citizen"||type==="person")&&!resolveSecurityInvestor(current,sec)){
+if(!resolveSecurityInvestor(current,sec)){
  const picker=holderSelections.find(el=>String(el.getAttribute("data-legacy-holder-map"))===String(sec.id));
- if(!picker||!picker.value){status("Closeout blocked safely: choose the correct citizen account for security "+String(sec.id)+" before processing. No payments were made.");return;}
- const chosen=(Array.isArray(current.citizens)?current.citizens:[]).filter(c=>c&&String(c.id)===String(picker.value)&&String(c.name||"").trim().toLocaleLowerCase()===name.trim().toLocaleLowerCase());
- if(chosen.length!==1){status("Closeout blocked safely: the selected citizen could not be uniquely verified for security "+String(sec.id)+".");return;}
- sec.reconciledInvestorId=String(chosen[0].id);
+ if(!picker||!picker.value){status("Closeout blocked safely: select the correct payment account for security "+String(sec.id)+". No payments were made.");return;}
+ let selected;try{selected=JSON.parse(decodeURIComponent(picker.value));}catch(_){status("Closeout blocked safely: invalid account selection for security "+String(sec.id)+".");return;}
+ const chosen=getAccounts(current).filter(a=>a.type===selected.type&&String(a.name)===String(selected.name)&&(a.type!=="Citizen"||String(a.id)===String(selected.id)));
+ if(chosen.length!==1){status("Closeout blocked safely: selected account is missing or ambiguous for security "+String(sec.id)+".");return;}
+ sec.reconciledInvestorType=chosen[0].type;sec.reconciledInvestorName=chosen[0].name;
+ if(chosen[0].type==="Citizen")sec.reconciledInvestorId=String(chosen[0].id);
 }
-if(!resolveSecurityInvestor(current,sec)){status("Closeout blocked safely: holder for security "+String(sec.id)+" cannot be uniquely matched. No payments were made.");return;}
+if(!resolveSecurityInvestor(current,sec)){status("Closeout blocked safely: holder for security "+String(sec.id)+" still cannot be uniquely matched. No payments were made.");return;}
 }
 const total=open.reduce((n,x)=>n+Number(x.maturityTotal),0),count=open.length;
 if(!window.confirm("FINAL OLD-SYSTEM CLOSEOUT\n\nRepay all "+count+" outstanding legacy Treasury security/securities now?\n\nTotal paid to holders: "+fmt(total)+"\n\nThis includes securities not yet due. The old Fed cash balance may become negative. New dealer securities are not affected. Every recipient has been reconciled. Historical records will be preserved.\n\nContinue?"))return;
