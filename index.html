@@ -1,5 +1,6 @@
 <!DOCTYPE html>
  
+<!-- CAL CITY v5.8.391: Export All now includes an explicit Federal Reserve snapshot for legacy Treasury, Dealer Desk, and Federal Reserve Debt records; import validates and restores it into the main state. -->
 <!-- CAL CITY v5.8.383: earliest-head capture routing for individual legacy Treasury repayments; repayment engine now returns explicit success/failure. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
 <!-- CAL CITY v5.8.364: adds separate fallback cancellation/refund of legacy released offerings; refunds original investor principal only, verifies recipients and durable save, preserves history, and excludes new Dealer Desk. -->
@@ -24,7 +25,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta name="cal-city-build" content="5.8.389">
+<meta name="cal-city-build" content="5.8.391">
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -19900,16 +19901,39 @@ const PREFIX="CALVINS_CITY_FULL_BACKUP_V1";
 const status=()=>document.getElementById("cityBackupStatus");
 const relevantKey=k=>/calvins_city|calvin.?s.?city|city.*bets|bets.*city/i.test(k);
 function capture(){
-const entries={
-}
-;
+const entries={};
 for(let i=0;i<localStorage.length;i++){
-const k=localStorage.key(i); if(k&&relevantKey(k)) entries[k]=localStorage.getItem(k);
+const k=localStorage.key(i);
+if(k&&relevantKey(k))entries[k]=localStorage.getItem(k);
 }
-if(!Object.keys(entries).length) throw new Error("No Calvin’s City saved data was found in IndexedDB.");
+if(!Object.keys(entries).length)throw new Error("No Calvin’s City saved data was found in IndexedDB.");
+/* v5.8.391: include an explicit, independently verifiable Federal Reserve
+  snapshot in addition to the complete main-game-state entry. */
+const mainRaw=entries["calvins_city_v24"];
+if(typeof mainRaw!=="string")throw new Error("Export is missing the main game-state record; no backup was created.");
+const main=JSON.parse(mainRaw),fed=main&&main.federalReserve;
+if(!fed||typeof fed!=="object"||Array.isArray(fed))throw new Error("Federal Reserve state is missing from the main game record; no backup was created.");
+const list=(value)=>Array.isArray(value)?value:[];
+const dealer=fed.dealer&&typeof fed.dealer==="object"?fed.dealer:{};
+const treasuryBackup={
+schemaVersion:1,
+federalReserve:fed,
+recordCounts:{
+ legacyOfferings:list(fed.treasuryOfferings).length,
+ legacySecurities:list(fed.treasurySecurities).length,
+ legacyLedger:list(fed.treasuryLedger).length,
+ dealerLots:list(dealer.lots).length,
+ dealerSales:list(dealer.sales).length,
+ dealerLedger:list(dealer.ledger).length,
+ debtOfferings:list(fed.debtOfferings).length,
+ debtHoldings:list(fed.debtHoldings).length,
+ debtLedger:list(fed.debtLedger).length
+}
+};
 return {
-format:PREFIX,formatVersion:1,appVersion:"5.8.225",exportedAt:new Date().toISOString(),storageType:"indexedDB",entryCount:Object.keys(entries).length,entries}
-;
+format:PREFIX,formatVersion:1,appVersion:"5.8.391",exportedAt:new Date().toISOString(),storageType:"indexedDB",
+entryCount:Object.keys(entries).length,entries,treasuryBackup
+};
 }
 function download(blob,name){
 const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
@@ -19918,7 +19942,7 @@ const exp=document.getElementById("exportCityBackup"), choose=document.getElemen
 if(exp)exp.addEventListener("click",async()=>{
 try{
 await window.__calvinsCityStorage.flush();const backup=capture();const json=JSON.stringify(backup,null,2);const date=new Date().toISOString().slice(0,10);download(new Blob([json],{
-type:"application/json;charset=utf-8"}),"Calvins_City_Backup_"+date+".json");if(status())status().textContent="IndexedDB backup verified and prepared: "+backup.entryCount+" saved-data entries. Save the JSON file in Files.";}
+type:"application/json;charset=utf-8"}),"Calvins_City_Backup_"+date+".json");if(status()){const c=backup.treasuryBackup.recordCounts;const treasuryTotal=Object.values(c).reduce((n,v)=>n+Number(v||0),0);status().textContent="Backup prepared and verified: "+backup.entryCount+" saved-data entries, plus Federal Reserve snapshot ("+treasuryTotal+" Treasury/debt records across 9 collections). Save the JSON file in Files.";}}
 catch(e){
 if(status())status().textContent="Export failed: "+e.message;console.error("Calvin’s City export failed",e);}
 });
@@ -19950,6 +19974,20 @@ evidence from the primary BETS ledger or the main state's completed-game records
 const incomingMainRaw=restoreEntries["calvins_city_v24"];
 if(typeof incomingMainRaw!=="string")throw new Error("Backup is missing the main game state. Existing saved data was not changed.");
 const incomingMain=JSON.parse(incomingMainRaw);
+/* v5.8.391: restore the explicit Fed snapshot into the main state before
+  other import-time repairs, keeping all Treasury generations together. */
+if(parsed.treasuryBackup!==undefined){
+const tb=parsed.treasuryBackup;
+if(!tb||tb.schemaVersion!==1||!tb.federalReserve||typeof tb.federalReserve!=="object"||Array.isArray(tb.federalReserve))
+ throw new Error("Federal Reserve backup snapshot failed validation. Existing saved data was not changed.");
+const snap=tb.federalReserve;
+const arrays=["treasuryOfferings","treasurySecurities","treasuryLedger","debtOfferings","debtHoldings","debtLedger"];
+for(const key of arrays){if(snap[key]!==undefined&&!Array.isArray(snap[key]))throw new Error("Federal Reserve backup collection is invalid: "+key+". Existing saved data was not changed.");}
+if(snap.dealer!==undefined&&(!snap.dealer||typeof snap.dealer!=="object"||Array.isArray(snap.dealer)))throw new Error("Dealer Desk backup is invalid. Existing saved data was not changed.");
+if(snap.dealer){for(const key of ["lots","sales","ledger"]){if(snap.dealer[key]!==undefined&&!Array.isArray(snap.dealer[key]))throw new Error("Dealer Desk backup collection is invalid: "+key+". Existing saved data was not changed.");}}
+incomingMain.federalReserve=snap;
+restoreEntries["calvins_city_v24"]=JSON.stringify(incomingMain);
+}
 const incomingBetsRaw=restoreEntries["calvins_city_bets_v1"];
 let incomingBets=null;
 if(typeof incomingBetsRaw==="string")incomingBets=JSON.parse(incomingBetsRaw);
