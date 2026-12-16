@@ -1,5 +1,6 @@
 <!DOCTYPE html>
  
+<!-- CAL CITY v5.8.394: Adds full-length championship-only pregame audio intro; plays before championship tip-off and leaves other game stages unchanged. -->
 <!-- CAL CITY v5.8.391: Export All now includes an explicit Federal Reserve snapshot for legacy Treasury, Dealer Desk, and Federal Reserve Debt records; import validates and restores it into the main state. -->
 <!-- CAL CITY v5.8.383: earliest-head capture routing for individual legacy Treasury repayments; repayment engine now returns explicit success/failure. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
@@ -8751,6 +8752,21 @@ if(sbGameStartProcessing)return;sbCloseDoneBettingModal();const status=document.
 if(sbDoneYes)sbDoneYes.addEventListener("click",function(){
 if(sbGameStartProcessing)return;
 sbGameStartProcessing=true;sbDoneYes.disabled=true;sbDoneNo.disabled=true;sbDoneYes.textContent="Please wait…";
+/* 5.8.394: Start the championship intro directly from the user's confirmation tap
+so mobile Safari receives a valid playback gesture. Only the Championship phase
+loads this separate audio asset. The game itself waits for both betting completion
+and the full intro to finish; other stages continue immediately without audio. */
+let sbChampionshipIntroDone=Promise.resolve(false);
+if(String(state.seasonPhase||"").toLowerCase()==="championship"){
+const introAudio=new Audio("championship_intro.mp3");introAudio.preload="auto";introAudio.volume=0.85;
+sbChampionshipIntroDone=new Promise(resolve=>{
+let settled=false;const finish=played=>{if(settled)return;settled=true;resolve(played);};
+introAudio.addEventListener("ended",()=>finish(true),{once:true});
+introAudio.addEventListener("error",()=>{console.warn("Championship intro audio could not be loaded.");finish(false);},{once:true});
+const playAttempt=introAudio.play();if(playAttempt&&typeof playAttempt.catch==="function")playAttempt.catch(error=>{console.warn("Championship intro playback was blocked or unavailable.",error);finish(false);});
+});
+window.__ccChampionshipIntroAudio=introAudio;
+}
 const status=document.getElementById("betsDoneBettingStatus");
 if(status){
 status.textContent="Automatic betting is starting… preparing citizen and ledger records.";
@@ -8769,6 +8785,9 @@ sbGameStartProcessing=false;sbDoneYes.disabled=false;sbDoneNo.disabled=false;sbD
 if(status)status.textContent="Automatic betting could not finish safely. No game was started. Check the BETS status and storage warning; do not repeat wagers that already appear in the ledger.";
 return;
 }
+/* Wait for the full championship intro after automatic betting has finished.
+If audio playback is unavailable, the promise resolves and the game proceeds. */
+await sbChampionshipIntroDone;
 /* 5.8.134: Keep the confirmation visible until the game has actually been recorded.
 Previously the modal closed before playNextGame(); if that call returned early or
 threw, the catch wrote its error into a hidden modal status ele
