@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history.
+<!-- CAL CITY v5.8.405: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
+<!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
 <!-- CAL CITY v5.8.400: Restores championship-only pregame intro using external championship_intro.mp3; keeps audio separate from index.html. -->
 <!-- CAL CITY v5.8.400: removes all championship court lettering and keeps only the gold trophy with the home team crest over the cup; all other court branding unchanged. -->
  
 <!-- CAL CITY v5.8.394: Adds full-length championship-only pregame audio intro; plays before championship tip-off and leaves other game stages unchanged. -->
-<!-- CAL CITY v5.8.403: Treasury Dealer investor selections now use unique citizen IDs; duplicate citizen names cannot redirect a purchase. Legacy name-only records are accepted only when unambiguous. Previous build notes follow.
+<!-- CAL CITY v5.8.403: Treasury Dealer investor selections now use unique citizen IDs; duplicate citizen names cannot redirect a purchase. Legacy name-only records are accepted only when unambiguous. Previous build notes follow. -->
 <!-- CAL CITY v5.8.391: Export All now includes an explicit Federal Reserve snapshot for legacy Treasury, Dealer Desk, and Federal Reserve Debt records; import validates and restores it into the main state. -->
 <!-- CAL CITY v5.8.383: earliest-head capture routing for individual legacy Treasury repayments; repayment engine now returns explicit success/failure. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
@@ -31,7 +32,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta name="cal-city-build" content="5.8.391">
+<meta name="cal-city-build" content="5.8.405">
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -103,8 +104,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta name="calvins-city-build" content="5.8.404">
-<meta name="cal-city-arena-revision" content="5.8.404">
+<meta name="calvins-city-build" content="5.8.405">
+<meta name="cal-city-arena-revision" content="5.8.405">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -112,7 +113,7 @@ window.__ccDealerSellEarlyCaptureBound=true;
 var logs = [];
 function record(kind, message, source, line, column) {
 var item = {
-diagnosticVersion: "5.8.404",
+diagnosticVersion: "5.8.405",
 time: new Date().toISOString(),
 kind: kind,
 message: String(message || ""),
@@ -478,7 +479,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.404</title>
+<title>Cal City 5.8.405</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -14251,6 +14252,23 @@ const threesMade=recordPlayers.filter(p=>Number(p.careerTPA)>0).slice().sort((x,
 const freeThrowsMade=recordPlayers.filter(p=>Number(p.careerFTA)>0).slice().sort((x,y)=>(Number(y.careerFTM)||0)-(Number(x.careerFTM)||0)||(Number(y.careerFTA)||0)-(Number(x.careerFTA)||0)).slice(0,10);
 const threePointPct=recordPlayers.filter(p=>Number(p.careerTPA)>=30).slice().sort((x,y)=>((Number(y.careerTPM)||0)/(Number(y.careerTPA)||1))-((Number(x.careerTPM)||0)/(Number(x.careerTPA)||1))||(Number(y.careerTPA)||0)-(Number(x.careerTPA)||0)).slice(0,10);
 const freeThrowPct=recordPlayers.filter(p=>Number(p.careerFTA)>0).slice().sort((x,y)=>((Number(y.careerFTM)||0)/(Number(y.careerFTA)||1))-((Number(x.careerFTM)||0)/(Number(x.careerFTA)||1))||(Number(y.careerFTA)||0)-(Number(x.careerFTA)||0)).slice(0,10);
+/* v5.8.405: Playoff Points Leaders aggregate official box-score points from
+Semifinal and Championship games only. Regular-season games are excluded. */
+const playoffPointTotals=new Map();
+g.filter(game=>game&&(game.stage==="Semifinal"||game.stage==="Championship"))
+.forEach(game=>(Array.isArray(game.playerGameStats)?game.playerGameStats:[]).forEach(player=>{
+if(!player||!player.name)return;
+const name=String(player.name).trim();if(!name)return;
+const row=playoffPointTotals.get(name)||{name,points:0,games:0};
+row.points+=Number(player.points)||0;row.games++;
+playoffPointTotals.set(name,row);
+}));
+const playoffPointsLeaders=Array.from(playoffPointTotals.values())
+.filter(row=>row.points>0)
+.sort((a,b)=>b.points-a.points||b.games-a.games||a.name.localeCompare(b.name))
+.slice(0,10);
+const playoffPointsHtml='<div id="recordPPL" class="record-panel"><h3>Playoff Points Leaders — Top 10 (PPL)</h3><p class="tiny">Career points scored in Semifinal and Championship games only. Regular-season points are excluded.</p>'+
+(playoffPointsLeaders.length?'<table><tr><th>#</th><th>Player</th><th>Playoff Games</th><th>PTS</th></tr>'+playoffPointsLeaders.map((row,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+String(row.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+row.games+'</td><td><b>'+row.points+'</b></td></tr>').join('')+'</table>':'<p class="muted">No recorded playoff or championship box-score points yet.</p>')+'</div>';
 const championships=g.filter(x=>x&&x.stage==="Championship"&&x.winner).slice().sort((a,b)=>(Number(a.year)||0)-(Number(b.year)||0));
 const awardLedger=Array.isArray(state.championshipAwards)?state.championshipAwards:[];
 const playerTitleRows=[];const titleSeen=new Set();
@@ -14372,6 +14390,7 @@ singleGameHtml+='</div>';
 panel was intentionally removed; its stale variable reference caused a
 ReferenceError and prevented every Records/HOF panel from rendering. */
 body.innerHTML=seasonLeadersHtml+
+playoffPointsHtml+
 seasonAwardPanel("recordScoringTitles","Scoring Titles","Scoring Title")+
 seasonAwardPanel("recordReboundTitles","Rebound Titles","Rebound Title")+
 seasonAwardPanel("record3PTTitles","3PT Titles","3PT Title")+
@@ -14406,6 +14425,7 @@ if(window.__calCityRecordsTabsBound)return;
 window.__calCityRecordsTabsBound=true;
 const panelByButton={
 recordTabSingleGame:"recordSingleGame",
+recordTabPPL:"recordPPL",
 recordTabPoints:"recordPoints",
 recordTabRebounds:"recordRebounds",
 recordTabTitles:"recordTitles",
@@ -15259,7 +15279,7 @@ calls the existing global openTeamPage() directly. */
 <div id="contractVerifyModal" class="modal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div id="contractVerifySummary" class="contract-verify-summary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button id="contractVerifyYes" class="goodbtn" type="button">Yes — Verify</button><button id="contractVerifyNo" class="secondary" type="button">No</button></div></div></div>
 <div id="recordsModal" class="modal"><div class="modalbox"><h2>📚 Cal City Records</h2>
 <div class="record-tabs">
-<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPoints" class="active" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button><button id="recordTabChamps" type="button">CHAMPS</button>
+<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button id="recordTabPoints" class="active" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button><button id="recordTabChamps" type="button">CHAMPS</button>
 </div>
 <div class="record-special-tabs"><button id="recordTabSeasonAwards" class="secondary" type="button">SEASON AWARDS</button></div>
 <div id="seasonAwardSubtabs" class="season-award-tabs" style="display:none"><button id="recordTabScoringTitles" type="button">SCORING TITLES</button><button id="recordTabReboundTitles" type="button">REBOUND TITLES</button><button id="recordTab3PTTitles" type="button">3PT TITLES</button></div>
@@ -26820,8 +26840,40 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];});}
 function getFed(st){if(!st.federalReserve||typeof st.federalReserve!=="object")st.federalReserve={cash:0};var f=st.federalReserve;if(!Number.isFinite(Number(f.cash)))f.cash=0;if(!f.dealer||typeof f.dealer!=="object")f.dealer={lots:[],sales:[],ledger:[],realizedPnL:0};var d=f.dealer;if(!Array.isArray(d.lots))d.lots=[];if(!Array.isArray(d.sales))d.sales=[];if(!Array.isArray(d.ledger))d.ledger=[];if(!Number.isFinite(Number(d.realizedPnL)))d.realizedPnL=0;return {f:f,d:d};}
 function bank(){try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}}
-function accounts(st){var a=[];(Array.isArray(st.citizens)?st.citizens:[]).forEach(function(c){if(c&&c.name)a.push({type:"Citizen",name:String(c.name),id:c.id==null?null:String(c.id),cash:Number(c.cash)||0});});Object.keys(st.businessCash||{}).forEach(function(n){a.push({type:["Lions","Rims","Dunks"].includes(n)?"Team":"Business",name:n,cash:Number(st.businessCash[n])||0});});Object.keys(st.teamCash||{}).forEach(function(n){if(!a.some(x=>x.type==="Team"&&x.name===n))a.push({type:"Team",name:n,cash:Number(st.teamCash[n])||0});});var cb=bank();if(cb)a.push({type:"CalBank",name:"CalBank",cash:Number(cb.bankCash)||0});return a;}
-function findAccount(st,type,name,id){if(type==="CalBank"){var cb=bank();return cb?{type:type,name:name,cash:Number(cb.bankCash)||0}:null;}if(type==="Citizen"){var matches=(Array.isArray(st.citizens)?st.citizens:[]).filter(function(c){return c&&String(c.name)===String(name);});var citizen=id!=null?matches.find(function(c){return c.id!=null&&String(c.id)===String(id);}):(matches.length===1?matches[0]:null);return citizen?{type:"Citizen",name:String(citizen.name),id:citizen.id==null?null:String(citizen.id),ref:citizen}:null;}var map=type==="Team"?st.teamCash:st.businessCash;if(map&&Object.prototype.hasOwnProperty.call(map,name))return {type:type,name:name,cash:Number(map[name])||0};return null;}
+function accounts(st){
+var a=[],teamNames=["Lions","Rims","Dunks"];
+(Array.isArray(st.citizens)?st.citizens:[]).forEach(function(c){
+if(!c||!c.name||c.cash==null||!Number.isFinite(Number(c.cash)))return;
+a.push({type:"Citizen",name:String(c.name),id:c.id==null?null:String(c.id),cash:Number(c.cash)});
+});
+/* Team cash has one authoritative home: state.teamCash. Never let a stale
+same-named entry in businessCash shadow the real team balance. */
+var teamMap=st.teamCash&&typeof st.teamCash==="object"?st.teamCash:{};
+teamNames.forEach(function(name){
+if(Object.prototype.hasOwnProperty.call(teamMap,name)&&teamMap[name]!=null&&Number.isFinite(Number(teamMap[name])))
+a.push({type:"Team",name:name,id:name,cash:Number(teamMap[name])});
+});
+/* Company balances come only from businessCash; team names are excluded. */
+var businessMap=st.businessCash&&typeof st.businessCash==="object"?st.businessCash:{};
+Object.keys(businessMap).sort().forEach(function(name){
+if(teamNames.includes(name)||businessMap[name]==null||!Number.isFinite(Number(businessMap[name])))return;
+a.push({type:"Business",name:name,id:name,cash:Number(businessMap[name])});
+});
+var cb=bank();
+if(cb&&cb.bankCash!=null&&Number.isFinite(Number(cb.bankCash)))a.push({type:"CalBank",name:"CalBank",id:"CalBank",cash:Number(cb.bankCash)});
+return a.sort(function(x,y){return x.type.localeCompare(y.type)||x.name.localeCompare(y.name)||String(x.id||"").localeCompare(String(y.id||""));});
+}
+function findAccount(st,type,name,id){
+if(type==="CalBank"){var cb=bank();return cb&&cb.bankCash!=null&&Number.isFinite(Number(cb.bankCash))?{type:type,name:name,id:"CalBank",cash:Number(cb.bankCash)}:null;}
+if(type==="Citizen"){
+var matches=(Array.isArray(st.citizens)?st.citizens:[]).filter(function(c){return c&&String(c.name)===String(name);});
+var citizen=id!=null?matches.find(function(c){return c.id!=null&&String(c.id)===String(id);}):(matches.length===1?matches[0]:null);
+return citizen?{type:"Citizen",name:String(citizen.name),id:citizen.id==null?null:String(citizen.id),ref:citizen}:null;
+}
+var map=type==="Team"?st.teamCash:st.businessCash;
+if(!map||!Object.prototype.hasOwnProperty.call(map,name)||map[name]==null||!Number.isFinite(Number(map[name])))return null;
+return {type:type,name:name,id:String(name),cash:Number(map[name])};
+}
 function cash(st,acc){if(acc.type==="CalBank"){var cb=bank();return cb?Number(cb.bankCash)||0:NaN;}if(acc.type==="Citizen")return Number(acc.ref&&acc.ref.cash);var map=acc.type==="Team"?st.teamCash:st.businessCash;return Number(map&&map[acc.name]);}
 function setCash(st,acc,value){value=round(value);if(acc.type==="CalBank"){var cb=bank();if(!cb)throw Error("CalBank record is unavailable.");cb.bankCash=value;localStorage.setItem(KEY,JSON.stringify(cb));return;}if(acc.type==="Citizen"){if(!acc.ref)throw Error("Citizen cash record is unavailable.");acc.ref.cash=value;return;}var map=acc.type==="Team"?st.teamCash:st.businessCash;if(!map||!Object.prototype.hasOwnProperty.call(map,acc.name))throw Error("Investor cash account is unavailable.");map[acc.name]=value;}
 function rateFromMarket(st,term){var f=st.federalReserve||{},h=f.marketHistory||{},rows=h.treasuryRates||[],r=NaN;for(var i=rows.length-1;i>=0;i--){var row=rows[i],candidate=row&&row.rates?Number(row.rates[term]):NaN;if(Number.isFinite(candidate)){r=candidate;break;}}if(!Number.isFinite(r)){var mr=h.marketRates||f.marketRates||{};r=Number(mr[term]);}return clamp(Number.isFinite(r)?r:({1:4.25,3:4.65,5:5.1}[term]),MIN_RATE,MAX_RATE);}
