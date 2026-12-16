@@ -24,7 +24,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta name="cal-city-build" content="5.8.388">
+<meta name="cal-city-build" content="5.8.389">
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -69,6 +69,31 @@ window.addEventListener("click",function(ev){
  service();
 },true);
 window.__ccDealerAcquireEarlyCaptureBound=true;
+})();
+</script>
+<script id="ccDealerSellEarlyCapture">
+/* v5.8.389: route Dealer Desk resale taps in the document head, before app handlers. */
+(function(){
+"use strict";
+if(window.__ccDealerSellEarlyCaptureBound)return;
+window.addEventListener("click",function(ev){
+ var node=ev.target;
+ if(node&&node.nodeType!==1)node=node.parentElement;
+ var button=node&&node.closest?node.closest("#fedDealerSell"):null;
+ if(!button)return;
+ ev.preventDefault();
+ ev.stopPropagation();
+ ev.stopImmediatePropagation();
+ var service=window.ccCitySellTreasuryInventory;
+ if(typeof service!=="function"){
+  var pending=document.getElementById("fedDealerStatus");
+  if(pending)pending.textContent="Sale tap received, but the Dealer Desk sale service is not ready. Reload the game and try again; no cash or inventory was moved.";
+  console.error("Dealer Desk resale service is not initialized.");
+  return;
+ }
+ service();
+},true);
+window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
 <meta name="calvins-city-build" content="5.8.364">
@@ -26638,6 +26663,7 @@ The existing opening tipoff and final-state hold remain unchanged. -->
 /* v5.8.333 dealer/market repair. Preserves legacy records; full-term yields, market event ticks, and Rate Index status fix. */
 /* v5.8.387: capture-phase Treasury market acquisition tap routing and duplicate-click guard. */
 /* v5.8.388: move acquisition interception into the document head; expose a guarded service entry point. */
+/* v5.8.389: early capture routing for investor resale, with single-flight guard and visible status. */
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id);};
@@ -26677,7 +26703,16 @@ try{acquire();}
 catch(err){status("Treasury market purchase failed: "+String(err&&err.message||err)+". No purchase was confirmed.");console.error("Treasury market acquisition handler failed",err);}
 finally{window.__ccDealerAcquireRunning=false;}
 };
-var ids=["fedDealerSell"];if($(ids[0]))$(ids[0]).addEventListener("click",sell);["fedDealerBuyTerm","fedDealerLot"].forEach(function(id){if($(id))$(id).addEventListener("change",function(){if(id==="fedDealerBuyTerm"){$("fedDealerBuyRate").dataset.userEdited="";}else{$("fedDealerSellRate").dataset.userEdited="";}syncControls();});});if($("fedDealerBuyRate"))$("fedDealerBuyRate").readOnly=true;if($("fedDealerSellRate"))$("fedDealerSellRate").addEventListener("input",function(){$("fedDealerSellRate").dataset.userEdited="1";});var popup=$("fedTreasuryPopup");if(popup){popup.addEventListener("click",function(e){if(e.target&&e.target.id==="fedTreasuryProcessMaturities"){mature();}});}render();}
+/* v5.8.389: expose guarded sale service to the document-head capture handler. */
+window.ccCitySellTreasuryInventory=function(){
+if(window.__ccDealerSellRunning){status("Investor sale is already processing. Please wait.");return;}
+window.__ccDealerSellRunning=true;
+status("Sale tap received. Checking investor, inventory, resale yield, and cash…");
+try{sell();}
+catch(err){status("Treasury inventory sale failed: "+String(err&&err.message||err)+". No sale was confirmed.");console.error("Dealer Desk resale handler failed",err);}
+finally{window.__ccDealerSellRunning=false;}
+};
+var ids=[];["fedDealerBuyTerm","fedDealerLot"].forEach(function(id){if($(id))$(id).addEventListener("change",function(){if(id==="fedDealerBuyTerm"){$("fedDealerBuyRate").dataset.userEdited="";}else{$("fedDealerSellRate").dataset.userEdited="";}syncControls();});});if($("fedDealerBuyRate"))$("fedDealerBuyRate").readOnly=true;if($("fedDealerSellRate"))$("fedDealerSellRate").addEventListener("input",function(){$("fedDealerSellRate").dataset.userEdited="1";});var popup=$("fedTreasuryPopup");if(popup){popup.addEventListener("click",function(e){if(e.target&&e.target.id==="fedTreasuryProcessMaturities"){mature();}});}render();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();window.addEventListener("focus",render);
 })();
 </script>
