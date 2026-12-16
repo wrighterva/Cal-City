@@ -1,6 +1,6 @@
 <!DOCTYPE html>
  
-<!-- CAL CITY v5.8.382: earliest-head capture routing for individual legacy Treasury repayments; repayment engine now returns explicit success/failure. -->
+<!-- CAL CITY v5.8.383: earliest-head capture routing for individual legacy Treasury repayments; repayment engine now returns explicit success/failure. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
 <!-- CAL CITY v5.8.364: adds separate fallback cancellation/refund of legacy released offerings; refunds original investor principal only, verifies recipients and durable save, preserves history, and excludes new Dealer Desk. -->
 <!-- CAL CITY v5.8.364: fixes legacy closeout holder-reconciliation deadlock by applying dropdown selections before enabling confirmation. -->
@@ -24,9 +24,9 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta name="cal-city-build" content="5.8.382">
+<meta name="cal-city-build" content="5.8.383">
 <script id="ccTreasuryRepayEarlyCapture">
-/* v5.8.382: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
+/* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
 "use strict";
 window.addEventListener("click",function(ev){
@@ -46,7 +46,7 @@ window.addEventListener("click",function(ev){
 })();
 </script>
 <meta name="calvins-city-build" content="5.8.364">
-<meta name="cal-city-arena-revision" content="5.77.0">
+<meta name="cal-city-arena-revision" content="5.8.384">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -54,7 +54,7 @@ window.addEventListener("click",function(ev){
 var logs = [];
 function record(kind, message, source, line, column) {
 var item = {
-diagnosticVersion: "5.8.382",
+diagnosticVersion: "5.8.384",
 time: new Date().toISOString(),
 kind: kind,
 message: String(message || ""),
@@ -2707,7 +2707,8 @@ id="calBankCustomerLoanInterest">$0.00M</strong></div>
 <div class="grid fed-tools-grid">
 <button type="button" class="secondary" data-fed-popup-open="fedLedgerPopup">📒 Open Cash Ledger</button>
 <button type="button" class="secondary" data-fed-popup-open="fedTaxPopup">🧾 Open Seasonal Taxes</button>
-<button type="button" class="secondary" data-fed-popup-open="fedTreasuryPopup">💵 Open Treasury Bills &amp; Bonds</button>
+<button type="button" class="secondary" data-fed-popup-open="fedTreasuryPopup">🏦 Open Treasury Dealer Desk</button>
+<button type="button" class="secondary" data-fed-debt-open>🏛️ Open Federal Reserve Debt</button>
 <button type="button" class="secondary" data-fed-popup-open="fedEconomicReviewPopup">🏛️ Open Economic Review</button>
 </div>
 </div>
@@ -2743,9 +2744,9 @@ max-width:220px;width:100%;min-height:46px;padding:10px;border-radius:8px;border
 </div></div>
 <div id="fedTreasuryPopup" class="modal fed-tool-popup" role="dialog" aria-modal="true" aria-labelledby="fedTreasuryPopupTitle" aria-hidden="true">
 <div class="modalbox fed-tool-modal">
-<div class="fed-popup-heading"><h2 id="fedTreasuryPopupTitle">💵 Treasury Bills &amp; Bonds</h2><button type="button" class="secondary" data-fed-popup-close="fedTreasuryPopup">Close ✕</button></div>
+<div class="fed-popup-heading"><h2 id="fedTreasuryPopupTitle">🏦 Treasury Dealer Desk</h2><button type="button" class="secondary" data-fed-popup-close="fedTreasuryPopup">Close ✕</button></div>
 <div class="fed-tool-content">
-<div class="card" id="fedTreasuryCard">
+<div class="card" id="fedTreasuryCard" style="display:none!important" aria-hidden="true">
 <h3>💵 Treasury Bills & Bonds</h3>
 <label for="fedTreasuryReleaseType" style="display:block;margin:12px 0 5px;font-weight:700">Security the Federal Reserve wants to release</label>
 <select id="fedTreasuryReleaseType" style="max-width:360px;width:100%;padding:10px;border-radius:8px;border:1px solid #64748b;background:#fff;color:#111827"><option value="1">1-season Treasury bill</option><option value="3">3-season Treasury bill</option><option value="5">5-season Treasury bond</option></select>
@@ -2789,6 +2790,8 @@ id="fedTreasuryIssue" disabled>4. Issue Securities</button>
 <button type="button" class="secondary" id="fedTreasuryProcessMaturities" hidden disabled aria-hidden="true" tabindex="-1">Legacy maturity processor retired</button>
 <p class="tiny" id="fedTreasuryIndividualCloseoutHelp">To close the old system, use the <b>Repay This Security</b> action on each outstanding bill or bond below. Each repayment asks for confirmation, returns the saved maturity total to its original holder, and records the security as repaid. Once all outstanding securities are repaid, the remaining old released offerings can be cancelled.</p>
 <div id="fedTreasuryLedger" style="overflow-x:auto;margin-top:12px"></div>
+ 
+<div class="tiny">Accounting: purchases transfer existing cash from investor to Federal Reserve and create a matching principal liability. Interest is calculated as principal × per-season rate × term. No money is created at issuance. Maturity repayment reduces Federal Reserve cash and clears the liability.</div>
 <section class="card" id="fedDealerDesk" style="margin-top:18px;border:1px solid
 #64748b">
 <h3>🏦 Federal Reserve Treasury Dealer Desk</h3>
@@ -2821,10 +2824,10 @@ id="fedTreasuryIssue" disabled>4. Issue Securities</button>
 <p id="fedDealerStatus" class="tiny" role="status" aria-live="polite">Dealer inventory is ready. No new dealer transaction has been made.</p>
 <p class="tiny">Accounting: legacy Treasury offerings and securities remain unchanged and continue to mature under their original terms. New dealer lots are separate. Fed acquisition and resale cash movements are recorded separately. Investor ownership follows each purchased lot; maturity payments go to the current recorded owner. The Rate Index records completed Fed dealer sales only.</p>
 </section>
-<div class="tiny">Accounting: purchases transfer existing cash from investor to Federal Reserve and create a matching principal liability. Interest is calculated as principal × per-season rate × term. No money is created at issuance. Maturity repayment reduces Federal Reserve cash and clears the liability.</div>
 </div>
 </div>
-</div></div>
+</div>
+</div>
 <div id="fedLedgerPopup" class="modal fed-tool-popup" role="dialog" aria-modal="true" aria-labelledby="fedLedgerPopupTitle" aria-hidden="true">
 <div class="modalbox fed-tool-modal">
 <div class="fed-popup-heading"><h2 id="fedLedgerPopupTitle">📒 Federal Reserve Cash Ledger</h2><button type="button"
@@ -13157,6 +13160,8 @@ return;
 }
 syncCitizenLedger();
 state.offseasonFinalized=true;
+/* v5.8.384: Mature and repay Federal Reserve Debt after the completed season, before the year advances. */
+if(typeof window.processFederalReserveDebtMaturities==="function"){try{if(window.processFederalReserveDebtMaturities(state)===false){alert("Federal Reserve Debt maturity processing failed verification. The season was not advanced; review the Debt ledger and retry.");return;}}catch(debtMaturityError){alert("Federal Reserve Debt maturity processing failed. The season was not advanced. "+String(debtMaturityError&&debtMaturityError.message||debtMaturityError));return;}}
 /* Run the economy phase roll exactly once for the completed season before advancing the year. */
 transitionEconomicPhaseAtSeasonEnd(Number(state.year)||0);
 /* 5.8.98: capture completed-season cash before advancing the year. Snapshot save is append-only and refuses to overwrite an existing season. */
@@ -16652,7 +16657,7 @@ sec.status="repaid";sec.repaidAt=now;sec.repaymentAmount=amount;sec.repaidSeason
 if(investor.type==="Citizen"&&investor.id!=null)sec.reconciledInvestorId=String(investor.id);
 f.treasuryLedger.push({id:sec.id+"-repayment",type:"security_repaid",securityId:sec.id,season,principal:Number(sec.principal),interest:Number(sec.interest),total:amount,investorType:sec.investorType,investorName:sec.investorName,paidAccountType:investor.type,paidAccountName:investor.name,paidAccountId:investor.id||null,investorCashBefore:investorBefore,investorCashAfter:getCash(st,investor),federalReserveCashAfter:f.cash,timestamp:now,closeout:!!forceCloseout});
 }
-/* v5.8.382: when the final old security is repaid, close every remaining
+/* v5.8.383: when the final old security is repaid, close every remaining
   released legacy offering as well. Offerings and securities are separate
   records; repaying a security alone does not change its offering status. */
 const remainingLegacyOutstanding=f.treasurySecurities.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding");
@@ -26621,6 +26626,49 @@ function sell(){var st=state();if(!st){status("Game state unavailable; no sale m
 function mature(){var st=state();if(!st)return;var before=JSON.stringify(st),oldBank=localStorage.getItem(KEY);try{var x=getFed(st),f=x.f,d=x.d,season=Number(st.year)||1,due=d.sales.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);if(!due.length){status("No new dealer securities are due for maturity.");return;}var total=due.reduce((n,s)=>n+Number(s.maturityTotal||0),0);var treasuryReceipts=due.reduce(function(n,s){var lot=d.lots.find(function(l){return l&&l.id===s.lotId;});if(!lot)throw Error("Original Fed acquisition lot is missing for "+s.id+".");return n+Number(s.face)*(1+Number(lot.acquisitionRate)/100);},0);d.lots.forEach(function(l){if(l&&Number(l.maturitySeason)<=season&&Number(l.availableFace)>0)treasuryReceipts+=Number(l.availableFace)*(1+Number(l.acquisitionRate)/100);});if(Number(f.cash)+treasuryReceipts+.000001<total)throw Error("Fed cash plus Treasury maturity receipts is insufficient. Investor payments require "+money(total)+"; available cash and maturing asset proceeds total "+money(Number(f.cash)+treasuryReceipts)+".");var expected={};due.forEach(function(s){var k=s.investorType+"|"+s.investorName,acc=findAccount(st,s.investorType,s.investorName,s.investorId);if(!acc)throw Error("Current recorded owner not found: "+k);expected[k]=(expected[k]||cash(st,acc))+Number(s.maturityTotal);});var now=new Date().toISOString();var dueLotIds={};due.forEach(function(s){dueLotIds[s.lotId]=true;var lot=d.lots.find(function(l){return l&&l.id===s.lotId;});if(!lot)throw Error("Original Fed acquisition lot is missing for "+s.id+".");var treasuryReceipt=round(Number(s.face)*(1+Number(lot.acquisitionRate)/100));f.cash=round(Number(f.cash)+treasuryReceipt);var acc=findAccount(st,s.investorType,s.investorName,s.investorId);var beforeCash=cash(st,acc),amt=Number(s.maturityTotal);setCash(st,acc,beforeCash+amt);f.cash=round(Number(f.cash)-amt);s.status="repaid";s.repaidAt=now;s.repaymentAmount=amt;var pnl=round(treasuryReceipt-amt);d.realizedPnL=round(Number(d.realizedPnL)+pnl);d.ledger.push({id:s.id+"-maturity",type:"dealer_security_maturity",saleId:s.id,investorType:s.investorType,investorName:s.investorName,treasuryMaturityReceipt:treasuryReceipt,investorPayment:amt,realizedPnL:pnl,fedCashAfter:f.cash,timestamp:now});});d.lots.forEach(function(l){if(l&&Number(l.maturitySeason)<=season&&Number(l.availableFace)>0){var unsold=Number(l.availableFace),receipt=round(unsold*(1+Number(l.acquisitionRate)/100));f.cash=round(Number(f.cash)+receipt);l.availableFace=0;l.status="matured";d.realizedPnL=round(Number(d.realizedPnL)+receipt-unsold);d.ledger.push({id:l.id+"-unsold-maturity",type:"dealer_unsold_inventory_maturity",lotId:l.id,face:unsold,treasuryMaturityReceipt:receipt,realizedPnL:round(receipt-unsold),fedCashAfter:f.cash,timestamp:now});}});if(!save())throw Error("Save was not confirmed.");var saved=state(),sf=saved&&saved.federalReserve,sd=sf&&sf.dealer;if(!sd||due.some(s=>{var q=sd.sales.find(z=>z.id===s.id);return !q||q.status!=="repaid";}))throw Error("Maturity post-save verification failed.");status("Paid "+due.length+" dealer security maturities to their recorded current owners. Total paid: "+money(total)+".");render();}catch(e){try{var old=JSON.parse(before);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,old);if(oldBank!==null)localStorage.setItem(KEY,oldBank);save();}catch(_){}status("Maturity processing stopped: "+e.message);}}
 function bind(){["fedTreasuryRecommend","fedTreasuryVerify","fedTreasuryApprove","fedTreasuryIssue","fedTreasuryBuy"].forEach(function(id){var b=$(id);if(b){b.disabled=true;b.style.display="none";}});["fedTreasuryTarget","fedTreasuryRate","fedTreasuryReleaseType","fedTreasuryInvestor","fedTreasurySecurity","fedTreasuryPurchaseAmount"].forEach(function(id){var e=$(id);if(e)e.disabled=true;});var legacyNote=document.createElement("p");legacyNote.className="tiny";legacyNote.textContent="Legacy issuance and direct-purchase controls are retired for new transactions. Existing legacy securities and their original maturity obligations remain preserved and can still be repaid below.";var oldCard=$("fedTreasuryCard");if(oldCard&&!oldCard.querySelector(".legacy-dealer-note")){legacyNote.className+=" legacy-dealer-note";oldCard.insertBefore(legacyNote,oldCard.firstChild);}var ids=["fedDealerAcquire","fedDealerSell"];if($(ids[0]))$(ids[0]).addEventListener("click",acquire);if($(ids[1]))$(ids[1]).addEventListener("click",sell);["fedDealerBuyTerm","fedDealerLot"].forEach(function(id){if($(id))$(id).addEventListener("change",function(){if(id==="fedDealerBuyTerm"){$("fedDealerBuyRate").dataset.userEdited="";}else{$("fedDealerSellRate").dataset.userEdited="";}syncControls();});});if($("fedDealerBuyRate"))$("fedDealerBuyRate").readOnly=true;if($("fedDealerSellRate"))$("fedDealerSellRate").addEventListener("input",function(){$("fedDealerSellRate").dataset.userEdited="1";});var popup=$("fedTreasuryPopup");if(popup){popup.addEventListener("click",function(e){if(e.target&&e.target.id==="fedTreasuryProcessMaturities"){mature();}});}render();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();window.addEventListener("focus",render);
+})();
+</script>
+ 
+ 
+<div id="fedDebtPopup" class="modal fed-tool-popup" role="dialog" aria-modal="true" aria-labelledby="fedDebtPopupTitle" aria-hidden="true" style="display:none">
+<div class="modalbox fed-tool-modal" style="max-width:1050px">
+ <div class="fed-popup-heading"><h2 id="fedDebtPopupTitle">🏛️ Federal Reserve Debt</h2><button type="button" class="secondary" data-fed-debt-close>Close ✕</button></div>
+ <div class="fed-tool-content">
+  <p>The Fed may issue debt to eligible investors. Purchases transfer existing investor cash to the Fed and create an equal Fed liability. The Fed cannot buy its own debt. The rate is the total one-time interest for the full three-season term—not an annual or per-season rate. Principal and interest are paid automatically at the end of the third completed game season.</p>
+  <div class="grid"><div class="metric"><small>Federal Reserve Cash</small><strong id="fedDebtFedCash">$0.00M</strong></div><div class="metric"><small>Outstanding Debt Principal</small><strong id="fedDebtPrincipal">$0.00M</strong></div><div class="metric"><small>Outstanding Total Due</small><strong id="fedDebtDue">$0.00M</strong></div><div class="metric"><small>Current Game Season</small><strong id="fedDebtSeason">—</strong></div></div>
+  <div class="card" style="margin-top:14px"><h3>Issue a Debt Offering</h3><div class="grid"><label>Offering amount (M)<input id="fedDebtOfferAmount" type="number" min="0.01" step="0.01" value="300"></label><label>Total interest rate for full 3-season term (%)<input id="fedDebtOfferRate" type="number" min="0" max="100" step="0.01" value="3"></label></div><button type="button" class="goodbtn" id="fedDebtCreateOffer">Create Debt Offering</button><p class="tiny" id="fedDebtCreateStatus"></p></div>
+  <div class="card" style="margin-top:14px"><h3>Purchase an Offering</h3><div class="grid"><label>Open offering<select id="fedDebtOfferingSelect"></select></label><label>Eligible investor<select id="fedDebtInvestorSelect"></select></label><label>Purchase amount (M)<input id="fedDebtPurchaseAmount" type="number" min="0.01" step="0.01" value="10"></label></div><button type="button" class="goodbtn" id="fedDebtBuy">Purchase Debt</button><p class="tiny" id="fedDebtBuyStatus"></p></div>
+  <h3>Open Offerings</h3><div id="fedDebtOfferingsTable" class="table-wrap"></div><h3 style="margin-top:16px">Debt Holdings & Maturity Ledger</h3><div id="fedDebtHoldingsTable" class="table-wrap"></div><p class="tiny" id="fedDebtStatus" aria-live="polite"></p>
+ </div>
+</div>
+</div>
+ 
+ 
+<script>
+/* v5.8.384 Federal Reserve Debt: verified transfers, 3-season maturity, append-only history. */
+(function(){
+"use strict";
+const KEY="calvins_city_calbank_v1", $=id=>document.getElementById(id), round=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
+const money=n=>"$"+round(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+"M";
+function bridge(){return window.__calvinsCityBridge||null;}
+function getState(){const b=bridge();return b&&typeof b.getState==="function"?b.getState():null;}
+function saveState(){const b=bridge();if(!b||typeof b.save!=="function"||b.save()===false)throw Error("Game state save failed.");return true;}
+function bankRead(){const raw=localStorage.getItem(KEY);if(!raw)throw Error("CalBank record is unavailable.");const d=JSON.parse(raw);if(!d||typeof d!=="object"||!Number.isFinite(Number(d.bankCash)))throw Error("CalBank cash record is invalid.");return d;}
+function bankWrite(d){const raw=JSON.stringify(d);localStorage.setItem(KEY,raw);if(localStorage.getItem(KEY)!==raw)throw Error("CalBank save verification failed.");}
+function init(st){st.federalReserve=st.federalReserve&&typeof st.federalReserve==="object"?st.federalReserve:{cash:0};const f=st.federalReserve;if(!Array.isArray(f.debtOfferings))f.debtOfferings=[];if(!Array.isArray(f.debtHoldings))f.debtHoldings=[];if(!Array.isArray(f.debtLedger))f.debtLedger=[];return f;}
+function investors(st){const a=[];(st.citizens||[]).forEach(c=>{if(c&&c.id!=null&&c.name&&Number.isFinite(Number(c.cash)))a.push({key:"Citizen:"+c.id,type:"Citizen",name:c.name,cash:Number(c.cash)});});Object.entries(st.businessCash||{}).forEach(([n,v])=>{if(!["Lions","Rims","Dunks"].includes(n)&&Number.isFinite(Number(v)))a.push({key:"Business:"+n,type:"Business",name:n,cash:Number(v)});});Object.entries(st.teamCash||{}).forEach(([n,v])=>{if(["Lions","Rims","Dunks"].includes(n)&&Number.isFinite(Number(v)))a.push({key:"Team:"+n,type:"Team",name:n,cash:Number(v)});});const c=st.calSimsEconomy;if(c&&Number.isFinite(Number(c.spendableCash)))a.push({key:"CalSims:CalSims",type:"CalSims",name:"CalSims",cash:Number(c.spendableCash)});try{const b=bankRead();a.push({key:"CalBank:CalBank",type:"CalBank",name:"CalBank",cash:Number(b.bankCash)});}catch(e){}return a;}
+function getAccount(st,who){if(who.type==="Citizen")return (st.citizens||[]).find(c=>c&&String(c.id)===String(who.id));if(who.type==="Business")return {get cash(){return st.businessCash[who.name];},set cash(v){st.businessCash[who.name]=v;}};if(who.type==="Team")return {get cash(){return st.teamCash[who.name];},set cash(v){st.teamCash[who.name]=v;}};if(who.type==="CalSims")return st.calSimsEconomy;if(who.type==="CalBank")return null;return null;}
+function resolve(st,key){const [type,...rest]=String(key).split(":");const id=rest.join(":");if(type==="Citizen"){const c=(st.citizens||[]).find(x=>x&&String(x.id)===id);return c?{type,id,name:c.name,cash:Number(c.cash)}:null;}if(type==="Business")return st.businessCash&&Object.prototype.hasOwnProperty.call(st.businessCash,id)?{type,name:id,cash:Number(st.businessCash[id])}:null;if(type==="Team")return st.teamCash&&Object.prototype.hasOwnProperty.call(st.teamCash,id)?{type,name:id,cash:Number(st.teamCash[id])}:null;if(type==="CalSims")return st.calSimsEconomy?{type,name:"CalSims",cash:Number(st.calSimsEconomy.spendableCash)}:null;if(type==="CalBank"){const b=bankRead();return {type,name:"CalBank",cash:Number(b.bankCash)};}return null;}
+function transfer(st,who,delta){const amount=round(Math.abs(delta));if(who.type==="CalBank"){const b=bankRead();if(delta<0&&Number(b.bankCash)<amount)throw Error("CalBank does not have enough cash.");b.bankCash=round(Number(b.bankCash)+delta);if(!Array.isArray(b.debtLedger))b.debtLedger=[];b.debtLedger.push({type:"Federal Reserve Debt Transfer",amount:delta,season:Number(st.year)||1,at:new Date().toISOString()});bankWrite(b);return;}const a=getAccount(st,who);if(!a)throw Error("Investor account could not be found.");const current=Number(a.cash);if(!Number.isFinite(current)||(delta<0&&current<amount))throw Error("Investor does not have enough available cash.");if(who.type==="CalSims"){const c=st.calSimsEconomy;c.spendableCash=round(Number(c.spendableCash)+delta);c.totalCash=round(Number(c.totalCash)+delta);if(!Array.isArray(c.debtLedger))c.debtLedger=[];c.debtLedger.push({type:"Federal Reserve Debt Transfer",amount:delta,season:Number(st.year)||1,at:new Date().toISOString()});}else a.cash=round(current+delta);}
+function refresh(){const st=getState();if(!st)return;const f=init(st),season=Number(st.year)||1,open=f.debtOfferings.filter(o=>o.status==="open"&&Number(o.remaining)>0),held=f.debtHoldings.filter(h=>h.status==="outstanding");$("fedDebtFedCash").textContent=money(f.cash);$("fedDebtPrincipal").textContent=money(held.reduce((s,h)=>s+Number(h.principalOutstanding||0),0));$("fedDebtDue").textContent=money(held.reduce((s,h)=>s+Number(h.totalDueOutstanding||0),0));$("fedDebtSeason").textContent=String(season);$("fedDebtOfferingSelect").innerHTML=open.map(o=>'<option value="'+o.id+'">'+o.id+' — '+money(o.remaining)+' remaining at '+Number(o.rate).toFixed(2)+'%</option>').join("")||'<option value="">No open offerings</option>';const inv=investors(st);$("fedDebtInvestorSelect").innerHTML=inv.map(a=>'<option value="'+a.key.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+a.type+' — '+a.name+' ('+money(a.cash)+')</option>').join("")||'<option value="">No eligible investors found</option>';
+$("fedDebtOfferingsTable").innerHTML=table(["Offering","Season","Rate (total)","Target","Remaining","Status"],f.debtOfferings.map(o=>[o.id,o.issueSeason,Number(o.rate).toFixed(2)+"%",money(o.target),money(o.remaining),o.status]));$("fedDebtHoldingsTable").innerHTML=table(["Investor","Principal","Total due","Issued","Matures after","Status"],f.debtHoldings.slice().reverse().map(h=>[h.investorType+" — "+h.investorName,money(h.principalOutstanding),money(h.totalDueOutstanding),h.issueSeason,h.maturitySeason,h.status]));}
+function table(headers,rows){if(!rows.length)return '<p class="tiny">No records yet.</p>';return '<table style="width:100%;border-collapse:collapse"><thead><tr>'+headers.map(x=>'<th style="text-align:left;padding:7px;border-bottom:1px solid #64748b">'+x+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td style="padding:7px;border-bottom:1px solid #475569">'+String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</td>').join("")+'</tr>').join("")+'</tbody></table>';}
+function status(id,msg){$(id).textContent=msg;}
+function create(){try{const st=getState(),f=init(st),target=round($("fedDebtOfferAmount").value),rate=Number($("fedDebtOfferRate").value);if(!(target>0)||!Number.isFinite(rate)||rate<0||rate>100)throw Error("Enter a positive offering amount and a total rate from 0% to 100%.");const id="FRD-"+(Number(st.year)||1)+"-"+(f.debtOfferings.length+1);f.debtOfferings.push({id,issueSeason:Number(st.year)||1,termSeasons:3,maturitySeason:(Number(st.year)||1)+3,target,remaining:target,rate,status:"open",createdAt:new Date().toISOString()});f.debtLedger.push({type:"Debt Offering Created",id,amount:target,rate,maturitySeason:(Number(st.year)||1)+3,season:Number(st.year)||1,at:new Date().toISOString()});saveState();status("fedDebtCreateStatus","Offering created and saved. Investors may purchase portions of it.");refresh();}catch(e){status("fedDebtCreateStatus",e.message);}}
+function buy(){let st=getState(),bankBefore=null,gameBefore=null;try{const f=init(st),id=$("fedDebtOfferingSelect").value,o=f.debtOfferings.find(x=>x.id===id&&x.status==="open"),key=$("fedDebtInvestorSelect").value,who=resolve(st,key),amount=round($("fedDebtPurchaseAmount").value);if(!o||!who)throw Error("Choose an open offering and eligible investor.");if(!(amount>0)||amount>Number(o.remaining)+0.0001)throw Error("Purchase amount must be positive and no greater than the offering's remaining balance.");if(who.type==="FederalReserve")throw Error("The issuer cannot purchase its own debt.");if(who.cash<amount)throw Error("Investor does not have enough available cash.");gameBefore=JSON.stringify(st);bankBefore=localStorage.getItem(KEY);transfer(st,who,-amount);f.cash=round(Number(f.cash||0)+amount);const interest=round(amount*Number(o.rate)/100),due=round(amount+interest),season=Number(st.year)||1,holding={id:""+o.id+"-LOT-"+(f.debtHoldings.length+1),offeringId:o.id,investorType:who.type,investorName:who.name,investorKey:key,principalOriginal:amount,principalOutstanding:amount,interestRate:Number(o.rate),interestTotal:interest,totalDueOriginal:due,totalDueOutstanding:due,issueSeason:season,maturitySeason:season+3,status:"outstanding",purchasedAt:new Date().toISOString()};f.debtHoldings.push(holding);o.remaining=round(Number(o.remaining)-amount);if(o.remaining<=0.0001){o.remaining=0;o.status="filled";}f.debtLedger.push({type:"Debt Purchased",holdingId:holding.id,offeringId:o.id,investorType:who.type,investorName:who.name,principal:amount,interestTotal:interest,totalDue:due,season,at:new Date().toISOString()});saveState();status("fedDebtBuyStatus","Purchase saved: "+money(amount)+" transferred to the Fed; total maturity payment "+money(due)+".");refresh();}catch(e){if(gameBefore){try{const prior=JSON.parse(gameBefore);const b=bridge();if(b&&typeof b.getState==="function"){const live=b.getState();Object.keys(live).forEach(k=>delete live[k]);Object.assign(live,prior);if(bankBefore===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,bankBefore);b.save();}}catch(_){}}status("fedDebtBuyStatus","Purchase not completed: "+e.message);}}
+window.processFederalReserveDebtMaturities=function(st){const f=init(st),season=Number(st.year)||1,due=f.debtHoldings.filter(h=>h.status==="outstanding"&&Number(h.maturitySeason)<=season);if(!due.length)return true;const gameBefore=JSON.stringify(st),bankBefore=localStorage.getItem(KEY);try{for(const h of due){const amount=round(Number(h.totalDueOutstanding));const who=resolve(st,h.investorKey);if(!who)throw Error("Maturity investor not found: "+h.investorName);transfer(st,who,amount);f.cash=round(Number(f.cash||0)-amount);h.principalOutstanding=0;h.totalDueOutstanding=0;h.status="repaid";h.repaidSeason=season;h.repaidAt=new Date().toISOString();f.debtLedger.push({type:"Debt Repaid at Maturity",holdingId:h.id,investorType:h.investorType,investorName:h.investorName,principal:Number(h.principalOriginal),interest:Number(h.interestTotal),amount,season,at:new Date().toISOString()});}saveState();return true;}catch(e){try{const prior=JSON.parse(gameBefore),b=bridge(),live=b&&b.getState();if(live){Object.keys(live).forEach(k=>delete live[k]);Object.assign(live,prior);if(bankBefore===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,bankBefore);b.save();}}catch(_){}console.error("Federal Reserve Debt maturity settlement failed",e);return false;}};
+function open(){const p=$("fedDebtPopup");p.style.display="flex";p.setAttribute("aria-hidden","false");refresh();}function close(){const p=$("fedDebtPopup");p.style.display="none";p.setAttribute("aria-hidden","true");}
+document.addEventListener("click",e=>{const t=e.target;if(t.closest&&t.closest("[data-fed-debt-open]")){e.preventDefault();open();return;}if(t.closest&&t.closest("[data-fed-debt-close]")){e.preventDefault();close();return;}if(t.id==="fedDebtCreateOffer"){create();return;}if(t.id==="fedDebtBuy"){buy();return;}if(t.id==="fedDebtPopup")close();},true);
 })();
 </script>
  
