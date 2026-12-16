@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.405: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
+<!-- CAL CITY v5.8.406: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
+<!-- CAL CITY v5.8.406: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
 <!-- CAL CITY v5.8.400: Restores championship-only pregame intro using external championship_intro.mp3; keeps audio separate from index.html. -->
 <!-- CAL CITY v5.8.400: removes all championship court lettering and keeps only the gold trophy with the home team crest over the cup; all other court branding unchanged. -->
@@ -32,7 +33,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta name="cal-city-build" content="5.8.405">
+<meta name="cal-city-build" content="5.8.406">
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -104,8 +105,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta name="calvins-city-build" content="5.8.405">
-<meta name="cal-city-arena-revision" content="5.8.405">
+<meta name="calvins-city-build" content="5.8.406">
+<meta name="cal-city-arena-revision" content="5.8.406">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -6867,7 +6868,7 @@ const topFor=(key,requiresAttempts)=>teamLeaders.filter(p=>(Number(p[key])||0)>0
 const pctText=(p,made,att)=>p&&p[att]>0?((p[made]/p[att])*100).toFixed(1)+'%':'—';
 const titleCounts={};(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards:[]).forEach(a=>{if(!a||a.champion!==t.key||!Array.isArray(a.players))return;a.players.forEach(name=>{const n=String(name||'').trim();if(n)titleCounts[n]=(titleCounts[n]||0)+1;});});
 const titleLeaders=Object.entries(titleCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,3);
-const teamRecordRows=[['Most Points',teamLeaders.slice().filter(p=>p.points>0).sort((a,b)=>b.points-a.points),'points','PTS'],['Most Rebounds',teamLeaders.slice().filter(p=>p.rebounds>0).sort((a,b)=>b.rebounds-a.rebounds),'rebounds','REB'],['Most Field Goals Made',teamLeaders.slice().filter(p=>p.fgm>0).sort((a,b)=>b.fgm-a.fgm),'fgm','FGM'],['Best Field-Goal %',teamLeaders.slice().filter(p=>p.fga>0).sort((a,b)=>(b.fgm/b.fga)-(a.fgm/a.fga)||b.fga-a.fga),'fgm','FG%'],['Most 3-Pointers Made',teamLeaders.slice().filter(p=>p.tpm>0).sort((a,b)=>b.tpm-a.tpm),'tpm','3PM'],['Best 3-Point %',teamLeaders.slice().filter(p=>p.tpa>0).sort((a,b)=>(b.tpm/b.tpa)-(a.tpm/a.tpa)||b.tpa-a.tpa),'tpm','3P%'],['Most Free Throws Made',teamLeaders.slice().filter(p=>p.ftm>0).sort((a,b)=>b.ftm-a.ftm),'ftm','FTM'],['Best Free-Throw %',teamLeaders.slice().filter(p=>p.fta>0).sort((a,b)=>(b.ftm/b.fta)-(a.ftm/a.fta)||b.fta-a.fta),'ftm','FT%']];
+const teamRecordRows=[['Most Points',teamLeaders.slice().filter(p=>p.points>0).sort((a,b)=>b.points-a.points),'points','PTS'],['Most Rebounds',teamLeaders.slice().filter(p=>p.rebounds>0).sort((a,b)=>b.rebounds-a.rebounds),'rebounds','REB'],['Most Field Goals Made',teamLeaders.slice().filter(p=>p.fgm>0).sort((a,b)=>b.fgm-a.fgm),'fgm','FGM'],['Best Field-Goal %',teamLeaders.slice().filter(p=>p.fga>0).sort((a,b)=>(b.fgm/b.fga)-(a.fgm/a.fga)||b.fga-a.fga),'fgm','FG%'],['Most 3-Pointers Made',teamLeaders.slice().filter(p=>p.tpm>0).sort((a,b)=>b.tpm-a.tpm),'tpm','3PM'],['Best 3-Point %',teamLeaders.slice().filter(p=>Number(p.tpa)>=30).sort((a,b)=>(b.tpm/b.tpa)-(a.tpm/a.tpa)||b.tpa-a.tpa),'tpm','3P%'],['Most Free Throws Made',teamLeaders.slice().filter(p=>p.ftm>0).sort((a,b)=>b.ftm-a.ftm),'ftm','FTM'],['Best Free-Throw %',teamLeaders.slice().filter(p=>p.fta>0).sort((a,b)=>(b.ftm/b.fta)-(a.ftm/a.fta)||b.fta-a.fta),'ftm','FT%']];
 function teamRecordTableRows(rows,field,unit){if(!rows.length)return '<tr><td colspan="3">No recorded leaders yet</td></tr>';return rows.map((p,i)=>{const value=unit==='FG%'?pctText(p,'fgm','fga'):unit==='3P%'?pctText(p,'tpm','tpa'):unit==='FT%'?pctText(p,'ftm','fta'):String(p[field]||0)+' '+unit;return '<tr><td>'+(i+1)+'</td><td>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+value+'</td></tr>';}).join('');}
 const titleLeaderRows=Object.entries(titleCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
 const allTeamRecordCategories=teamRecordRows.concat([['Most Titles with '+t.name,titleLeaderRows.map(x=>({name:x[0],titles:x[1]})),'titles','Titles']]);
@@ -16007,24 +16008,22 @@ window.legacyTreasuryClosed=legacyTreasuryClosed;
 function requireLegacyTreasuryOpen(st){if(legacyTreasuryClosed(st))throw Error("The legacy Treasury system has been permanently closed out. Use the new Treasury Dealer Desk for future Treasury activity.");}
 function activeLegacyOfferings(f){return (Array.isArray(f&&f.treasuryOfferings)?f.treasuryOfferings:[]).filter(o=>o&&["open","approved","verified","prepared","draft"].includes(String(o.status||"").trim().toLowerCase()));}
 function getAccounts(st){
-/* v5.8.371: Startup recovery build must expose every supported legacy investor class.
-  Previously this list omitted Citizens and CalBank, making unresolved legacy holders
-  impossible to select even though the payment layer supports both account types. */
+/* v5.8.406: Seasonal taxes apply only to team and business cash.
+  Citizens, CalSims, the Federal Reserve, and CalBank are expressly excluded.
+  Team balances are sourced only from teamCash; company balances only from businessCash. */
 const out=[];
-const citizens=st&&Array.isArray(st.citizens)?st.citizens:[];
-for(const citizen of citizens){
-if(citizen&&String(citizen.name||"").trim()&&Number.isFinite(Number(citizen.cash)))out.push({type:"Citizen",name:String(citizen.name),cash:Number(citizen.cash),id:citizen.id==null?null:String(citizen.id)});
-}
+const teamNames=new Set(["Lions","Rims","Dunks"]);
 const teams=st&&st.teamCash&&typeof st.teamCash==="object"?st.teamCash:{};
-for(const [name,cash] of Object.entries(teams))if(["Lions","Rims","Dunks"].includes(name)&&Number.isFinite(Number(cash)))out.push({type:"Team",name,cash:Number(cash)});
+for(const name of teamNames){
+const cash=teams[name];
+if(cash!==null&&cash!==""&&Number.isFinite(Number(cash))&&Number(cash)>0)out.push({type:"Team",name,cash:Number(cash)});
+}
 const businesses=st&&st.businessCash&&typeof st.businessCash==="object"?st.businessCash:{};
-for(const [name,cash] of Object.entries(businesses))if(!["Lions","Rims","Dunks"].includes(name)&&Number.isFinite(Number(cash)))out.push({type:"Business",name,cash:Number(cash)});
-/* CalBank is held in its own localStorage-backed account, not in game-state cash maps. */
-try{
-const bank=JSON.parse(localStorage.getItem("calvins_city_calbank_v1")||"null");
-if(bank&&Number.isFinite(Number(bank.bankCash)))out.push({type:"CalBank",name:"CalBank",cash:Number(bank.bankCash)});
-}catch(_){/* A missing/corrupt CalBank record is not fabricated as an eligible holder. */}
-return out;
+for(const [name,value] of Object.entries(businesses)){
+if(teamNames.has(name))continue;
+if(value!==null&&value!==""&&Number.isFinite(Number(value))&&Number(value)>0)out.push({type:"Business",name,cash:Number(value)});
+}
+return out.sort((a,b)=>(a.type+a.name).localeCompare(b.type+b.name));
 }
 function getSavedPlans(st){
 if(!st.federalReserve||typeof st.federalReserve!=="object")st.federalReserve={
@@ -16070,7 +16069,12 @@ const accounts=getAccounts(st);if(!accounts.length){
 setStatus("No eligible business or team cash accounts were found. No recommendation was created.");return;}
 const season=Number(st.year)||0,plans=getSavedPlans(st),existingIndex=plans.findIndex(p=>p&&p.id==="season-"+season+"-tax-plan");
 if(existingIndex>=0&&plans[existingIndex].status==="approved") {
-setStatus("This season's plan is already approved and preserved. To change it, an authorized revision workflow is needed; the approved plan was not overwritten.");return;}
+const priorApproved=plans[existingIndex],hasExcluded=Array.isArray(priorApproved.accounts)&&priorApproved.accounts.some(a=>!a||!(a.type==="Team"||a.type==="Business"));
+if(!hasExcluded){setStatus("This season's plan is already approved and preserved. The approved plan was not overwritten.");return;}
+/* Preserve an uncollected legacy approval in an archive before replacing it with a compliant team/business-only assessment. */
+if(!Array.isArray(st.federalReserve.seasonalTaxPlanArchive))st.federalReserve.seasonalTaxPlanArchive=[];
+if(!st.federalReserve.seasonalTaxPlanArchive.some(p=>p&&p.id===priorApproved.id&&p.archivedAt))st.federalReserve.seasonalTaxPlanArchive.push({...priorApproved,archivedAt:new Date().toISOString(),archiveReason:"Legacy plan contained account types excluded from the seasonal tax policy; no collection was performed."});
+}
 if(existingIndex>=0&&plans[existingIndex].status==="collected") {
 setStatus("This season's tax has already been collected. The plan is locked to protect the financial record.");return;}
 const plan={
@@ -16172,6 +16176,7 @@ setStatus("Collection blocked: approved plan totals do not reconcile.");return;}
 const before=JSON.stringify(st);const fedBefore=Number(fed.cash)||0;const transactions=[];
 try{
 for(const a of currentPlan.accounts){
+if(a.type!=="Team"&&a.type!=="Business")throw Error("Unsupported tax account type: "+String(a.type)+". Citizens, CalSims, CalBank, and the Federal Reserve are excluded.");
 const map=a.type==="Team"?st.teamCash:st.businessCash;
 if(!map||!Object.prototype.hasOwnProperty.call(map,a.name)||!Number.isFinite(Number(map[a.name]))||Math.abs(Number(map[a.name])-Number(a.cash))>1e-9)throw Error("Account changed: "+a.name);
 const tax=Math.round((Number(a.cash)*Number(currentPlan.rate)/100+Number.EPSILON)*100)/100;
@@ -16181,7 +16186,8 @@ transactions.push({
 id:collectionId+"-"+a.type.toLowerCase()+"-"+String(a.name).replace(/[^a-z0-9]+/gi,"-"),season,accountType:a.type,accountName:a.name,cashBefore:Number(map[a.name]),taxAmount:tax,cashAfter:Math.round((Number(map[a.name])-tax+Number.EPSILON)*100)/100,rate:Number(currentPlan.rate),timestamp:new Date().toISOString()});
 }
 transactions.forEach((tx,i)=>{
-const a=currentPlan.accounts[i],map=a.type==="Team"?st.teamCash:st.businessCash;map[a.name]=tx.cashAfter;});
+const a=currentPlan.accounts[i];if(a.type!=="Team"&&a.type!=="Business")throw Error("Unsupported tax account type during collection: "+String(a.type));
+const map=a.type==="Team"?st.teamCash:st.businessCash;map[a.name]=tx.cashAfter;});
 fed.cash=Math.round((fedBefore+expected+Number.EPSILON)*100)/100;
 const row={
 id:collectionId,season,rate:Number(currentPlan.rate),base:"cash_balance_at_assessment",total:Math.round((expected+Number.EPSILON)*100)/100,federalReserveCashBefore:fedBefore,federalReserveCashAfter:fed.cash,transactions,createdAt:new Date().toISOString(),status:"collected"}
@@ -16228,7 +16234,16 @@ setStatus("Step could not run: "+String(e&&e.message||e)+". No tax should be col
 /* Restore the current season's saved plan for review; approved records remain immutable in this workflow. */
 (function restoreSavedPlan(){
 const st=getState();if(!st)return;const plans=getSavedPlans(st);const saved=plans.find(p=>p&&Number(p.season)===(Number(st.year)||0));if(saved){
-currentPlan=saved;const input=$("fedTaxRateInput");if(input)input.value=String(saved.rate);renderPlan(saved);const gen=$("fedTaxGenerateRecommendation"),ver=$("fedTaxVerifyPlan"),app=$("fedTaxApprovePlan"),col=$("fedTaxCollectPlan");if(gen)gen.disabled=saved.status==="collected"||saved.status==="approved";if(ver)ver.disabled=saved.status!=="recommended";if(app)app.disabled=saved.status!=="verified";if(col)col.disabled=saved.status!=="approved";if(saved.status==="approved")setStatus("Previously approved plan restored for Season "+saved.season+". Step 4 is available only if live balances still match; no duplicate collection is allowed.");else if(saved.status==="collected")setStatus("Season "+saved.season+" taxes are already collected. The plan is locked to protect the financial record.");else setStatus("Saved "+saved.status+" plan restored for Season "+saved.season+". Continue with the enabled next step; re-generate if the rate or balances need updating.");}
+currentPlan=saved;const input=$("fedTaxRateInput");if(input)input.value=String(saved.rate);renderPlan(saved);const gen=$("fedTaxGenerateRecommendation"),ver=$("fedTaxVerifyPlan"),app=$("fedTaxApprovePlan"),col=$("fedTaxCollectPlan");
+const unsupported=Array.isArray(saved.accounts)&&saved.accounts.some(a=>!a||!(a.type==="Team"||a.type==="Business"));
+if(unsupported&&saved.status!=="collected"){
+if(gen)gen.disabled=false;if(ver)ver.disabled=true;if(app)app.disabled=true;if(col)col.disabled=true;
+setStatus("A saved tax plan from an earlier version includes excluded account types. It has been preserved and will not be collected. Generate a fresh recommendation for teams and businesses only; no balances were changed.");
+}else{
+if(gen)gen.disabled=saved.status==="collected"||saved.status==="approved";if(ver)ver.disabled=saved.status!=="recommended";if(app)app.disabled=saved.status!=="verified";if(col)col.disabled=saved.status!=="approved";
+if(saved.status==="approved")setStatus("Previously approved plan restored for Season "+saved.season+". Step 4 is available only if live balances still match; no duplicate collection is allowed.");else if(saved.status==="collected")setStatus("Season "+saved.season+" taxes are already collected. The plan is locked to protect the financial record.");else setStatus("Saved "+saved.status+" plan restored for Season "+saved.season+". Continue with the enabled next step; re-generate if the rate or balances need updating.");
+}
+}
 })();
 const input=$("fedTaxRateInput");
 if(input){
