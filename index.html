@@ -1,6 +1,6 @@
-!DOCTYPE html>
+<!DOCTYPE html>
  
-<!-- CAL CITY v5.8.380: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
+<!-- CAL CITY v5.8.381: earliest-head capture routing for individual legacy Treasury repayments; repayment engine now returns explicit success/failure. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
 <!-- CAL CITY v5.8.364: adds separate fallback cancellation/refund of legacy released offerings; refunds original investor principal only, verifies recipients and durable save, preserves history, and excludes new Dealer Desk. -->
 <!-- CAL CITY v5.8.364: fixes legacy closeout holder-reconciliation deadlock by applying dropdown selections before enabling confirmation. -->
@@ -24,7 +24,27 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta name="cal-city-build" content="5.8.373">
+<meta name="cal-city-build" content="5.8.381">
+<script id="ccTreasuryRepayEarlyCapture">
+/* v5.8.381: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
+(function(){
+"use strict";
+window.addEventListener("click",function(ev){
+ var node=ev.target; if(node&&node.nodeType!==1)node=node.parentElement;
+ var button=node&&node.closest?node.closest("[data-fed-treasury-repay]"):null;
+ if(!button)return;
+ ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+ var id=button.getAttribute("data-fed-treasury-repay");
+ if(typeof window.ccCityRepayLegacyTreasurySecurity!=="function"){
+  var status=document.getElementById("fedTreasuryStatus");
+  if(status)status.textContent="Repayment service has not initialized. Reload the game and try again; no money was moved.";
+  console.error("Treasury row repayment tap received before repayment service initialization",{securityId:id});
+  return;
+ }
+ window.ccCityRepayLegacyTreasurySecurity(id);
+},true);
+})();
+</script>
 <meta name="calvins-city-build" content="5.8.364">
 <meta name="cal-city-arena-revision" content="5.77.0">
 <script>
@@ -34,7 +54,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 var logs = [];
 function record(kind, message, source, line, column) {
 var item = {
-diagnosticVersion: "5.8.373",
+diagnosticVersion: "5.8.381",
 time: new Date().toISOString(),
 kind: kind,
 message: String(message || ""),
@@ -16637,8 +16657,8 @@ const saved=getState(),sf=saved&&saved.federalReserve;
 if(!sf||due.some(x=>{const sec=sf.treasurySecurities.find(y=>y&&String(y.id)===String(x.id));return !sec||sec.status!=="repaid"||!sec.repaidAt||!sf.treasuryLedger.some(row=>row&&row.id===x.id+"-repayment");}))throw Error("Post-save maturity verification failed: one or more securities did not close in the saved state.");
 if(Math.abs(Number(sf.cash)-(Number(f.cash)||0))>0.011)throw Error("Post-save Federal Reserve cash verification failed.");
 for(const [key,expected] of expectedInvestorBalances){const account=expectedInvestorAccounts.get(key),savedAccount=account.type==="Citizen"?resolveSecurityInvestor(saved,{investorType:"Citizen",investorName:account.name,investorId:account.id}):resolveSecurityInvestor(saved,{investorType:account.type,investorName:account.name});if(!savedAccount||Math.abs(getCash(saved,savedAccount)-expected)>0.011)throw Error("Post-save investor repayment verification failed for "+account.type+" "+account.name+". Expected "+fmt(expected)+".");}
-status((forceCloseout?"Legacy closeout saved and verified: ":"Maturity repayment saved and verified: ")+due.length+" security/securities paid to their resolved holders, total "+fmt(total)+" including principal and interest. "+(forceCloseout?"Any negative Federal Reserve cash is carried forward for the new system. Historical records and recipient identities were preserved.":"Status updated to repaid."));render();
-}catch(e){try{const old=JSON.parse(before);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,old);save();if(oldCalBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldCalBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");}catch(_e){}status("Maturity repayment stopped: "+e.message+". The attempted change was rolled back where possible; verify the Treasury ledger and balances before retrying.");}
+status((forceCloseout?"Legacy closeout saved and verified: ":"Maturity repayment saved and verified: ")+due.length+" security/securities paid to their resolved holders, total "+fmt(total)+" including principal and interest. "+(forceCloseout?"Any negative Federal Reserve cash is carried forward for the new system. Historical records and recipient identities were preserved.":"Status updated to repaid."));render();return true;
+}catch(e){try{const old=JSON.parse(before);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,old);save();if(oldCalBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldCalBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");}catch(_e){}status("Maturity repayment stopped: "+e.message+". The attempted change was rolled back where possible; verify the Treasury ledger and balances before retrying.");console.error("Treasury maturity repayment failed",e);return false;}
 }
 /* 5.8.34: one purchase entry point. Other Treasury workflow buttons retain their existing direct handlers. */
 const treasuryActions={
@@ -16665,7 +16685,7 @@ try{
  const amount=legacyPayoffAmount(sec),investor=String(sec.investorType||"Investor")+" "+String(sec.investorName||"Unknown");
  const message="Repay this old Treasury security?\n\nInvestor: "+investor+"\nSecurity: "+id+"\nPrincipal: "+fmt(sec.principal)+"\nSaved maturity total (principal + interest): "+fmt(amount)+"\n\nThe investor will receive the saved maturity total. Old Fed cash may become negative. Cancel makes no changes.";
  if(!window.confirm(message)){status("Repayment cancelled. No balances or records were changed.");return false;}
- status("Processing repayment for "+investor+"…");processMaturities(id,true);return false;
+ status("Processing repayment for "+investor+"…");const completed=processMaturities(id,true);if(completed!==true){status("Repayment did not complete. Review the Treasury status message; no successful payment was verified.");return false;}return true;
 }catch(error){status("Repayment could not start: "+String(error&&error.message||error));console.error("Cal City legacy Treasury row repayment failed",error);return false;}
 };
 /* 5.8.358: one-tap, document-capture legacy Treasury closeout with strict payoff validation.
