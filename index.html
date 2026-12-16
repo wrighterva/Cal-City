@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history.
 <!-- CAL CITY v5.8.400: Restores championship-only pregame intro using external championship_intro.mp3; keeps audio separate from index.html. -->
 <!-- CAL CITY v5.8.400: removes all championship court lettering and keeps only the gold trophy with the home team crest over the cup; all other court branding unchanged. -->
  
@@ -102,8 +103,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta name="calvins-city-build" content="5.8.403">
-<meta name="cal-city-arena-revision" content="5.8.403">
+<meta name="calvins-city-build" content="5.8.404">
+<meta name="cal-city-arena-revision" content="5.8.404">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -111,7 +112,7 @@ window.__ccDealerSellEarlyCaptureBound=true;
 var logs = [];
 function record(kind, message, source, line, column) {
 var item = {
-diagnosticVersion: "5.8.403",
+diagnosticVersion: "5.8.404",
 time: new Date().toISOString(),
 kind: kind,
 message: String(message || ""),
@@ -477,7 +478,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.403</title>
+<title>Cal City 5.8.404</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -3941,7 +3942,7 @@ e bet</label><select id="betsCitizen"><option value="">Loading citizens…</opti
 <button type="button" id="playNextGame" class="goodbtn">▶️ PLAY GAME</button><div id="seasonOutput" class="log" style="margin-top:12px"></div></div>
 <div class="card"><h2>🧾 Current Season</h2><div class="basketball-current-season-top"><div class="basketball-season-chip"><small>Current Season</small><strong id="basketballSeasonTop">Season —</strong></div></div><div id="standingsOutput"><p class="muted">No games played yet.</p></div></div>
 <div class="card"><h2>📋 Offseason Management</h2><p><b>The year does not advance automatically.</b> Finish contracts, trades, releases and roster decisions first.</p><div class="grid"><div class="metric"><small>Season Status</small><strong id="seasonStatus">Not Played</strong></div><div class="metric"><small>Offseason</small><strong id="offseasonStatus">Locked</strong></div></div><button id="openOffseason">Open Offseason</button></div>
-<div class="card" id="offseasonCard" style="display:none"><div class="offseason-heading-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>🏀 Offseason Decisions</h2><button type="button" class="offseason-cash-open" id="offseasonCashOpen" onclick="window.toggleOffseasonCashOverview()">💰 Cash Overview</button></div><p>You are the player agent and final contract authority.</p><div id="offseasonCashOverview" aria-live="polite"><h3>Team Cash</h3><div id="offseasonTeamCash" class="offseason-cash-grid"></div><div class="offseason-cash-group"><h3>Shoe Company Cash</h3><div id="offseasonShoeCash" class="offseason-cash-grid"></div></div></div><div id="contractBoard"></div><button class="goodbtn" id="finalizeOffseason">Finalize Offseason</button><p id="offseasonMessage" class="tiny"></p></div>
+<div class="card" id="offseasonCard" style="display:none"><div class="offseason-heading-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>🏀 Offseason Decisions</h2><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" class="offseason-cash-open" id="offseasonCashOpen" aria-expanded="false" onclick="window.toggleOffseasonCashOverview()">💰 Cash Overview</button><button type="button" class="offseason-cash-open" id="offseasonShoeBrandsOpen" aria-expanded="false" onclick="window.toggleOffseasonShoeBrands()">👟 Shoe Brands</button></div></div><p>You are the player agent and final contract authority.</p><div id="offseasonCashOverview" aria-live="polite"><h3>Team Cash</h3><div id="offseasonTeamCash" class="offseason-cash-grid"></div><div class="offseason-cash-group"><h3>Shoe Company Cash</h3><div id="offseasonShoeCash" class="offseason-cash-grid"></div></div></div><div id="offseasonShoeBrandsOverview" aria-live="polite" style="display:none;margin:10px 0 16px;padding:14px;border:1px solid #475569;border-radius:14px;background:#171f2c"><h3>Shoe Companies Needing a Player Deal</h3><p class="tiny">Only companies without an active player shoe deal are shown.</p><div id="offseasonShoeBrandsList" class="offseason-cash-grid"></div></div><div id="contractBoard"></div><button class="goodbtn" id="finalizeOffseason">Finalize Offseason</button><p id="offseasonMessage" class="tiny"></p></div>
 <div class="card" id="testGameTools" style="display:none"><h2>🎲 Test Game</h2><p>Hidden maintenance tool. The
 test-game code and handler are retained for troubleshooting.</p><button id="runGame">Run Lions vs Rims</button><div id="gameOutput" class="log" style="margin-top:12px"></div></div>
 </section>
@@ -12417,6 +12418,7 @@ window.toggleOffseasonCashOverview=function(force){
 const panel=document.getElementById("offseasonCashOverview");
 if(!panel)return;
 const open=typeof force==="boolean"?force:!panel.classList.contains("show");
+const brandsPanel=document.getElementById("offseasonShoeBrandsOverview");
 if(open){
 const teamOut=document.getElementById("offseasonTeamCash"),shoeOut=document.getElementById("offseasonShoeCash");
 const teamCash=state.teamCash&&typeof state.teamCash==="object"?state.teamCash:{};
@@ -12424,10 +12426,39 @@ const businessCash=state.businessCash&&typeof state.businessCash==="object"?stat
 const moneyText=value=>value==null?"—":"$"+(Number(value)||0).toLocaleString("en-US",{maximumFractionDigits:2})+"M";
 if(teamOut)teamOut.innerHTML=TEAMS.map(team=>'<div class="offseason-cash-item"><span>'+escOffseasonText(team)+'</span><strong>'+moneyText(teamCash[team])+'</strong></div>').join("");
 if(shoeOut)shoeOut.innerHTML=SHOES.map(company=>'<div class="offseason-cash-item"><span>'+escOffseasonText(company)+'</span><strong>'+moneyText(businessCash[company])+'</strong></div>').join("");
+if(brandsPanel)brandsPanel.classList.remove("show");
 }
 panel.classList.toggle("show",open);
-const button=document.getElementById("offseasonCashOpen");
+if(brandsPanel)brandsPanel.style.display=brandsPanel.classList.contains("show")?"block":"none";
+const button=document.getElementById("offseasonCashOpen"),brandsButton=document.getElementById("offseasonShoeBrandsOpen");
 if(button)button.setAttribute("aria-expanded",String(open));
+if(brandsButton)brandsButton.setAttribute("aria-expanded","false");
+};
+window.toggleOffseasonShoeBrands=function(force){
+const panel=document.getElementById("offseasonShoeBrandsOverview");
+if(!panel)return;
+const open=typeof force==="boolean"?force:panel.style.display==="none";
+if(open){
+const list=document.getElementById("offseasonShoeBrandsList");
+const currentSeason=Number(state&&state.year)||29;
+const activeCompanies=new Set();
+(state.citizens||[]).forEach(c=>{
+if(!c||!Array.isArray(c.shoeDeals))return;
+c.shoeDeals.forEach(deal=>{
+if(!deal||!deal.company)return;
+const remaining=Number(deal.yearsRemaining!=null?deal.yearsRemaining:deal.years)||0;
+const start=deal.startYear==null?null:Number(deal.startYear);
+if(remaining>0&&(start==null||!Number.isFinite(start)||start<=currentSeason))activeCompanies.add(String(deal.company).trim().toLowerCase());
+});
+});
+const needing=SHOES.filter(company=>!activeCompanies.has(String(company).trim().toLowerCase()));
+if(list)list.innerHTML=needing.length?needing.map(company=>'<div class="offseason-cash-item"><span>'+escOffseasonText(company)+'</span><strong>Needs player deal</strong></div>').join(""):'<p class="muted">All shoe companies currently have an active player deal.</p>';
+const cashPanel=document.getElementById("offseasonCashOverview");if(cashPanel)cashPanel.classList.remove("show");
+}
+panel.style.display=open?"block":"none";
+const cashButton=document.getElementById("offseasonCashOpen"),brandsButton=document.getElementById("offseasonShoeBrandsOpen");
+if(brandsButton)brandsButton.setAttribute("aria-expanded",String(open));
+if(cashButton)cashButton.setAttribute("aria-expanded","false");
 };
 function buildContractBoard(){
 let h='<p class="tiny offseason-instructions">Choose an active player, select the offseason Decision, then use <b>Verify</b> to make that decision effective for that roster spot. Retired players are never shown in the player selector.</p>';
@@ -14218,7 +14249,7 @@ const fieldGoalsMade=recordPlayers.filter(p=>Number(p.careerFGA)>0).slice().sort
 const fieldGoalPct=recordPlayers.filter(p=>Number(p.careerFGA)>0).slice().sort((x,y)=>((Number(y.careerFGM)||0)/(Number(y.careerFGA)||1))-((Number(x.careerFGM)||0)/(Number(x.careerFGA)||1))||(Number(y.careerFGA)||0)-(Number(x.careerFGA)||0)).slice(0,10);
 const threesMade=recordPlayers.filter(p=>Number(p.careerTPA)>0).slice().sort((x,y)=>(Number(y.careerTPM)||0)-(Number(x.careerTPM)||0)||(Number(y.careerTPA)||0)-(Number(x.careerTPA)||0)).slice(0,10);
 const freeThrowsMade=recordPlayers.filter(p=>Number(p.careerFTA)>0).slice().sort((x,y)=>(Number(y.careerFTM)||0)-(Number(x.careerFTM)||0)||(Number(y.careerFTA)||0)-(Number(x.careerFTA)||0)).slice(0,10);
-const threePointPct=recordPlayers.filter(p=>Number(p.careerTPA)>0).slice().sort((x,y)=>((Number(y.careerTPM)||0)/(Number(y.careerTPA)||1))-((Number(x.careerTPM)||0)/(Number(x.careerTPA)||1))||(Number(y.careerTPA)||0)-(Number(x.careerTPA)||0)).slice(0,10);
+const threePointPct=recordPlayers.filter(p=>Number(p.careerTPA)>=30).slice().sort((x,y)=>((Number(y.careerTPM)||0)/(Number(y.careerTPA)||1))-((Number(x.careerTPM)||0)/(Number(x.careerTPA)||1))||(Number(y.careerTPA)||0)-(Number(x.careerTPA)||0)).slice(0,10);
 const freeThrowPct=recordPlayers.filter(p=>Number(p.careerFTA)>0).slice().sort((x,y)=>((Number(y.careerFTM)||0)/(Number(y.careerFTA)||1))-((Number(x.careerFTM)||0)/(Number(x.careerFTA)||1))||(Number(y.careerFTA)||0)-(Number(x.careerFTA)||0)).slice(0,10);
 const championships=g.filter(x=>x&&x.stage==="Championship"&&x.winner).slice().sort((a,b)=>(Number(a.year)||0)-(Number(b.year)||0));
 const awardLedger=Array.isArray(state.championshipAwards)?state.championshipAwards:[];
@@ -14289,7 +14320,7 @@ else{
 h+='<table id="hallOfFameTable"><tr><th>Player</th><th>Retired With</th><th>Points</th><th>Rebounds</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>';
 hof.forEach(p=>{
 const snr=Number(p.currentChampStreak??0)||0;
-h+='<tr data-hof-player-row><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.retirementTeam||'Unknown')+'</td><td>'+Number(p.careerPts||0)+'</td><td>'+Number(p.careerRebs||0)+'</td><td>'+Number(p.mvps||0)+'</td><td>'+Number(p.championships||0)+'</td><td>'+snr+'</td></tr>';
+h+='<tr data-hof-player-row><td><button type="button" class="career-stats-trigger" data-career-player="'+esc(p.name)+'" style="background:transparent;border:0;color:#8dbbff;text-decoration:underline;padding:2px 0;min-height:0;font:inherit;font-weight:800;cursor:pointer">'+esc(p.name)+'</button></td><td>'+esc(p.retirementTeam||'Unknown')+'</td><td>'+Number(p.careerPts||0)+'</td><td>'+Number(p.careerRebs||0)+'</td><td>'+Number(p.mvps||0)+'</td><td>'+Number(p.championships||0)+'</td><td>'+snr+'</td></tr>';
 });
 h+='</table><p id="hallOfFameNoMatches" class="muted" style="display:none">No Hall of Fame players match that search.</p>';
 }
@@ -14300,7 +14331,7 @@ else{
 h+='<table><tr><th>Player</th><th>Retired With</th><th>Points</th><th>Rebounds</th><th>MVPs</th><th>Titles</th><th>TNR</th></tr>';
 retiredNoHof.forEach(p=>{
 const snr=Number(p.currentChampStreak??0)||0;
-h+='<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.retirementTeam||'Unknown')+'</td><td>'+Number(p.careerPts||0)+'</td><td>'+Number(p.careerRebs||0)+'</td><td>'+Number(p.mvps||0)+'</td><td>'+Number(p.championships||0)+'</td><td>'+snr+'</td></tr>';
+h+='<tr><td><button type="button" class="career-stats-trigger" data-career-player="'+esc(p.name)+'" style="background:transparent;border:0;color:#8dbbff;text-decoration:underline;padding:2px 0;min-height:0;font:inherit;font-weight:800;cursor:pointer">'+esc(p.name)+'</button></td><td>'+esc(p.retirementTeam||'Unknown')+'</td><td>'+Number(p.careerPts||0)+'</td><td>'+Number(p.careerRebs||0)+'</td><td>'+Number(p.mvps||0)+'</td><td>'+Number(p.championships||0)+'</td><td>'+snr+'</td></tr>';
 });
 h+='</table>';
 }
