@@ -1,6 +1,6 @@
-<!DOCTYPE html>
+!DOCTYPE html>
  
-<!-- CAL CITY v5.8.379: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
+<!-- CAL CITY v5.8.380: fixes cross-script legacy Treasury helper scope; retains fallback lock and holder reconciliation safeguards. -->
 <!-- CAL CITY v5.8.364: repairs malformed top-of-file escape, restores dashboard text contrast, updates build labels, and retains legacy Treasury fallback. -->
 <!-- CAL CITY v5.8.364: adds separate fallback cancellation/refund of legacy released offerings; refunds original investor principal only, verifies recipients and durable save, preserves history, and excludes new Dealer Desk. -->
 <!-- CAL CITY v5.8.364: fixes legacy closeout holder-reconciliation deadlock by applying dropdown selections before enabling confirmation. -->
@@ -16335,6 +16335,8 @@ const ledger=$("fedTreasuryLedger");const rows=f.treasurySecurities.slice().reve
 for(const x of rows){
 const outstanding=String(x.status||"").trim().toLowerCase()==="outstanding";const action=outstanding?'<button type="button" class="secondary" data-fed-treasury-repay="'+esc(String(x.id||""))+'" style="white-space:normal;min-width:130px">Repay This Security</button>':(String(x.status||"").trim().toLowerCase()==="repaid"?'Repaid':esc(x.status||"Needs review"));html+='<tr><td style="padding:7px;border-bottom:1px solid #475569">'+esc(x.investorType+': '+x.investorName+' · '+x.term+'-season '+(Number(x.term)===5?'bond':'bill'))+'</td><td style="text-align:right;padding:7px;border-bottom:1px solid #475569">'+fmt(x.principal)+'</td><td style="text-align:right;padding:7px;border-bottom:1px solid #475569">'+(Number.isFinite(Number(x.rate))?Number(x.rate).toFixed(2):'—')+'%</td><td style="text-align:right;padding:7px;border-bottom:1px solid #475569">'+esc(String(x.maturitySeason??'—'))+'</td><td style="text-align:right;padding:7px;border-bottom:1px solid #475569">'+fmt(x.maturityTotal)+'</td><td style="padding:7px;border-bottom:1px solid #475569">'+esc(x.status||"unknown")+'</td><td style="padding:7px;border-bottom:1px solid #475569">'+action+'</td></tr>';}
 html+='</tbody></table>';if(ledger)ledger.innerHTML=rows.length?html:'<p class="tiny">No Treasury securities have been purchased.</p>';
+/* v5.8.380: bind each dynamically-rendered repayment control directly. */
+if(ledger){ledger.querySelectorAll("[data-fed-treasury-repay]").forEach(function(button){button.type="button";button.style.pointerEvents="auto";button.style.touchAction="manipulation";button.onclick=function(event){if(event){event.preventDefault();event.stopPropagation();}var securityId=button.getAttribute("data-fed-treasury-repay");if(typeof window.ccCityRepayLegacyTreasurySecurity!=="function"){status("Repayment is not ready: Treasury repayment service did not initialize.");return false;}window.ccCityRepayLegacyTreasurySecurity(securityId);return false;};});}
 }
 function generate(){
 try{
@@ -16652,14 +16654,20 @@ if(b.disabled){
 status("This Treasury step is locked. Complete the previous step and read the status message.");return false;}
 action();return false;}
 ;});
-/* 5.8.115: Individually repay one due Treasury security without forcing a full batch. */
-if(!document.documentElement.dataset.ccTreasuryRepayDelegated){
-/* Window-capture handles the row action before document-level navigation/tab handlers. */
-window.addEventListener("click",function(ev){
-let target=ev.target;if(target&&target.nodeType!==1)target=target.parentElement;target=target&&target.closest?target.closest("[data-fed-treasury-repay]"):null;if(!target)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();const id=target.getAttribute("data-fed-treasury-repay");if(!id)return;const st=getState(),f=st?fedState(st):null,sec=f&&f.treasurySecurities.find(x=>x&&String(x.id)===String(id));if(!sec){status("Repayment blocked: security record not found.");return;}
-if(String(sec.status||"").trim().toLowerCase()!=="outstanding"){status("Repayment blocked: this security is not outstanding.");return;}
-let amount;try{amount=legacyPayoffAmount(sec);}catch(err){status("Repayment blocked: "+err.message);return;}const investor=String(sec.investorType||"Investor")+" "+String(sec.investorName||"Unknown");const message="Repay this old Treasury security?\n\nInvestor: "+investor+"\nSecurity: "+String(sec.id)+"\nPrincipal: "+fmt(sec.principal)+"\nSaved maturity total (principal + interest): "+fmt(amount)+"\n\nThe investor will receive the saved maturity total. Old Fed cash may become negative. This action cannot be repeated after the security is marked repaid.";if(!window.confirm(message)){status("Repayment cancelled. No balances or records were changed.");return;}
-status("Processing repayment for "+investor+"…");processMaturities(id,true);},true);document.documentElement.dataset.ccTreasuryRepayDelegated="1";}
+/* 5.8.380: direct per-row repayment entry point. Avoid relying on a late window-capture
+  listener that can be shadowed by the app's earlier global click handlers. */
+window.ccCityRepayLegacyTreasurySecurity=function(id){
+try{
+ id=String(id||"");if(!id)throw Error("The selected Treasury security has no ID.");
+ const st=getState(),f=st?fedState(st):null,sec=f&&Array.isArray(f.treasurySecurities)?f.treasurySecurities.find(x=>x&&String(x.id)===id):null;
+ if(!sec)throw Error("Repayment blocked: security record "+id+" was not found in the live game state.");
+ if(String(sec.status||"").trim().toLowerCase()!=="outstanding")throw Error("Repayment blocked: this security is marked "+String(sec.status||"unknown")+", not outstanding.");
+ const amount=legacyPayoffAmount(sec),investor=String(sec.investorType||"Investor")+" "+String(sec.investorName||"Unknown");
+ const message="Repay this old Treasury security?\n\nInvestor: "+investor+"\nSecurity: "+id+"\nPrincipal: "+fmt(sec.principal)+"\nSaved maturity total (principal + interest): "+fmt(amount)+"\n\nThe investor will receive the saved maturity total. Old Fed cash may become negative. Cancel makes no changes.";
+ if(!window.confirm(message)){status("Repayment cancelled. No balances or records were changed.");return false;}
+ status("Processing repayment for "+investor+"…");processMaturities(id,true);return false;
+}catch(error){status("Repayment could not start: "+String(error&&error.message||error));console.error("Cal City legacy Treasury row repayment failed",error);return false;}
+};
 /* 5.8.358: one-tap, document-capture legacy Treasury closeout with strict payoff validation.
   The prior two-tap window handler only opened a confirmation overlay on the first tap.
   This route performs the validated closeout on the button tap itself, with explicit
