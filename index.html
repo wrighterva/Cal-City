@@ -97,7 +97,7 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta name="calvins-city-build" content="5.8.364">
+<meta name="calvins-city-build" content="5.8.392">
 <meta name="cal-city-arena-revision" content="5.8.384">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
@@ -6682,11 +6682,15 @@ var seasons={};
 games.forEach(function(game){
 if(!game||!Array.isArray(game.playerGameStats))return;
 var year=Number(game.year)||0;
+/* Older permanent game rows predate the explicit POTG marker. Reconstruct
+  their historical award using the same winning-team PTS/REB tiebreaker. */
+var legacyPotgName="";
+if(game.stage!=="Championship"&&game.winner){var legacyWinnerPlayers=game.playerGameStats.filter(function(x){return x&&x.team===game.winner;});legacyWinnerPlayers.sort(function(a,b){return (Number(b.points)||0)-(Number(a.points)||0)||(Number(b.rebounds)||0)-(Number(a.rebounds)||0);});if(legacyWinnerPlayers[0])legacyPotgName=String(legacyWinnerPlayers[0].name||"");}
 game.playerGameStats.forEach(function(p){
 if(!p||String(p.name||"").trim().toLowerCase()!==name.toLowerCase())return;
 var team=String(p.team||"Unrecorded"),key=year+"|"+team;
-var row=seasons[key]||(seasons[key]={year:year,team:team,gp:0,pts:0,reb:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0});
-row.gp++;row.pts+=Number(p.points)||0;row.reb+=Number(p.rebounds)||0;
+var row=seasons[key]||(seasons[key]={year:year,team:team,gp:0,pts:0,reb:0,potg:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0});
+row.gp++;row.pts+=Number(p.points)||0;row.reb+=Number(p.rebounds)||0;row.potg+=(p.potg===true||(p.potg==null&&String(p.name||"")===legacyPotgName))?1:0;
 ["fgm","fga","tpm","tpa","ftm","fta"].forEach(function(k){row[k]+=Number(p[k])||0;});
 });
 });
@@ -6707,8 +6711,8 @@ html+='<h3 style="margin:5px 0 7px;font-size:14px">Career Averages</h3><div clas
 html+='<p class="team-note">GP, PTS/G and REB/G reflect official games played under the current system (Season 53 onward). Full career totals preserve saved history: '+n(citizen.careerPts)+' PTS • '+n(citizen.careerRebs)+' REB • '+fgm+'/'+fga+' FG • '+tpm+'/'+tpa+' 3PT • '+ftm+'/'+fta+' FT • '+n(citizen.careerPOTG)+' POTG</p><h3 style="margin:13px 0 7px;font-size:14px">Season-by-Season History</h3>';
 if(!seasonRows.length)html+='<p class="muted">No individual season game logs are available for this player yet. Saved career totals above are still shown.</p>';
 else{
-html+='<div class="team-table-wrap"><table class="team-table"><tr><th>Season</th><th>Team</th><th>GP</th><th>PTS/G</th><th>REB/G</th><th>FG%</th><th>3P%</th><th>FT%</th></tr>';
-seasonRows.forEach(function(r){html+='<tr><td>'+r.year+'</td><td>'+escCareer(r.team)+'</td><td>'+r.gp+'</td><td>'+fmt(r.pts/r.gp)+'</td><td>'+fmt(r.reb/r.gp)+'</td><td>'+pct(r.fgm,r.fga)+'</td><td>'+pct(r.tpm,r.tpa)+'</td><td>'+pct(r.ftm,r.fta)+'</td></tr>';});
+html+='<div class="team-table-wrap"><table class="team-table"><tr><th>Season</th><th>Team</th><th>GP</th><th>PTS/G</th><th>REB/G</th><th>FG%</th><th>3P%</th><th>FT%</th><th>POTG</th></tr>';
+seasonRows.forEach(function(r){html+='<tr><td>'+r.year+'</td><td>'+escCareer(r.team)+'</td><td>'+r.gp+'</td><td>'+fmt(r.pts/r.gp)+'</td><td>'+fmt(r.reb/r.gp)+'</td><td>'+pct(r.fgm,r.fga)+'</td><td>'+pct(r.tpm,r.tpa)+'</td><td>'+pct(r.ftm,r.fta)+'</td><td>'+r.potg+'</td></tr>';});
 html+='</table></div><p class="team-note">Season rows are calculated from available official player game logs. Older seasons with incomplete game-log coverage may not appear in full.</p>';
 }
 html+='<div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closePlayerCareerStatsBottom">Close</button></div></div></div>';
@@ -11180,10 +11184,11 @@ return 0;
 });
 }
 function recordHistoryGame(g,stage){
-const mvp=g.winner.players.slice().sort((a,b)=>b.pts-a.pts)[0];
-/* 5.8.295: Keep official player box-score totals in each permanent game record. */
-const playerGameStats=[g.A,g.B].flatMap(teamGame=>(teamGame.players||[]).map(p=>({name:p.name,team:teamGame.team,opponent:teamGame===g.A?g.B.team:g.A.team,points:Number(p.pts)||0,rebounds:Number(p.rebs)||0,fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
-state.records.gameRecords.push({year:state.year,stage,a:g.A.team,b:g.B.team,winner:g.winner.team,loser:g.loser.team,scoreA:g.A.score,scoreB:g.B.score,championMvp:stage==="Championship"?mvp.name:null,mvpPts:stage==="Championship"?mvp.pts:null,mvpRebs:stage==="Championship"?mvp.rebs:null,playerGameStats,overtime:Number(g.ot)||0,spread:null,spreadWinner:null,moneylineA:null,moneylineB:null,winningMoneyline:null,bettingResult:null});
+const mvp=g.winner.players.slice().sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0)||(Number(b.rebs)||0)-(Number(a.rebs)||0))[0];
+const potgPlayer=stage!=="Championship"?g.winner.players.slice().sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0)||(Number(b.rebs)||0)-(Number(a.rebs)||0))[0]:null;
+/* 5.8.392: Permanent game rows retain the POTG award alongside official box-score totals. */
+const playerGameStats=[g.A,g.B].flatMap(teamGame=>(teamGame.players||[]).map(p=>({name:p.name,team:teamGame.team,opponent:teamGame===g.A?g.B.team:g.A.team,points:Number(p.pts)||0,rebounds:Number(p.rebs)||0,potg:!!(potgPlayer&&teamGame===g.winner&&p.name===potgPlayer.name),fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
+state.records.gameRecords.push({year:state.year,stage,a:g.A.team,b:g.B.team,winner:g.winner.team,loser:g.loser.team,scoreA:g.A.score,scoreB:g.B.score,championMvp:stage==="Championship"?mvp.name:null,mvpPts:stage==="Championship"?mvp.pts:null,mvpRebs:stage==="Championship"?mvp.rebs:null,potg:potgPlayer?potgPlayer.name:null,playerGameStats,overtime:Number(g.ot)||0,spread:null,spreadWinner:null,moneylineA:null,moneylineB:null,winningMoneyline:null,bettingResult:null});
 }
 /* 4.18.0:
 Final opening-state integrity pass. The season reset above is
@@ -24887,7 +24892,7 @@ ctx.drawImage(crowdLayer,0,0);
 All play logic stays in its original coordinates; only rendering is transformed. */
 function arenaX(x){return 600+(x-600)*.816;}
 function arenaY(y){return 397+(y-337)*.8333333333;}
-function drawCourt(homeName){
+function drawCourt(homeName,matchup){
 ctx.clearRect(0,0,W,H);
 if(arenaBackdropReady&&arenaBackdrop.complete&&arenaBackdrop.naturalWidth){
 ctx.drawImage(arenaBackdrop,0,0,W,H);
@@ -24963,10 +24968,26 @@ var homeLogo=logoImages.find(function(img){
 return String(img.getAttribute("alt")||"").replace(/\s+team\s+logo$/i,"").trim().toLowerCase()===String(homeName||"").trim().toLowerCase();
 });
 ctx.save();
-ctx.globalAlpha=.88;
-/* Center court uses the team crest only: no added disc, border, or white ring.
-The center stripe is drawn underneath and visually meets the logo. */
+ctx.globalAlpha=.96;
+/* Championship-only Finals center mark. The home team's actual crest is the
+  sole logo layered over the Finals wordmark. All non-championship games retain
+  the normal home-team center crest without any Finals branding. */
+if(matchup&&String(matchup.stage||"")==="Championship"){
+ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
+ctx.shadowColor="rgba(0,0,0,.48)";ctx.shadowBlur=5;
+ctx.fillStyle="#f8e6bd";ctx.font="900 15px Arial";ctx.fillText("CAL CITY",600,368);
+ctx.fillStyle="#f3d18a";ctx.font="italic 900 37px Georgia";ctx.fillText("FINALS",600,405);
+ctx.shadowBlur=0;ctx.strokeStyle="#8c632f";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(525,429);ctx.quadraticCurveTo(600,443,675,429);ctx.stroke();
+/* Overlay only the home team's existing logo, centered over the Finals mark. */
 if(homeLogo&&homeLogo.complete&&homeLogo.naturalWidth>0){
+var finalsHomeScale=Math.min(92/homeLogo.naturalWidth,92/homeLogo.naturalHeight);
+ctx.drawImage(homeLogo,600-homeLogo.naturalWidth*finalsHomeScale/2,397-homeLogo.naturalHeight*finalsHomeScale/2,homeLogo.naturalWidth*finalsHomeScale,homeLogo.naturalHeight*finalsHomeScale);
+}else{
+ctx.fillStyle=teamColor;ctx.font="900 18px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+ctx.fillText(String(homeName||"HOME").toUpperCase(),600,397,92);
+}
+ctx.restore();
+}else if(homeLogo&&homeLogo.complete&&homeLogo.naturalWidth>0){
 var scale=Math.min(92/homeLogo.naturalWidth,92/homeLogo.naturalHeight);
 ctx.drawImage(homeLogo,600-homeLogo.naturalWidth*scale/2,397-homeLogo.naturalHeight*scale/2,homeLogo.naturalWidth*scale,homeLogo.naturalHeight*scale);
 }else{
@@ -25925,7 +25946,7 @@ rect(0,-13,1,8,"#d7dce2");rect(1,-7,3,3,"#d5bd63");
 ctx.restore();
 }
 function drawOpeningTipoff(data,elapsed){
-drawCourt(data.teams[0].name);drawScore(data,0,"Q1");
+drawCourt(data.teams[0].name,data);drawScore(data,0,"Q1");
 /* FIBA-style opening alignment: only the two centers occupy the circle.
 Four non-jumpers are spaced outside the circle in alternating quadrants. */
 var centerA=data.teams[0].players[0],centerB=data.teams[1].players[0];
@@ -26079,7 +26100,7 @@ actionPhase=Math.max(0,Math.min(1,(qProgress-previousTime)/span));
 }
 var overtimeStarted=plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;});
 var periodLabel=progress>=1?"FINAL":(overtimeStarted?"OT":("Q"+(q+1)));
-drawCourt(data.teams[0].name);drawScore(data,progress,periodLabel);drawLiveStats(data,plays,progress);renderBox(data,plays,progress);
+drawCourt(data.teams[0].name,data);drawScore(data,progress,periodLabel);drawLiveStats(data,plays,progress);renderBox(data,plays,progress);
 var actors=formations(data,elapsed,progress,play,actionPhase);
 var active=actors.find(function(a){
 return play&&a.ti===play.team&&a.index===play.player;})||actors[0];
@@ -26254,7 +26275,7 @@ rect(345,570,510,29,"#101827dd");text(label,600,590,14,"#fff0d4","center");
 }
 function drawReadyForTipoff(data){
 /* Between games, all six players reset to the same balanced opening setup. */
-drawCourt(data.teams[0].name);drawScore(data,0,"Q1");
+drawCourt(data.teams[0].name,data);drawScore(data,0,"Q1");
 var centerA=data.teams[0].players[0],centerB=data.teams[1].players[0];
 sprite(centerA,arenaX(565),arenaY(325),data.teams[0].name,0,false,"",1,0);
 sprite(centerB,arenaX(635),arenaY(325),data.teams[1].name,0,false,"",-1,0);
