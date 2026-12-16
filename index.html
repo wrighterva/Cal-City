@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- CAL CITY v5.8.406: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
-<!-- CAL CITY v5.8.406: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
+<!-- CAL CITY v5.8.407: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
+<!-- CAL CITY v5.8.407: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
 <!-- CAL CITY v5.8.400: Restores championship-only pregame intro using external championship_intro.mp3; keeps audio separate from index.html. -->
 <!-- CAL CITY v5.8.400: removes all championship court lettering and keeps only the gold trophy with the home team crest over the cup; all other court branding unchanged. -->
@@ -33,7 +33,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta name="cal-city-build" content="5.8.406">
+<meta name="cal-city-build" content="5.8.407">
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -105,8 +105,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta name="calvins-city-build" content="5.8.406">
-<meta name="cal-city-arena-revision" content="5.8.406">
+<meta name="calvins-city-build" content="5.8.407">
+<meta name="cal-city-arena-revision" content="5.8.407">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -2977,6 +2977,7 @@ setPopupVisible(modal,true);
 document.body.dataset.fedPopupOpen=id;
 try{
 if(id==="fedLedgerPopup"&&typeof window.refreshFederalReserveLedger==="function")window.refreshFederalReserveLedger();
+if(id==="fedTaxPopup"&&typeof window.refreshFedSeasonalTaxPreview==="function")window.refreshFedSeasonalTaxPreview();
 if(id==="fedEconomicReviewPopup"){
 const refresh=document.getElementById("fedBoardRefresh");
 if(refresh)refresh.click();
@@ -16008,7 +16009,7 @@ window.legacyTreasuryClosed=legacyTreasuryClosed;
 function requireLegacyTreasuryOpen(st){if(legacyTreasuryClosed(st))throw Error("The legacy Treasury system has been permanently closed out. Use the new Treasury Dealer Desk for future Treasury activity.");}
 function activeLegacyOfferings(f){return (Array.isArray(f&&f.treasuryOfferings)?f.treasuryOfferings:[]).filter(o=>o&&["open","approved","verified","prepared","draft"].includes(String(o.status||"").trim().toLowerCase()));}
 function getAccounts(st){
-/* v5.8.406: Seasonal taxes apply only to team and business cash.
+/* v5.8.407: Seasonal taxes apply only to team and business cash.
   Citizens, CalSims, the Federal Reserve, and CalBank are expressly excluded.
   Team balances are sourced only from teamCash; company balances only from businessCash. */
 const out=[];
@@ -16262,17 +16263,45 @@ input.addEventListener("input",()=>{
 rateEdited();previewTaxRate();});input.addEventListener("change",()=>{
 rateEdited();previewTaxRate();});rateEdited();
 function previewTaxRate(){
-const raw=String(input.value||"").trim(),rate=Number(raw);if(raw===""||!Number.isFinite(rate)||rate<0||rate>100)return;
-const rateEl=$("fedTaxRateDisplay");if(rateEl)rateEl.textContent=rate.toFixed(2)+"% (preview — generate to save)";
-const st=getState();if(!st)return;const accounts=getAccounts(st);if(!accounts.length)return;
+const raw=String(input.value||"").trim(),rate=Number(raw),valid=raw!==""&&Number.isFinite(rate)&&rate>=0&&rate<=100;
+const st=getState();
+const seasonEl=$("fedTaxSeason"),countEl=$("fedTaxEligibleCount"),totalEl=$("fedTaxProjectedTotal"),rateEl=$("fedTaxRateDisplay"),details=$("fedTaxAssessmentDetails");
+if(!st){
+if(seasonEl)seasonEl.textContent="Unavailable";
+if(countEl)countEl.textContent="Unavailable";
+if(totalEl)totalEl.textContent="—";
+if(details)details.innerHTML='<p class="tiny">Game state is not available yet. Reopen this panel after the game finishes loading.</p>';
+return;
+}
+const season=Number(st.year);
+if(seasonEl)seasonEl.textContent=Number.isFinite(season)&&season>0?String(season):"Unavailable";
+const accounts=getAccounts(st);
+/* A saved assessment is an immutable snapshot. Do not replace its account
+  balances or projected tax with a live preview while it is in workflow. */
+if(currentPlan&&Number(currentPlan.season)===(Number(st.year)||0)){
+renderPlan(currentPlan);
+return;
+}
+if(countEl)countEl.textContent=String(accounts.length);
+if(!valid){
+if(totalEl)totalEl.textContent="—";
+if(rateEl)rateEl.textContent="Enter a valid rate";
+if(details)details.innerHTML=accounts.length?'<p class="tiny">Enter a tax rate from 0% through 100% to calculate the preview.</p>':'<p class="tiny">No eligible team or business cash accounts were found in the current game state.</p>';
+return;
+}
+if(rateEl)rateEl.textContent=rate.toFixed(2)+"% (preview — generate to save)";
 const total=accounts.reduce((sum,a)=>sum+Math.round(((Number(a.cash)||0)*rate/100+Number.EPSILON)*100)/100,0);
-const totalEl=$("fedTaxProjectedTotal");if(totalEl)totalEl.textContent=fmt(Math.round((total+Number.EPSILON)*100)/100);
-const details=$("fedTaxAssessmentDetails");if(details){
-let html='<table style="width:100%;border-collapse:collapse;margin-top :12px"><thead><tr><th style="text-align:left;padding:8px;border-bottom:1px solid #64748b">Eligible account</th><th style="text-align:right;padding:8px;border-bottom:1px solid #64748b">Cash at assessment (preview)</th><th style="text-align:right;padding:8px;border-bottom:1px solid #64748b">Projected tax</th></tr></thead><tbody>';for(const a of accounts){
-const cash=Number(a.cash)||0,tax=Math.round((cash*rate/100+Number.EPSILON)*100)/100;html+='<tr><td style="padding:8px;border-bottom:1px solid #475569">'+escapeHtml(a.type+": "+a.name)+'</td><td style="text-align:right;padding:8px;border-bottom:1px solid #475569">'+fmt(cash)+'</td><td style="text-align:right;padding:8px;border-bottom:1px solid #475569">'+fmt(tax)+'</td></tr>';}
-details.innerHTML=html+'</tbody></table>';}
+if(totalEl)totalEl.textContent=fmt(Math.round((total+Number.EPSILON)*100)/100);
+if(details){
+if(!accounts.length){details.innerHTML='<p class="tiny">No eligible team or business cash accounts were found. Citizens, CalSims, CalBank, and the Federal Reserve are excluded.</p>';return;}
+let html='<table style="width:100%;border-collapse:collapse;margin-top:12px"><thead><tr><th style="text-align:left;padding:8px;border-bottom:1px solid #64748b">Eligible account</th><th style="text-align:right;padding:8px;border-bottom:1px solid #64748b">Cash at assessment (preview)</th><th style="text-align:right;padding:8px;border-bottom:1px solid #64748b">Projected tax</th></tr></thead><tbody>';
+for(const a of accounts){const cash=Number(a.cash)||0,tax=Math.round((cash*rate/100+Number.EPSILON)*100)/100;html+='<tr><td style="padding:8px;border-bottom:1px solid #475569">'+escapeHtml(a.type+": "+a.name)+'</td><td style="text-align:right;padding:8px;border-bottom:1px solid #475569">'+fmt(cash)+'</td><td style="text-align:right;padding:8px;border-bottom:1px solid #475569">'+fmt(tax)+'</td></tr>';}
+details.innerHTML=html+'</tbody></table>';
 }
 }
+}
+window.refreshFedSeasonalTaxPreview=previewTaxRate;
+previewTaxRate();
 })();
 </script>
 <script type="application/x-calvins-city-deferred">
