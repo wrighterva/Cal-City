@@ -106,8 +106,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta content="5.8.432" name="calvins-city-build"/>
-<meta content="5.8.432" name="cal-city-arena-revision"/>
+<meta content="5.8.433" name="calvins-city-build"/>
+<meta content="5.8.433" name="cal-city-arena-revision"/>
 <script id="cc-app-health-diagnostics">
 /* v5.8.430 APP HEALTH DIAGNOSTICS.
   Read-only: observes startup, season display, navigation and scrolling.
@@ -2499,7 +2499,7 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
  
 </head>
 <body>
-<header><h1>🏙️ Cal City — 5.8.432</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
+<header><h1>🏙️ Cal City — 5.8.433</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
 <main>
 <section class="screen active" id="home">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
@@ -25480,11 +25480,18 @@ var heightInches=Number(appearance.heightInches||p.heightInches||p.height)||0;
 var heightScale=heightInches?Math.max(.91,Math.min(1.17,1+(heightInches-76)*.012)):([.94,1,1.04,1.08][Math.floor(seed*19)%4]);
 var kind=action||"",shooting=["three","jumper","layup","dunk","freeThrow"].indexOf(kind)>=0;
 var rawPhase=Math.max(0,Math.min(1,Number(actionPhase)||0));
+/* v5.8.433 — Procedural animation variants. Variants are stable per player
+  identity, so the same athlete keeps a recognizable movement style. */
+var animationVariant=(Math.floor(seed*997)+Math.floor(rawPhase*4))%2;
+var shotStyleVariant=Math.floor(seed*991)%2; /* 0 = jump shot, 1 = quicker set shot */
+var layupHandVariant=Math.floor(seed*983)%2; /* 0 = right-hand, 1 = left-hand */
+var dribbleVariant=Math.floor(seed*977)%2; /* 0 = control dribble, 1 = crossover */
 /* Ball flight begins at .69 in drawFrame; keep the shooting motion
   synchronized with that exact release boundary. */
 var shotStart=kind==="freeThrow"?.50:.69;
 var shotPhase=shooting?Math.max(0,Math.min(1,(rawPhase-shotStart)/(1-shotStart))):0;
-var jump=active&&(shooting||kind==="jumpBall"||kind==="tipBall")?Math.sin((shooting?shotPhase:rawPhase)*Math.PI)*(shooting?(kind==="layup"||kind==="dunk"?19:13):24):0;
+var shotJumpHeight=(kind==="layup"||kind==="dunk")?19:(shotStyleVariant===1?5:13);
+var jump=active&&(shooting||kind==="jumpBall"||kind==="tipBall")?Math.sin((shooting?shotPhase:rawPhase)*Math.PI)*(shooting?shotJumpHeight:24):0;
 var dribble=kind==="dribble"||kind==="drive"||kind==="bringUp"||kind==="useScreen";
 var baseX=Math.round(x),baseY=Math.round(y+bob-jump);
 ctx.save();ctx.translate(baseX,baseY);ctx.scale(widthScale,heightScale);x=0;y=0;
@@ -25538,6 +25545,9 @@ px(-14,-29,4,23,dark);px(10,-29,4,23,dark);
 px(-12,-29,3,23,trim);px(9,-29,3,23,trim);
 px(-5,-33,10,4,trim);px(-9,-20,18,2,trim);
 px(-2,-29,4,17,"#ffffff22");
+/* Small layered highlights add depth without changing the sprite silhouette. */
+px(-12,-27,2,18,"#ffffff18");px(10,-27,2,16,"#ffffff12");
+px(-8,-31,5,2,"#ffffff24");px(3,-31,5,2,"#ffffff18");
 var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
 text(num,x,y-13,9,numberColor,"center");
  
@@ -25570,29 +25580,36 @@ else if(kind==="drive"||kind==="dunk"){
 rightEl={x:x+dir*19,y:y-27};rightHand={x:x+dir*27,y:y-16};
 }
 else if(kind==="layup"){
-/* Layup: gather while approaching, then extend one arm high toward the
-  glass/rim. The off arm stays out for balance; this is not a vertical
-  two-hand jump-shot release. */
-var lp=shotPhase;
+/* Two distinct finishes from the same procedural model: right-hand and
+  left-hand. The off arm counterbalances the drive in each variation. */
+var lp=shotPhase,finishDir=layupHandVariant===0?1:-1;
 if(lp<.22){
-rightEl={x:x+dir*15,y:y-29};rightHand={x:x+dir*7,y:y-22};
-leftEl={x:x-dir*17,y:y-23};leftHand={x:x-dir*23,y:y-12};
+rightEl={x:x+dir*finishDir*15,y:y-29};rightHand={x:x+dir*finishDir*7,y:y-22};
+leftEl={x:x-dir*finishDir*17,y:y-23};leftHand={x:x-dir*finishDir*23,y:y-12};
 }else if(lp<.62){
 var lift=(lp-.22)/.40;
-rightEl={x:x+dir*(16+lift*4),y:y-31-lift*14};
-rightHand={x:x+dir*(12+lift*7),y:y-34-lift*29};
-leftEl={x:x-dir*22,y:y-24};leftHand={x:x-dir*34,y:y-17};
+rightEl={x:x+dir*finishDir*(16+lift*4),y:y-31-lift*14};
+rightHand={x:x+dir*finishDir*(12+lift*7),y:y-34-lift*29};
+leftEl={x:x-dir*finishDir*22,y:y-24};leftHand={x:x-dir*finishDir*34,y:y-17};
 }else{
-rightEl={x:x+dir*19,y:y-46};rightHand={x:x+dir*17,y:y-68};
-leftEl={x:x-dir*21,y:y-30};leftHand={x:x-dir*34,y:y-22};
+rightEl={x:x+dir*finishDir*19,y:y-46};rightHand={x:x+dir*finishDir*17,y:y-68};
+leftEl={x:x-dir*finishDir*21,y:y-30};leftHand={x:x-dir*finishDir*34,y:y-22};
 }
 }
 else if(shooting){
-/* Six-beat shot: gather, dip, rise, release, hold follow-through, land. */
+/* Two player-specific shot styles share the existing release clock:
+  classic elevated jumper, or compact quick set shot. */
+if(shotStyleVariant===1){
+if(shotPhase<.24){rightEl={x:x+dir*12,y:y-29};rightHand={x:x+dir*5,y:y-23};leftEl={x:x-dir*12,y:y-29};leftHand={x:x-dir*5,y:y-23};}
+else if(shotPhase<.62){var quickRise=(shotPhase-.24)/.38;rightEl={x:x+dir*12,y:y-31-quickRise*7};rightHand={x:x+dir*7,y:y-29-quickRise*18};leftEl={x:x-dir*14,y:y-30-quickRise*3};leftHand={x:x-dir*8,y:y-25-quickRise*8};}
+else{rightEl={x:x+dir*11,y:y-40};rightHand={x:x+dir*8,y:y-54};leftEl={x:x-dir*14,y:y-34};leftHand={x:x-dir*9,y:y-42};}
+}else{
+/* Classic jump shot: gather, dip, rise, release, follow-through and land. */
 if(shotPhase<.18){rightEl={x:x+dir*13,y:y-31};rightHand={x:x+dir*5,y:y-24};leftEl={x:x-dir*13,y:y-31};leftHand={x:x-dir*5,y:y-24};}
 else if(shotPhase<.38){var dip=(shotPhase-.18)/.20;rightEl={x:x+dir*(14-dip*2),y:y-24};rightHand={x:x+dir*5,y:y-18};leftEl={x:x-dir*14,y:y-24};leftHand={x:x-dir*5,y:y-18};}
 else if(shotPhase<.68){var rise=(shotPhase-.38)/.30;rightEl={x:x+dir*(14-rise*2),y:y-30-rise*12};rightHand={x:x+dir*(5+rise*5),y:y-28-rise*26};leftEl={x:x-dir*15,y:y-31-rise*5};leftHand={x:x-dir*9,y:y-25-rise*13};}
-else{var follow=Math.min(1,(shotPhase-.68)/.32);rightEl={x:x+dir*12,y:y-43};rightHand={x:x+dir*9,y:y-59};leftEl={x:x-dir*15,y:y-36};leftHand={x:x-dir*10,y:y-45};}
+else{rightEl={x:x+dir*12,y:y-43};rightHand={x:x+dir*9,y:y-59};leftEl={x:x-dir*15,y:y-36};leftHand={x:x-dir*10,y:y-45};}
+}
 }
 else if(kind==="rebound"||kind==="reboundCatch"){
 if(kind==="rebound"){
@@ -25604,7 +25621,20 @@ rightEl={x:x+dir*15,y:y-31};rightHand={x:x+dir*5,y:y-20};
 leftEl={x:x-dir*15,y:y-31};leftHand={x:x-dir*5,y:y-20};
 }
 }
-else if(dribble){rightEl={x:x+dir*18,y:y-14};rightHand={x:x+dir*24,y:y+5+Math.abs(gait)*5};leftEl={x:x-dir*18,y:y-19};leftHand={x:x-dir*25,y:y-9};}
+else if(dribble){
+if(dribbleVariant===0){
+/* Controlled same-side dribble. */
+rightEl={x:x+dir*18,y:y-14};rightHand={x:x+dir*24,y:y+5+Math.abs(gait)*5};
+leftEl={x:x-dir*18,y:y-19};leftHand={x:x-dir*25,y:y-9};
+}else{
+/* Crossover: lower stance and hands exchange sides through the bounce. */
+var cross=Math.sin(rawPhase*Math.PI*2);
+rightEl={x:x+dir*(cross>0?13:-17),y:y-20};
+rightHand={x:x+dir*(cross>0?21:-23),y:y+3+Math.abs(cross)*5};
+leftEl={x:x+dir*(cross>0?-17:13),y:y-20};
+leftHand={x:x+dir*(cross>0?-23:21),y:y+3+Math.abs(cross)*5};
+}
+}
 limb(x-14,y-27,leftEl.x,leftEl.y,skin,5);
 limb(leftEl.x,leftEl.y,leftHand.x,leftHand.y,skin,4);
 limb(x+14,y-27,rightEl.x,rightEl.y,skin,5);
