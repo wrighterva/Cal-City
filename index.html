@@ -115,7 +115,7 @@ window.__ccDealerSellEarlyCaptureBound=true;
 var logs = [];
 function record(kind, message, source, line, column) {
 var item = {
-diagnosticVersion: "5.8.423",
+diagnosticVersion: "5.8.425",
 time: new Date().toISOString(),
 kind: kind,
 message: String(message || ""),
@@ -2221,7 +2221,7 @@ opacity:.9;
 <!-- v5.8.358: Replaced the two-tap legacy Treasury confirmation overlay with a one-tap document-capture closeout action; normalized outstanding status matching; rejects missing/blank payoff totals; retains holder validation, duplicate protection, durable save verification and rollback. -->
 
 <style id="cc-fixed-bottom-navigation-dock-v58421">
-/* v5.8.423 — Visual-only refinement of the existing Home / City / Markets dock.
+/* v5.8.425 — Visual-only refinement of the existing Home / City / Markets dock.
   Navigation targets and click handlers remain unchanged. */
 :root{--cc-nav-dock-height:76px}
 html{scroll-padding-bottom:calc(var(--cc-nav-dock-height) + env(safe-area-inset-bottom) + 16px)}
@@ -2286,7 +2286,7 @@ main{
 
 
 <style id="cc-ios-fixed-app-shell-v58422">
-/* v5.8.423 — Keep the app frame stationary on iOS; only the active screen content scrolls. */
+/* v5.8.425 — Keep the app frame stationary on iOS; only the active screen content scrolls. */
 @media (max-width: 759px) {
  html {
    height: 100%;
@@ -25260,38 +25260,6 @@ img.src="shoes/shoes.png";
 return calCityShoeSheet||window.__calCityShoeSheet||null;
 }
 function sprite(p,x,y,team,frame,active,action,facing,actionPhase){
-/* v5.8.423: realistic illustrated 2D player artwork. The original procedural
-  sprite remains as a fallback if an image is missing or a non-core team is used. */
-var realPlayerTeam=String(team||"").toLowerCase();
-var realPlayerFile=realPlayerTeam.indexOf("rims")>=0?"rims":(realPlayerTeam.indexOf("lions")>=0?"lions":(realPlayerTeam.indexOf("dunks")>=0?"dunks":""));
-if(realPlayerFile){
-window.__calCityRealPlayerSprites=window.__calCityRealPlayerSprites||{};
-var realPlayerImg=window.__calCityRealPlayerSprites[realPlayerFile];
-if(!realPlayerImg){
-realPlayerImg=new Image();window.__calCityRealPlayerSprites[realPlayerFile]=realPlayerImg;
-realPlayerImg.src="players/"+realPlayerFile+".png";
-}
-if(realPlayerImg.complete&&realPlayerImg.naturalWidth>0){
-var realIdentity=String(p.visualId||p.citizenId||p.id||p.name||"player");
-var realHash=0;for(var rhi=0;rhi<realIdentity.length;rhi++)realHash=(realHash*31+realIdentity.charCodeAt(rhi))|0;
-var realBob=Math.abs(Math.sin(frame/500+(Math.abs(realHash)%997)/997))*1.1;
-var realJump=active&&["three","jumper","layup","dunk","freeThrow","jumpBall","tipBall"].indexOf(action)>=0?Math.sin(Math.max(0,Math.min(1,Number(actionPhase)||0))*Math.PI)*(action==="layup"||action==="dunk"?15:10):0;
-var realScale=1;
-var realHeight=Number(p.heightInches||p.height)||0;if(realHeight)realScale=Math.max(.93,Math.min(1.10,1+(realHeight-76)*.008));
-ctx.save();ctx.translate(Math.round(x),Math.round(y+realBob-realJump));
-var realFlip=(realHash&1)!==0;
-if(realFlip)ctx.scale(-1,1);
-ctx.fillStyle="rgba(7,12,20,.38)";ctx.beginPath();ctx.ellipse(0,35,22,6,0,0,Math.PI*2);ctx.fill();
-if(active){ctx.strokeStyle="rgba(255,224,145,.82)";ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(0,35,25,7,0,0,Math.PI*2);ctx.stroke();}
-ctx.scale(realScale,realScale);
-ctx.drawImage(realPlayerImg,-34,-61,68,96);
-ctx.restore();
-/* Preserve each player's actual jersey number as data-driven text. */
-var realNum=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==undefined?String(p.jersey):String((p.index||0)+1));
-ctx.save();ctx.font="bold 9px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=2;ctx.strokeStyle="rgba(10,10,12,.72)";ctx.strokeText(realNum,x,y-17,16);ctx.fillStyle="#fff";ctx.fillText(realNum,x,y-17,16);ctx.restore();
-return;
-}
-}
 var jerseyPalette={
 Lions:{jersey:"#17191f",trim:"#d8b66f",dark:"#080a0e",number:"#ffffff"},
 Rims:{jersey:"#c62828",trim:"#fff1e7",dark:"#791b20",number:"#ffffff"},
@@ -25308,6 +25276,10 @@ var seed=(hash>>>0)/4294967295*1000;
 var appearance=p.visualAppearance||{};
 var phase=frame/500+seed,gait=Math.sin(phase*2.1);
 var stride=gait*(active?7:5),bob=Math.abs(Math.sin(phase*1.05))*1.2;
+/* v5.8.425: give the original procedural athletes a clearer opposing arm
+  swing during movement; action-specific pass, shot, rebound and dribble
+  poses below still take priority. */
+var armSwing=gait*(active?5.2:2.8);
 var dir=facing||1;
 var skinOptions=["#704735","#87563f","#9b6249","#b87959","#c58a68","#d49a76","#e0ad83","#efc49b"];
 var hairOptions=["#17151a","#201c22","#30252a","#47352b","#765238","#b18a55","#d0b58b"];
@@ -25382,8 +25354,8 @@ var num=(p.number!==undefined&&p.number!==null)?String(p.number):(p.jersey!==und
 text(num,x,y-13,9,numberColor,"center");
 
 /* Arms use visibly bent upper/lower segments and react to each play. */
-var leftEl={x:x-18,y:y-18+stride*.12},leftHand={x:x-22,y:y-5+stride*.18};
-var rightEl={x:x+18,y:y-18-stride*.12},rightHand={x:x+22,y:y-5-stride*.18};
+var leftEl={x:x-18,y:y-18+stride*.12+armSwing*.35},leftHand={x:x-22+armSwing*.55,y:y-5+stride*.18+armSwing};
+var rightEl={x:x+18,y:y-18-stride*.12-armSwing*.35},rightHand={x:x+22-armSwing*.55,y:y-5-stride*.18-armSwing};
 if(kind==="screen"){leftEl={x:x-23,y:y-31};leftHand={x:x-29,y:y-31};rightEl={x:x+23,y:y-31};rightHand={x:x+29,y:y-31};}
 else if(kind==="receive"){
 /* Receiver presents both hands, tracks the incoming pass, then closes
@@ -27267,4 +27239,5 @@ document.addEventListener("click",e=>{const t=e.target;if(t.closest&&t.closest("
 </script>
 </body>
 </html>
-<!-- v5.8.423: Added realistic illustrated 2D player sprites for Rims, Lions, and Dunks; retained procedural fallback and existing game engine. -->
+
+<!-- v5.8.425: Restored original procedural player rendering; removed external players/*.png dependency; retained team palettes, roster jersey numbers, existing ball rendering, shoes/shoes.png, and action-specific animation logic. Added more visible opposing arm swing during locomotion. -->
