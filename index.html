@@ -1,6 +1,6 @@
 <!DOCTYPE html>
  
-<!-- CAL CITY v5.8.413: player animation refinement; distinct layup finish and pass-receiver catch pose, with shot release synchronized to ball flight. Simulation and official records unchanged. -->
+<!-- CAL CITY v5.8.414: player animation refinement; distinct layup finish and pass-receiver catch pose, with shot release synchronized to ball flight. Simulation and official records unchanged. -->
 <!-- CAL CITY v5.8.407: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
 <!-- CAL CITY v5.8.407: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
@@ -34,7 +34,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta content="5.8.413" name="cal-city-build"/>
+<meta content="5.8.414" name="cal-city-build"/>
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -106,8 +106,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta content="5.8.413" name="calvins-city-build"/>
-<meta content="5.8.413" name="cal-city-arena-revision"/>
+<meta content="5.8.414" name="calvins-city-build"/>
+<meta content="5.8.414" name="cal-city-arena-revision"/>
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -115,7 +115,7 @@ window.__ccDealerSellEarlyCaptureBound=true;
 var logs = [];
 function record(kind, message, source, line, column) {
 var item = {
-diagnosticVersion: "5.8.413",
+diagnosticVersion: "5.8.414",
 time: new Date().toISOString(),
 kind: kind,
 message: String(message || ""),
@@ -481,7 +481,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.413</title>
+<title>Cal City 5.8.414</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -25085,7 +25085,7 @@ ctx.fillText(String(homeName||"HOME").toUpperCase(),600,397,92);
 }
 ctx.restore();
 }
-/* v5.8.413: shoe artwork loads from the standalone repository folder shoes/.
+/* v5.8.414: shoe artwork loads from the standalone repository folder shoes/.
   Sprite sheet order: Nike, Adidas, Puma, Reebok, New Balance, default. */
 var calCityShoeSheet=window.__calCityShoeSheet||null;
 var calCityShoeSheetRequested=!!window.__calCityShoeSheetRequested;
@@ -25289,10 +25289,16 @@ var shoeAccent=shoeCompany.indexOf("nike")>=0?"#e87528":shoeCompany.indexOf("adi
 var shoeImage=calCityGetShoeSheet();
 var shoeFrame=calCityShoeFrame(shoeCompany);
 if(shoeImage&&shoeImage.complete&&shoeImage.naturalWidth){
-/* One external transparent 3x2 sprite sheet; crop the brand's 128x64 cell. */
+/* External 3x2 sprite sheet. Shoes are enlarged and the opposite foot is mirrored. */
 var shoeSX=(shoeFrame%3)*128,shoeSY=Math.floor(shoeFrame/3)*64;
-ctx.drawImage(shoeImage,shoeSX,shoeSY,128,64,Math.round(legL-11),Math.round(y+23),22,11);
-ctx.drawImage(shoeImage,shoeSX,shoeSY,128,64,Math.round(legR-10),Math.round(y+23),22,11);
+var shoeW=32,shoeH=16,shoeY=Math.round(y+21);
+var shoeLX=Math.round(legL-15),shoeRX=Math.round(legR-15);
+ctx.drawImage(shoeImage,shoeSX,shoeSY,128,64,shoeLX,shoeY,shoeW,shoeH);
+ctx.save();
+ctx.translate(shoeRX+shoeW,0);
+ctx.scale(-1,1);
+ctx.drawImage(shoeImage,shoeSX,shoeSY,128,64,0,shoeY,shoeW,shoeH);
+ctx.restore();
 }else{
 outlined(legL-x-10,25,19,8,shoeBase,"#101722");
 outlined(legR-x-9,25,19,8,shoeBase,"#101722");
