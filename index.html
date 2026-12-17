@@ -106,10 +106,10 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta content="5.8.429" name="calvins-city-build"/>
-<meta content="5.8.429" name="cal-city-arena-revision"/>
+<meta content="5.8.430" name="calvins-city-build"/>
+<meta content="5.8.430" name="cal-city-arena-revision"/>
 <script id="cc-app-health-diagnostics">
-/* v5.8.429 APP HEALTH DIAGNOSTICS.
+/* v5.8.430 APP HEALTH DIAGNOSTICS.
   Read-only: observes startup, season display, navigation and scrolling.
   Never clears, rewrites, migrates, or resets game data. */
 (function(){
@@ -145,9 +145,11 @@ return {
 };
 }
 function reportText(){
-return "CAL CITY APP HEALTH REPORT\n"+logs.map(function(x){
- return "\n["+x.kind+"] "+x.message+"\n"+JSON.stringify(x.details,null,2)+(x.source?"\nSource: "+x.source+":"+x.line+":"+x.column:"");
-}).join("\n");
+var findings=logs.filter(function(x){return x.kind!=="manual diagnostic"&&x.kind!=="health check passed";});
+var status=findings.length?"ATTENTION: "+findings.length+" diagnostic finding(s) recorded.":"HEALTHY: No startup, season, navigation, or scrolling problems were detected.";
+return "CAL CITY APP HEALTH REPORT\\n"+status+"\\n\\n"+(findings.length?findings.map(function(x){
+ return "["+x.kind+"] "+x.message+"\\n"+JSON.stringify(x.details,null,2)+(x.source?"\\nSource: "+x.source+":"+x.line+":"+x.column:"");
+}).join("\\n\\n"):"No issues detected during the checks. The report below includes the current app state.")+"\\n\\nCURRENT APP STATE\\n"+JSON.stringify(snapshot(),null,2);
 }
 function renderPanel(){
 if(!panel){
@@ -223,18 +225,23 @@ setTimeout(function(){
 },delay);
 }
 function installManualButton(){
-if(manualButton||!document.body)return;
+if(manualButton)return;
+var card=document.getElementById("importExportHomeCard");
+if(!card)return;
 manualButton=document.createElement("button");
 manualButton.type="button";
 manualButton.id="ccAppHealthButton";
-manualButton.textContent="App Health";
+manualButton.className="secondary";
+manualButton.textContent="🩺 App Health";
 manualButton.title="Run Cal City startup, season, navigation and scrolling checks";
-manualButton.style.cssText="position:fixed;left:8px;top:8px;z-index:2147483000;padding:6px 9px;border:1px solid #64748b;border-radius:8px;background:#202a38;color:#e8edf4;font:600 11px system-ui;opacity:.82";
+manualButton.style.cssText="display:block;width:100%;margin-top:10px;min-height:46px";
 manualButton.onclick=function(){
- record("manual diagnostic","App Health check requested by user.",snapshot());
+ var before=logs.length;
  checkImmediate();
+ if(logs.length===before)record("health check passed","No startup, season, navigation, or scrolling problems were detected.",snapshot());
+ renderPanel();
 };
-document.body.appendChild(manualButton);
+card.appendChild(manualButton);
 }
 function checkImmediate(){
 var s=snapshot();
@@ -2401,7 +2408,7 @@ main{
  
 </head>
 <body>
-<header><h1>🏙️ Cal City — 5.8.429</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
+<header><h1>🏙️ Cal City — 5.8.430</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
 <main>
 <section class="screen active" id="home">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
