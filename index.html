@@ -33,7 +33,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta name="cal-city-build" content="5.8.407">
+<meta name="cal-city-build" content="5.8.408">
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -105,8 +105,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta name="calvins-city-build" content="5.8.407">
-<meta name="cal-city-arena-revision" content="5.8.407">
+<meta name="calvins-city-build" content="5.8.408">
+<meta name="cal-city-arena-revision" content="5.8.408">
 <script>
 /* v5.8.72 STARTUP DIAGNOSTICS — read-only; does not alter game state or localStorage. */
 (function(){
@@ -114,7 +114,7 @@ window.__ccDealerSellEarlyCaptureBound=true;
 var logs = [];
 function record(kind, message, source, line, column) {
 var item = {
-diagnosticVersion: "5.8.405",
+diagnosticVersion: "5.8.408",
 time: new Date().toISOString(),
 kind: kind,
 message: String(message || ""),
@@ -480,7 +480,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cal City 5.8.405</title>
+<title>Cal City 5.8.408</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -16246,6 +16246,7 @@ if(saved.status==="approved")setStatus("Previously approved plan restored for Se
 }
 }
 })();
+let previewTaxRate=function(){};
 const input=$("fedTaxRateInput");
 if(input){
 input.disabled=false;input.readOnly=false;input.removeAttribute("readonly");
@@ -16262,7 +16263,7 @@ setStatus(valid?"Tax rate changed. Generate a new recommendation (Step 1), then 
 input.addEventListener("input",()=>{
 rateEdited();previewTaxRate();});input.addEventListener("change",()=>{
 rateEdited();previewTaxRate();});rateEdited();
-function previewTaxRate(){
+previewTaxRate=function(){
 const raw=String(input.value||"").trim(),rate=Number(raw),valid=raw!==""&&Number.isFinite(rate)&&rate>=0&&rate<=100;
 const st=getState();
 const seasonEl=$("fedTaxSeason"),countEl=$("fedTaxEligibleCount"),totalEl=$("fedTaxProjectedTotal"),rateEl=$("fedTaxRateDisplay"),details=$("fedTaxAssessmentDetails");
@@ -16298,7 +16299,7 @@ let html='<table style="width:100%;border-collapse:collapse;margin-top:12px"><th
 for(const a of accounts){const cash=Number(a.cash)||0,tax=Math.round((cash*rate/100+Number.EPSILON)*100)/100;html+='<tr><td style="padding:8px;border-bottom:1px solid #475569">'+escapeHtml(a.type+": "+a.name)+'</td><td style="text-align:right;padding:8px;border-bottom:1px solid #475569">'+fmt(cash)+'</td><td style="text-align:right;padding:8px;border-bottom:1px solid #475569">'+fmt(tax)+'</td></tr>';}
 details.innerHTML=html+'</tbody></table>';
 }
-}
+};
 }
 window.refreshFedSeasonalTaxPreview=previewTaxRate;
 previewTaxRate();
