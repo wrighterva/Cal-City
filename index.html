@@ -25577,8 +25577,27 @@ if(passPhase<.28){rightEl={x:x+dir*13,y:y-31};rightHand={x:x+dir*5,y:y-24};leftE
 else if(passPhase<.78){var passExtend=(passPhase-.28)/.50;rightEl={x:x+dir*(15+passExtend*8),y:y-29-passExtend*3};rightHand={x:x+dir*(8+passExtend*29),y:y-25-passExtend*5};leftEl={x:x-dir*13,y:y-30};leftHand={x:x-dir*5,y:y-23};}
 else{rightEl={x:x+dir*25,y:y-34};rightHand={x:x+dir*39,y:y-37};leftEl={x:x-dir*14,y:y-25};leftHand={x:x-dir*20,y:y-16};}
 }
-else if(kind==="jumpBall"){leftEl={x:x-dir*18,y:y-43};leftHand={x:x-dir*19,y:y-58};rightEl={x:x+dir*18,y:y-43};rightHand={x:x+dir*19,y:y-58};}
-else if(kind==="tipBall"){rightEl={x:x+dir*20,y:y-42};rightHand={x:x+dir*34,y:y-51};leftEl={x:x-dir*16,y:y-35};leftHand={x:x-dir*22,y:y-44};}
+else if(kind==="jumpBall"){
+directionalArmPose=true;
+/* v5.8.436 — Set position: arms relaxed at the sides before the toss.
+  As the ball rises, only the lead hand reaches up to contest it. */
+var tipReach=Math.max(0,Math.min(1,(rawPhase-.18)/.42));
+if(tipReach<=0){
+rightEl={x:x+dir*18,y:y-13};rightHand={x:x+dir*19,y:y+2};
+leftEl={x:x-dir*18,y:y-13};leftHand={x:x-dir*19,y:y+2};
+}else{
+rightEl={x:x+dir*(18+tipReach*2),y:y-13-tipReach*34};
+rightHand={x:x+dir*(19+tipReach*4),y:y+2-tipReach*66};
+leftEl={x:x-dir*18,y:y-13};leftHand={x:x-dir*19,y:y+2};
+}
+}
+else if(kind==="tipBall"){
+directionalArmPose=true;
+/* One-hand tip: the reaching arm attacks the ball while the opposite
+  arm stays lowered beside the body for balance. */
+rightEl={x:x+dir*20,y:y-48};rightHand={x:x+dir*25,y:y-75};
+leftEl={x:x-dir*18,y:y-13};leftHand={x:x-dir*19,y:y+2};
+}
 else if(kind==="drive"||kind==="dunk"){
 directionalArmPose=true;
 rightEl={x:x+dir*19,y:y-27};rightHand={x:x+dir*27,y:y-16};
@@ -25974,7 +25993,22 @@ var wingY=farCornerY===505?430:244,oppositeWingY=wingY===430?244:430;
 var topX=rimX-teamDir*430,screenX=rimX-teamDir*390,rollX=rimX-teamDir*105;
 var playType=play.playType||"pickAndRoll";
 var spotX,spotY;
-if(play.shot==="freeThrow"){
+/* v5.8.437 — A regular half-court possession has three visible stages:
+  advance from the backcourt, establish the half-court set, then execute
+  the selected play. Fast breaks keep their existing continuous timing. */
+var possessionPhase=playType==="fastBreak"?phase:Math.max(0,Math.min(1,(phase-.22)/.78));
+if(play.shot!=="freeThrow"&&playType!=="fastBreak"&&phase<.22){
+var bringProgress=ease(phase/.22);
+var backcourtX=teamDir>0?180:1020;
+var entryX=topX;
+if(i===handler){
+ x=mix(backcourtX,entryX,bringProgress);y=337;
+}else{
+ var laneOffset=i===screener?-92:92;
+ x=mix(backcourtX-teamDir*laneOffset, i===screener?rimX-teamDir*520:rimX-teamDir*115,bringProgress);
+ y=i===screener?244:430;
+}
+}else if(play.shot==="freeThrow"){
 var lineX=teamDir>0?800:400;
 x=i===shooter?lineX:(i===handler?lineX-teamDir*105:lineX-teamDir*165);
 y=i===shooter?337:(i===handler?285:389);
@@ -25986,12 +26020,12 @@ y=i===shooter?337:(i===handler?285:389);
   half court between securing the board and attacking. */
 var fbStartX=rimX-teamDir*310,fbLaneX=rimX-teamDir*205,fbFinishX=rimX-teamDir*72;
 var fbLaneY=i===handler?337:(i===screener?244:430);
-if(phase<.58){
-var fbAdvance=ease(phase/.58);
+if(possessionPhase<.58){
+var fbAdvance=ease(possessionPhase/.58);
 if(i===handler){x=mix(fbStartX,fbLaneX,fbAdvance);y=337;}
 else{x=mix(fbStartX-teamDir*(i===screener?35:75),fbLaneX-teamDir*(i===screener?65:95),fbAdvance);y=fbLaneY;}
 }else{
-var fbFinish=ease((phase-.58)/.42);
+var fbFinish=ease((possessionPhase-.58)/.42);
 if(i===handler){x=mix(fbLaneX,fbFinishX,fbFinish);y=337;}
 else{x=mix(fbLaneX-teamDir*(i===screener?100:155),rimX-teamDir*(i===screener?125:190),fbFinish);y=mix(fbLaneY,fbLaneY+(i===screener?48:-48),fbFinish);}
 }
@@ -26000,13 +26034,13 @@ else{x=mix(fbLaneX-teamDir*(i===screener?100:155),rimX-teamDir*(i===screener?125
  corners and keep the driving lane open instead of following the ball. */
 var isoStartX=rimX-teamDir*445,isoDriveX=rimX-teamDir*92;
 if(i===shooter){
-if(phase<.24){x=isoStartX;y=337;}
-else if(phase<.70){
-var isoAttack=ease((phase-.24)/.46);
+if(possessionPhase<.24){x=isoStartX;y=337;}
+else if(possessionPhase<.70){
+var isoAttack=ease((possessionPhase-.24)/.46);
 x=mix(isoStartX,isoDriveX,isoAttack);
 y=mix(337,337+(play.sequence%2===0?-30:30)*Math.sin(isoAttack*Math.PI),isoAttack);
 }else{
-var isoFinish=ease((phase-.70)/.30);
+var isoFinish=ease((possessionPhase-.70)/.30);
 x=mix(isoDriveX,rimX-teamDir*42,isoFinish);y=337;
 }
 }else{
@@ -26017,23 +26051,23 @@ y=i===screener?505:169;
 /* HIGH PICK-AND-ROLL: the screener arrives above the arc, makes contact,
  rolls hard down the lane, and the third player lifts as a kick-out outlet. */
 var pnrCornerX=rimX-teamDir*115,pnrSlotX=rimX-teamDir*355;
-if(phase<.20){
-var pnrSet=ease(phase/.20);
+if(possessionPhase<.20){
+var pnrSet=ease(possessionPhase/.20);
 if(i===handler){x=mix(topX,topX, pnrSet);y=337;}
 else if(i===screener){x=mix(topX-teamDir*105,screenX,pnrSet);y=mix(wingY,337,pnrSet);}
 else{x=mix(rimX-teamDir*520,pnrCornerX,pnrSet);y=farCornerY;}
-}else if(phase<.42){
-var pnrUse=ease((phase-.20)/.22);
+}else if(possessionPhase<.42){
+var pnrUse=ease((possessionPhase-.20)/.22);
 if(i===handler){x=mix(topX,topX+teamDir*95,pnrUse);y=mix(337,wingY===430?375:299,pnrUse);}
 else if(i===screener){x=screenX;y=337;}
 else{x=mix(pnrCornerX,pnrSlotX,pnrUse);y=mix(farCornerY,farCornerY===505?455:219,pnrUse);}
-}else if(phase<.70){
-var pnrRoll=ease((phase-.42)/.28);
+}else if(possessionPhase<.70){
+var pnrRoll=ease((possessionPhase-.42)/.28);
 if(i===handler){x=mix(topX+teamDir*95,rimX-teamDir*190,pnrRoll);y=mix(wingY===430?375:299,337,pnrRoll);}
 else if(i===screener){x=mix(screenX,rollX,pnrRoll);y=mix(337,337+(farCornerY===505?1:-1)*28,pnrRoll);}
 else{x=pnrSlotX;y=farCornerY===505?455:219;}
 }else{
-var pnrFinish=ease((phase-.70)/.30);
+var pnrFinish=ease((possessionPhase-.70)/.30);
 if(i===handler){x=mix(rimX-teamDir*190,rimX-teamDir*90,pnrFinish);y=337;}
 else if(i===screener){x=mix(rollX,rimX-teamDir*48,pnrFinish);y=mix(337+(farCornerY===505?1:-1)*28,337,pnrFinish);}
 else{x=pnrSlotX;y=farCornerY===505?455:219;}
@@ -26041,18 +26075,18 @@ else{x=pnrSlotX;y=farCornerY===505?455:219;}
 }else if(playType==="offBallScreen"||playType==="screenForThree"){
 /* Shooter curls tightly around a planted screener while the third player holds weak-side spacing. */
 var shooterStartX=rimX-teamDir*575,screenSpotX=rimX-teamDir*455,catchX=rimX-teamDir*345;
-if(phase<.25){
-var setupScreen=ease(phase/.25);
+if(possessionPhase<.25){
+var setupScreen=ease(possessionPhase/.25);
 if(i===shooter){x=shooterStartX;y=farCornerY;}
 else if(i===screener){x=mix(rimX-teamDir*520,screenSpotX,setupScreen);y=mix(wingY,wingY,setupScreen);}
 else{x=rimX-teamDir*115;y=nearCornerY;}
-}else if(phase<.53){
-var curl=ease((phase-.25)/.28);
+}else if(possessionPhase<.53){
+var curl=ease((possessionPhase-.25)/.28);
 if(i===shooter){x=mix(shooterStartX,catchX,curl);y=mix(farCornerY,wingY,curl);}
 else if(i===screener){x=screenSpotX;y=wingY;}
 else{x=rimX-teamDir*115;y=nearCornerY;}
-}else if(phase<.78){
-var receive=ease((phase-.53)/.25);
+}else if(possessionPhase<.78){
+var receive=ease((possessionPhase-.53)/.25);
 if(i===shooter){x=mix(catchX,play.shot==="three"?rimX-teamDir*390:rimX-teamDir*180,receive);y=mix(wingY,wingY,receive);}
 else if(i===screener){x=mix(screenSpotX,screenSpotX-teamDir*35,receive);y=mix(wingY,wingY+18,receive);}
 else{x=rimX-teamDir*115;y=nearCornerY;}
@@ -26064,18 +26098,18 @@ y=i===shooter?wingY:(i===screener?wingY+18:nearCornerY);
 /* MOTION / GIVE-AND-GO: pass to the wing, make a sharp basket cut,
  receive the return in stride; weak-side teammate drifts to a passing window. */
 var giveWingX=rimX-teamDir*405,giveReturnX=rimX-teamDir*95;
-if(phase<.27){
-var giveEntry=ease(phase/.27);
+if(possessionPhase<.27){
+var giveEntry=ease(possessionPhase/.27);
 if(i===handler){x=mix(topX,topX-teamDir*28,giveEntry);y=337;}
 else if(i===screener){x=mix(rimX-teamDir*555,giveWingX,giveEntry);y=mix(wingY,wingY,giveEntry);}
 else{x=rimX-teamDir*115;y=farCornerY;}
-}else if(phase<.64){
-var giveCut=ease((phase-.27)/.37);
+}else if(possessionPhase<.64){
+var giveCut=ease((possessionPhase-.27)/.37);
 if(i===handler){x=mix(topX-teamDir*28,giveReturnX,giveCut);y=mix(337,337+(farCornerY===505?1:-1)*20,giveCut);}
 else if(i===screener){x=giveWingX;y=wingY;}
 else{x=mix(rimX-teamDir*115,rimX-teamDir*185,giveCut);y=mix(farCornerY,farCornerY===505?455:219,giveCut);}
 }else{
-var giveFinish=ease((phase-.64)/.36);
+var giveFinish=ease((possessionPhase-.64)/.36);
 if(i===handler){x=mix(giveReturnX,rimX-teamDir*48,giveFinish);y=mix(337+(farCornerY===505?1:-1)*20,337,giveFinish);}
 else if(i===screener){x=mix(giveWingX,rimX-teamDir*365,giveFinish);y=wingY;}
 else{x=rimX-teamDir*185;y=farCornerY===505?455:219;}
@@ -26084,31 +26118,31 @@ else{x=rimX-teamDir*185;y=farCornerY===505?455:219;}
 /* HORNS: handler starts high with the screener at an elbow. The elbow
  action flows into a handoff/drive while the third player holds weak-side width. */
 var hornsElbowX=rimX-teamDir*350,hornsElbowY=farCornerY===505?405:269;
-if(phase<.30){
-var hornsSet=ease(phase/.30);
+if(possessionPhase<.30){
+var hornsSet=ease(possessionPhase/.30);
 if(i===handler){x=topX;y=337;}
 else if(i===screener){x=mix(topX-teamDir*80,hornsElbowX,hornsSet);y=mix(wingY,hornsElbowY,hornsSet);}
 else{x=mix(rimX-teamDir*520,rimX-teamDir*115,hornsSet);y=farCornerY;}
-}else if(phase<.56){
-var hornsHandoff=ease((phase-.30)/.26);
+}else if(possessionPhase<.56){
+var hornsHandoff=ease((possessionPhase-.30)/.26);
 if(i===handler){x=mix(topX,hornsElbowX+teamDir*42,hornsHandoff);y=mix(337,hornsElbowY,hornsHandoff);}
 else if(i===screener){x=mix(hornsElbowX,hornsElbowX+teamDir*72,hornsHandoff);y=mix(hornsElbowY,337,hornsHandoff);}
 else{x=rimX-teamDir*115;y=farCornerY;}
-}else if(phase<.80){
-var hornsAttack=ease((phase-.56)/.24);
+}else if(possessionPhase<.80){
+var hornsAttack=ease((possessionPhase-.56)/.24);
 
 if(i===handler){x=mix(hornsElbowX+teamDir*42,rimX-teamDir*155,hornsAttack);y=mix(hornsElbowY,337,hornsAttack);}
 else if(i===screener){x=mix(hornsElbowX+teamDir*72,rimX-teamDir*75,hornsAttack);y=mix(337,337,hornsAttack);}
 else{x=rimX-teamDir*115;y=farCornerY;}
 }else{
-var hornsFinish=ease((phase-.80)/.20);
+var hornsFinish=ease((possessionPhase-.80)/.20);
 if(i===handler){x=mix(rimX-teamDir*155,rimX-teamDir*85,hornsFinish);y=337;}
 else if(i===screener){x=mix(rimX-teamDir*75,rimX-teamDir*52,hornsFinish);y=337;}
 else{x=rimX-teamDir*115;y=farCornerY;}
 }
 }else{
 /* Three-player five-out spacing: top, wing and opposite wing remain separated. */
-var spread=ease(phase);
+var spread=ease(possessionPhase);
 var targets=[[topX,337],[rimX-teamDir*430,wingY],[rimX-teamDir*430,oppositeWingY]];
 var target=targets[i]||targets[0];
 x=mix(startX,target[0],spread);y=mix(role===0?337:(role===1?170:505),target[1],spread);
@@ -26902,13 +26936,13 @@ drawCourt(data.teams[0].name,data);drawScore(data,0,"Q1");
 var centerA=data.teams[0].players[0],centerB=data.teams[1].players[0];
 sprite(centerA,arenaX(565),arenaY(325),data.teams[0].name,0,false,"",1,0);
 sprite(centerB,arenaX(635),arenaY(325),data.teams[1].name,0,false,"",-1,0);
-var team0Slots=[{x:525,y:255},{x:675,y:388}],team1Slots=[{x:675,y:255},{x:525,y:388}];
+var team0Slots=[{x:520,y:276},{x:548,y:366}],team1Slots=[{x:680,y:276},{x:652,y:366}];
 data.teams[0].players.slice(1).forEach(function(p,i){var z=team0Slots[i];sprite(p,arenaX(z.x),arenaY(z.y),data.teams[0].name,0,false,"",i===0?1:-1,0);});
 data.teams[1].players.slice(1).forEach(function(p,i){var z=team1Slots[i];sprite(p,arenaX(z.x),arenaY(z.y),data.teams[1].name,0,false,"",i===0?-1:1,0);});
 drawReferee(arenaX(600),arenaY(248),0,"ready","white");
 drawReferee(arenaX(190),arenaY(419),0,"ready","black");
 drawGameBall(arenaX(600),arenaY(288),0);
-rect(350,625,500,32,"#080d16dd");text("CENTERS READY • TEAMMATES SET OUTSIDE CIRCLE",600,585,13,"#fff0d4","center");
+rect(350,625,500,32,"#080d16dd");text("NEXT GAME READY • ALL PLAYERS RESET AT CENTER COURT",600,585,13,"#fff0d4","center");
 }
 function drawIdle(){
 var fake={teams:[{name:"Rims",score:0,players:[{pos:"C",index:0},{pos:"SG",index:1},{pos:"PG",index:2}]},{name:"Lions",score:0,players:[{pos:"C",index:0},{pos:"SG",index:1},{pos:"PG",index:2}]}]};
@@ -27048,6 +27082,9 @@ status.textContent=gameData.winner+" game complete. Final statistics and player 
 /* Hold the final-zero display briefly, then reset all six players to the
 center-court opening jump-ball formation exactly once for the next game. */
 setTimeout(function(){
+/* v5.8.437 — The game loop is finished; make the between-game center-court
+  formation the persistent arena view before enabling the next matchup. */
+if(animationId){cancelAnimationFrame(animationId);animationId=0;}
 drawReadyForTipoff(gameData);
 play.disabled=false;play.textContent="▶ PLAY NEXT SCHEDULED GAME";
 status.textContent=gameData.winner+" game complete. Final records are saved; players are reset at center court and ready for the next jump ball.";
