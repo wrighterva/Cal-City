@@ -1,6 +1,6 @@
 <!DOCTYPE html>
  
-<!-- CAL CITY v5.8.418: player animation refinement; distinct layup finish and pass-receiver catch pose, with shot release synchronized to ball flight. Simulation and official records unchanged. -->
+<!-- CAL CITY v5.8.420: player animation refinement; distinct layup finish and pass-receiver catch pose, with shot release synchronized to ball flight. Simulation and official records unchanged. -->
 <!-- CAL CITY v5.8.407: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
 <!-- CAL CITY v5.8.407: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
@@ -115,7 +115,7 @@ window.__ccDealerSellEarlyCaptureBound=true;
 var logs = [];
 function record(kind, message, source, line, column) {
 var item = {
-diagnosticVersion: "5.8.418",
+diagnosticVersion: "5.8.420",
 time: new Date().toISOString(),
 kind: kind,
 message: String(message || ""),
@@ -2847,6 +2847,7 @@ Securities</small><strong id="fedTreasuryDueDisplay">0</strong></div>
 <div><label for="fedDealerSellRate">Investor yield (%)</label><input id="fedDealerSellRate" max="20" min="0.05" step="0.01" type="number" value="4.00"/></div>
 </div>
 <p class="tiny" id="fedDealerSpreadGuide">Allowed resale yield: acquisition yield − 2.00 percentage points through acquisition yield + 1.00 percentage point, subject to the 0.05%–20.00% market bounds.</p>
+<p class="tiny">CalSims may be selected as an investor for a manual purchase only. Only spendable CalSims cash is eligible; the reserve is protected. No automatic Treasury purchases occur. Principal and interest return to CalSims at maturity.</p>
 <button class="secondary" id="fedDealerSell" type="button">Sell Inventory to Investor</button>
 <h4>Dealer inventory and ownership ledger</h4>
 <div id="fedDealerLedger" style="overflow-x:auto"></div>
@@ -20871,7 +20872,7 @@ msg.textContent=company+" needs "+money(totalCost)+" for development and the sel
 const id="SHOE-MODEL-"+season+"-"+Date.now(),createdAt=new Date().toISOString(),developmentAfter=Math.
 round((before-cost)*100)/100;
 st.businessCash[company]=developmentAfter;
-const playerMetrics=player?getPlayerMetrics(st,player):null;const model={
+const playerMetrics=player?getPlayerMetrics(st,player,buildShoeLegacyIndex(st)):null;const model={
 id,company,name,playerAssociation:player,tier,developmentCost:cost,price:Math.round(price*100)/100,popularity:50,playerPopularity:playerMetrics?playerMetrics.popularity:50,lastObservedMVPs:playerMetrics?playerMetrics.mvps:0,lastObservedTitles:playerMetrics?playerMetrics.titles:0,playerEventBoosts:[],unitsSold:0,retailRevenue:0,createdSeason:season,createdAt,status:"active",isRetro:false}
 ;c.models.push(model);
 st.businessCashLedger.push({
@@ -20893,40 +20894,72 @@ if(!save()){
 msg.textContent="Storage did not confirm the save. Do not retry yet; check the app's save warning and verify the model list.";return;}
 el("shoeModelName").value="";el("shoeModelPlayer").value="";el("shoeModelPrice").value="";if(el("shoeModelBoost"))el("shoeModelBoost").value="none";msg.textContent="Released "+name+" at the company-selected price of $"+price.toLocaleString("en-US")+" per pair. Development cost paid: "+money(cost)+". "+boostResult;render();
 }
-function getPlayerMetrics(st,name){
+/* v5.8.420: Player Legacy & Achievement Index. Ranking bonuses use the exact
+all-time Records cutoffs; displaced players lose rank recognition gradually,
+while career achievements and official season awards remain permanent. */
+function buildShoeLegacyIndex(st){
+const retired=st.records&&Array.isArray(st.records.retiredPlayers)?st.records.retiredPlayers:[];
+const byName=new Map();
+retired.forEach(p=>{if(p&&p.name)byName.set(String(p.name).trim(),Object.assign({},p,{status:"Retired"}));});
+(Array.isArray(st.citizens)?st.citizens:[]).forEach(p=>{if(!p||!p.name)return;const n=String(p.name).trim(),old=byName.get(n)||{};if(old.status==="Retired")return;byName.set(n,Object.assign({},old,p,{name:n}));});
+const rows=Array.from(byName.values());
+const rankBonus={1:12,2:10,3:8,4:6,5:6,6:4,7:4,8:4,9:4,10:4};
+const rankMap=new Map();
+function addRank(list,category){list.forEach((p,i)=>{const n=String(p.name||"").trim();if(!n)return;const r=rankMap.get(n)||{bonus:0,categories:[]};r.bonus+=rankBonus[i+1]||0;r.categories.push({category,rank:i+1});rankMap.set(n,r);});}
+const sort=(field,tie)=>rows.slice().sort((a,b)=>(Number(b[field])||0)-(Number(a[field])||0)||(tie?(Number(b[tie])||0)-(Number(a[tie])||0):0));
+addRank(sort("careerPts").slice(0,10),"All-Time Points");
+addRank(sort("careerRebs").slice(0,10),"All-Time Rebounds");
+addRank(sort("championships","careerPts").slice(0,5),"Championship Leaders");
+addRank(sort("mvps","careerPts").slice(0,5),"MVP Leaders");
+addRank(rows.filter(p=>Number(p.careerPOTG)>0).sort((a,b)=>(Number(b.careerPOTG)||0)-(Number(a.careerPOTG)||0)||(Number(b.careerPts)||0)-(Number(a.careerPts)||0)).slice(0,10),"POTG Leaders");
+addRank(rows.filter(p=>Number(p.careerFGA)>0).sort((a,b)=>(Number(b.careerFGM)||0)-(Number(a.careerFGM)||0)||(Number(b.careerFGA)||0)-(Number(a.careerFGA)||0)).slice(0,10),"Field Goals Made");
+addRank(rows.filter(p=>Number(p.careerFGA)>0).sort((a,b)=>(Number(b.careerFGM)/Number(b.careerFGA))-(Number(a.careerFGM)/Number(a.careerFGA))||(Number(b.careerFGA)||0)-(Number(a.careerFGA)||0)).slice(0,10),"Field-Goal Percentage");
+addRank(rows.filter(p=>Number(p.careerTPA)>0).sort((a,b)=>(Number(b.careerTPM)||0)-(Number(a.careerTPM)||0)||(Number(b.careerTPA)||0)-(Number(a.careerTPA)||0)).slice(0,10),"Three-Pointers Made");
+addRank(rows.filter(p=>Number(p.careerTPA)>=30).sort((a,b)=>(Number(b.careerTPM)/Number(b.careerTPA))-(Number(a.careerTPM)/Number(a.careerTPA))||(Number(b.careerTPA)||0)-(Number(a.careerTPA)||0)).slice(0,10),"Three-Point Percentage");
+addRank(rows.filter(p=>Number(p.careerFTA)>0).sort((a,b)=>(Number(b.careerFTM)||0)-(Number(a.careerFTM)||0)||(Number(b.careerFTA)||0)-(Number(a.careerFTA)||0)).slice(0,10),"Free Throws Made");
+addRank(rows.filter(p=>Number(p.careerFTA)>0).sort((a,b)=>(Number(b.careerFTM)/Number(b.careerFTA))-(Number(a.careerFTM)/Number(a.careerFTA))||(Number(b.careerFTA)||0)-(Number(a.careerFTA)||0)).slice(0,10),"Free-Throw Percentage");
+const playoff=new Map(),games=st.records&&Array.isArray(st.records.gameRecords)?st.records.gameRecords:[];
+games.filter(g=>g&&(g.stage==="Semifinal"||g.stage==="Championship")).forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{if(!p||!p.name)return;const n=String(p.name).trim();playoff.set(n,(playoff.get(n)||0)+(Number(p.points)||0));}));
+addRank(Array.from(playoff,([name,points])=>({name,points})).filter(p=>p.points>0).sort((a,b)=>b.points-a.points||b.games-a.games||a.name.localeCompare(b.name)).slice(0,10),"Playoff Points");
+const awards=Array.isArray(st.individualSeasonAwards)?st.individualSeasonAwards:[],awardCounts=new Map();
+awards.forEach(a=>{if(!a||!a.player)return;const n=String(a.player).trim();awardCounts.set(n,(awardCounts.get(n)||0)+1);});
+return {rankMap,awardCounts};
+}
+function getPlayerMetrics(st,name,index){
 const norm=v=>String(v||"").trim().toLowerCase(),target=norm(name);
 const citizen=(Array.isArray(st&&st.citizens)?st.citizens:[]).find(x=>x&&norm(x.name)===target);
-const roster=Object.values(st&&st.roster||{
-}).find(x=>x&&norm(x.name||x.playerName)===target);
+const retired=(st&&st.records&&Array.isArray(st.records.retiredPlayers)?st.records.retiredPlayers:[]).find(x=>x&&norm(x.name)===target);
+const roster=Object.values(st&&st.roster||{}).find(x=>x&&norm(x.name||x.playerName)===target);
 const number=(...values)=>Math.max(0,...values.map(v=>Number(v)||0));
-const mvps=number(citizen&&citizen.mvps,roster&&roster.mvps);
-const titles=number(citizen&&citizen.championships,citizen&&citizen.titles,roster&&roster.championships,roster&&roster.titles);
-const pts=number(citizen&&citizen.careerPts,roster&&roster.careerPts);
-const rebs=number(citizen&&citizen.careerRebs,roster&&roster.careerRebs);
-const popularity=Math.max(35,Math.min(100,35+Math.min(32,mvps*8)+Math.min(15,titles*3)+Math.min(10,Math.floor(pts/100))+Math.min(8,Math.floor(rebs/100))));
-return {
-mvps,titles,pts,rebs,popularity}
-;
+const mvps=number(citizen&&citizen.mvps,retired&&retired.mvps,roster&&roster.mvps);
+const titles=number(citizen&&citizen.championships,citizen&&citizen.titles,retired&&retired.championships,retired&&retired.titles,roster&&roster.championships,roster&&roster.titles);
+const pts=number(citizen&&citizen.careerPts,retired&&retired.careerPts,roster&&roster.careerPts);
+const rebs=number(citizen&&citizen.careerRebs,retired&&retired.careerRebs,roster&&roster.careerRebs);
+const recognition=index&&index.rankMap.get(String(name).trim()),awardCount=index&&index.awardCounts.get(String(name).trim())||0;
+const rankingBonus=Math.min(40,recognition?recognition.bonus:0),awardBonus=Math.min(12,awardCount*3);
+const targetPopularity=Math.max(35,Math.min(100,35+Math.min(32,mvps*8)+Math.min(15,titles*3)+Math.min(10,Math.floor(pts/100))+Math.min(8,Math.floor(rebs/100))+rankingBonus+awardBonus));
+return {mvps,titles,pts,rebs,popularity:targetPopularity,rankingBonus,awardBonus,rankings:recognition?recognition.categories:[]};
 }
 function refreshModelPopularity(st,c,cycle){
+const index=buildShoeLegacyIndex(st);
 c.models.forEach(m=>{
 if(!m||m.isRetro||!m.playerAssociation)return;
-const stats=getPlayerMetrics(st,m.playerAssociation);
-m.playerPopularity=stats.popularity;
+const stats=getPlayerMetrics(st,m.playerAssociation,index);
+/* Ease toward the live record-book score by at most four points per game.
+This lets displaced legends cool off without sudden popularity cliffs. */
+const current=Number.isFinite(Number(m.playerPopularity))?Number(m.playerPopularity):stats.popularity;
+m.playerPopularity=Math.max(35,Math.min(100,current+Math.max(-4,Math.min(4,stats.popularity-current))));
+m.playerPopularityTarget=stats.popularity;
+m.playerRankingBonus=stats.rankingBonus;
+m.playerAwardBonus=stats.awardBonus;
+m.playerRankingCategories=stats.rankings;
 m.playerEventBoosts=Array.isArray(m.playerEventBoosts)?m.playerEventBoosts:[];
 m.playerEventBoosts=m.playerEventBoosts.filter(b=>b&&Number(b.expiresCycle)>=cycle);
 if(Number.isFinite(Number(m.lastObservedMVPs))&&Number(m.lastObservedMVPs)>=0&&stats.mvps>Number(m.lastObservedMVPs)){
-const gained=stats.mvps-Number(m.lastObservedMVPs);
-m.playerEventBoosts.push({
-type:"MVP",amount:Math.min(30,12*gained),expiresCycle:cycle+3,createdCycle:cycle});
-}
+const gained=stats.mvps-Number(m.lastObservedMVPs);m.playerEventBoosts.push({type:"MVP",amount:Math.min(30,12*gained),expiresCycle:cycle+3,createdCycle:cycle});}
 if(Number.isFinite(Number(m.lastObservedTitles))&&Number(m.lastObservedTitles)>=0&&stats.titles>Number(m.lastObservedTitles)){
-const gained=stats.titles-Number(m.lastObservedTitles);
-m.playerEventBoosts.push({
-type:"Championship",amount:Math.min(18,6*gained),expiresCycle:cycle+2,createdCycle:cycle});
-}
-m.lastObservedMVPs=stats.mvps;
-m.lastObservedTitles=stats.titles;
+const gained=stats.titles-Number(m.lastObservedTitles);m.playerEventBoosts.push({type:"Championship",amount:Math.min(18,6*gained),expiresCycle:cycle+2,createdCycle:cycle});}
+m.lastObservedMVPs=stats.mvps;m.lastObservedTitles=stats.titles;
 });
 }
 function modelDemandWeight(m){
@@ -25085,7 +25118,7 @@ ctx.fillText(String(homeName||"HOME").toUpperCase(),600,397,92);
 }
 ctx.restore();
 }
-/* v5.8.418: shoe artwork loads from the standalone repository folder shoes/.
+/* v5.8.420: shoe artwork loads from the standalone repository folder shoes/.
   Sprite sheet order: Nike, Adidas, Puma, Reebok, New Balance, default. */
 var calCityShoeSheet=window.__calCityShoeSheet||null;
 var calCityShoeSheetRequested=!!window.__calCityShoeSheetRequested;
@@ -26903,6 +26936,7 @@ if(arenaOpen)arenaOpen.addEventListener("click",function(){setTimeout(renderSlot
 renderSlots();
 })();
 </script>
+<!-- v5.8.420: Audit correction: preserve retired records as authoritative and match Records tie ordering. Adds live all-time leaderboard recognition to shoe demand, permanent season-award recognition, capped ranking bonuses, and gradual popularity cooling when players are displaced. Adds CalSims as a manual-only Fed Dealer Desk investor; purchases use spendable cash only, preserve reserve, and return principal plus interest at maturity. -->
 <!-- Preserved historical version notes recovered from the file tail. -->
 <!-- v5.8.250 combined update: retains v5.8.249 two-sideline referee patrol and free-throw handoff positioning, plus v5.8.248 10% slower spectator playback. Official dice engine, scores, statistics, and saved records unchanged. -->
 <!-- v5.8.251: adds shooter-side referee clearance along existing out-of-bounds patrol lines; retains slower playback and official game logic. -->
@@ -26986,12 +27020,15 @@ Object.keys(businessMap).sort().forEach(function(name){
 if(teamNames.includes(name)||businessMap[name]==null||!Number.isFinite(Number(businessMap[name])))return;
 a.push({type:"Business",name:name,id:name,cash:Number(businessMap[name])});
 });
+var sims=st.calSimsEconomy;
+if(sims&&Number.isFinite(Number(sims.spendableCash)))a.push({type:"CalSims",name:"CalSims",id:"CalSims",cash:Number(sims.spendableCash)});
 var cb=bank();
 if(cb&&cb.bankCash!=null&&Number.isFinite(Number(cb.bankCash)))a.push({type:"CalBank",name:"CalBank",id:"CalBank",cash:Number(cb.bankCash)});
 return a.sort(function(x,y){return x.type.localeCompare(y.type)||x.name.localeCompare(y.name)||String(x.id||"").localeCompare(String(y.id||""));});
 }
 function findAccount(st,type,name,id){
 if(type==="CalBank"){var cb=bank();return cb&&cb.bankCash!=null&&Number.isFinite(Number(cb.bankCash))?{type:type,name:name,id:"CalBank",cash:Number(cb.bankCash)}:null;}
+if(type==="CalSims"){var sims=st.calSimsEconomy;return sims&&Number.isFinite(Number(sims.spendableCash))?{type:"CalSims",name:"CalSims",id:"CalSims",ref:sims}:null;}
 if(type==="Citizen"){
 var matches=(Array.isArray(st.citizens)?st.citizens:[]).filter(function(c){return c&&String(c.name)===String(name);});
 var citizen=id!=null?matches.find(function(c){return c.id!=null&&String(c.id)===String(id);}):(matches.length===1?matches[0]:null);
@@ -27001,8 +27038,8 @@ var map=type==="Team"?st.teamCash:st.businessCash;
 if(!map||!Object.prototype.hasOwnProperty.call(map,name)||map[name]==null||!Number.isFinite(Number(map[name])))return null;
 return {type:type,name:name,id:String(name),cash:Number(map[name])};
 }
-function cash(st,acc){if(acc.type==="CalBank"){var cb=bank();return cb?Number(cb.bankCash)||0:NaN;}if(acc.type==="Citizen")return Number(acc.ref&&acc.ref.cash);var map=acc.type==="Team"?st.teamCash:st.businessCash;return Number(map&&map[acc.name]);}
-function setCash(st,acc,value){value=round(value);if(acc.type==="CalBank"){var cb=bank();if(!cb)throw Error("CalBank record is unavailable.");cb.bankCash=value;localStorage.setItem(KEY,JSON.stringify(cb));return;}if(acc.type==="Citizen"){if(!acc.ref)throw Error("Citizen cash record is unavailable.");acc.ref.cash=value;return;}var map=acc.type==="Team"?st.teamCash:st.businessCash;if(!map||!Object.prototype.hasOwnProperty.call(map,acc.name))throw Error("Investor cash account is unavailable.");map[acc.name]=value;}
+function cash(st,acc){if(acc.type==="CalBank"){var cb=bank();return cb?Number(cb.bankCash)||0:NaN;}if(acc.type==="CalSims")return Number(st.calSimsEconomy&&st.calSimsEconomy.spendableCash);if(acc.type==="Citizen")return Number(acc.ref&&acc.ref.cash);var map=acc.type==="Team"?st.teamCash:st.businessCash;return Number(map&&map[acc.name]);}
+function setCash(st,acc,value){value=round(value);if(acc.type==="CalBank"){var cb=bank();if(!cb)throw Error("CalBank record is unavailable.");cb.bankCash=value;localStorage.setItem(KEY,JSON.stringify(cb));return;}if(acc.type==="CalSims"){var sims=st.calSimsEconomy;if(!sims)throw Error("CalSims economy account is unavailable.");var before=Number(sims.spendableCash)||0,delta=round(value-before);if(delta<0&&before+0.000001<Math.abs(delta))throw Error("CalSims does not have enough spendable cash.");sims.spendableCash=value;sims.totalCash=round(Math.max(Number(sims.reserveCash)||0,(Number(sims.totalCash)||0)+delta));sims.treasuryLedger=Array.isArray(sims.treasuryLedger)?sims.treasuryLedger:[];sims.treasuryLedger.push({type:delta<0?"Manual Treasury Purchase":"Treasury Maturity Payment",amount:Math.abs(delta),cashChange:delta,season:Number(st.year)||1,createdAt:new Date().toISOString(),counterparty:"Federal Reserve"});return;}if(acc.type==="Citizen"){if(!acc.ref)throw Error("Citizen cash record is unavailable.");acc.ref.cash=value;return;}var map=acc.type==="Team"?st.teamCash:st.businessCash;if(!map||!Object.prototype.hasOwnProperty.call(map,acc.name))throw Error("Investor cash account is unavailable.");map[acc.name]=value;}
 function rateFromMarket(st,term){var f=st.federalReserve||{},h=f.marketHistory||{},rows=h.treasuryRates||[],r=NaN;for(var i=rows.length-1;i>=0;i--){var row=rows[i],candidate=row&&row.rates?Number(row.rates[term]):NaN;if(Number.isFinite(candidate)){r=candidate;break;}}if(!Number.isFinite(r)){var mr=h.marketRates||f.marketRates||{};r=Number(mr[term]);}return clamp(Number.isFinite(r)?r:({1:4.25,3:4.65,5:5.1}[term]),MIN_RATE,MAX_RATE);}
 function ensureIndex(f,st,sale){if(!f.marketHistory||typeof f.marketHistory!=="object")f.marketHistory={moneySupply:[],treasuryRates:[],rateIndex:[]};var h=f.marketHistory;if(!Array.isArray(h.rateIndex))h.rateIndex=[];var prev=h.rateIndex.length?Number(h.rateIndex[h.rateIndex.length-1].indexRate):Number(sale.rate);var rows=f.dealer.sales.filter(function(x){return x&&(x.status==="outstanding"||x.status==="repaid");});var n=0,d=0;rows.forEach(function(x){var w=Math.max(0,Number(x.face)||0);n+=(Number(x.rate)||0)*w;d+=w;});var idx=d?n/d:Number(sale.rate);var now=sale.soldAt;h.rateIndex.push({sequence:h.rateIndex.length+1,year:Number(st.year)||1,season:Number(st.year)||1,phase:String(st.economicPhase||st.marketPhase||"Unspecified"),saleId:sale.id,term:sale.term,acceptedRate:Number(sale.rate),principal:Number(sale.face),indexRate:round(idx),openRate:Number.isFinite(prev)?prev:idx,highRate:Math.max(Number.isFinite(prev)?prev:idx,idx),lowRate:Math.min(Number.isFinite(prev)?prev:idx,idx),at:now});}
 function status(t){var e=$("fedDealerStatus");if(e)e.textContent=t;}
