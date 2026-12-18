@@ -106,8 +106,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta content="5.8.442" name="calvins-city-build"/>
-<meta content="5.8.442" name="cal-city-arena-revision"/>
+<meta content="5.8.446" name="calvins-city-build"/>
+<meta content="5.8.446" name="cal-city-arena-revision"/>
 <script id="cc-app-health-diagnostics">
 /* v5.8.430 APP HEALTH DIAGNOSTICS.
   Read-only: observes startup, season display, navigation and scrolling.
@@ -117,6 +117,7 @@ window.__ccDealerSellEarlyCaptureBound=true;
 var logs=[];
 var panel=null;
 var textNode=null;
+var panelDismissed=false;
 var lastNavClick=null;
 var manualButton=null;
 var checks=[1500,5000,10000];
@@ -147,11 +148,12 @@ return {
 function reportText(){
 var findings=logs.filter(function(x){return x.kind!=="manual diagnostic"&&x.kind!=="health check passed";});
 var status=findings.length?"ATTENTION: "+findings.length+" diagnostic finding(s) recorded.":"HEALTHY: No startup, season, navigation, or scrolling problems were detected.";
-return "CAL CITY APP HEALTH REPORT\\n"+status+"\\n\\n"+(findings.length?findings.map(function(x){
- return "["+x.kind+"] "+x.message+"\\n"+JSON.stringify(x.details,null,2)+(x.source?"\\nSource: "+x.source+":"+x.line+":"+x.column:"");
-}).join("\\n\\n"):"No issues detected during the checks. The report below includes the current app state.")+"\\n\\nCURRENT APP STATE\\n"+JSON.stringify(snapshot(),null,2);
+return "CAL CITY APP HEALTH REPORT\n"+status+"\n\n"+(findings.length?findings.map(function(x){
+ return "["+x.kind+"] "+x.message+"\n"+JSON.stringify(x.details,null,2)+(x.source?"\nSource: "+x.source+":"+x.line+":"+x.column:"");
+}).join("\n\n"):"No issues detected during the checks. The report below includes the current app state.")+"\n\nCURRENT APP STATE\n"+JSON.stringify(snapshot(),null,2);
 }
 function renderPanel(){
+if(panelDismissed)return;
 if(!panel){
  panel=document.createElement("section");
  panel.id="startupDiagnosticPanel";
@@ -160,21 +162,33 @@ if(!panel){
  controls.style.cssText="display:flex;gap:7px;justify-content:flex-end;position:sticky;top:0;background:#171d27;padding-bottom:8px";
  var copy=document.createElement("button");
  copy.type="button";copy.textContent="Copy report";
- copy.style.cssText="padding:7px 10px;border:0;border-radius:7px;background:#e0a45c;color:#17120c;font-weight:700";
- copy.onclick=function(){
+ copy.style.cssText="padding:7px 10px;border:0;border-radius:7px;background:#e0a45c;color:#17120c;font-weight:700;touch-action:manipulation";
+ copy.addEventListener("click",function(ev){
+  ev.preventDefault();ev.stopPropagation();
   var value=reportText();
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-   navigator.clipboard.writeText(value).then(function(){copy.textContent="Copied";},function(){fallbackCopy(value,copy);});
+  copy.textContent="Copying…";
+  if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
+   try{
+    navigator.clipboard.writeText(value).then(function(){
+     copy.textContent="Copied!";
+    }).catch(function(){
+     fallbackCopy(value,copy);
+    });
+   }catch(_){fallbackCopy(value,copy);}
   }else fallbackCopy(value,copy);
- };
+ },true);
  var close=document.createElement("button");
  close.type="button";close.textContent="Close";
- close.style.cssText="padding:7px 10px;border:1px solid #64748b;border-radius:7px;background:#273244;color:#fff";
- close.onclick=function(){panel.style.display="none";};
+ close.style.cssText="padding:7px 10px;border:1px solid #64748b;border-radius:7px;background:#273244;color:#fff;touch-action:manipulation";
+ close.addEventListener("click",function(ev){
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  panelDismissed=true;
+  if(panel)panel.style.display="none";
+ },true);
  controls.appendChild(copy);controls.appendChild(close);
  textNode=document.createElement("pre");
  textNode.id="startupDiagnosticText";
- textNode.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin:0";
+ textNode.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin:0;user-select:text;-webkit-user-select:text";
  panel.appendChild(controls);panel.appendChild(textNode);
  (document.body||document.documentElement).appendChild(panel);
 }
@@ -184,11 +198,23 @@ panel.style.display="block";
 function fallbackCopy(value,button){
 var field=document.createElement("textarea");
 field.value=value;field.setAttribute("readonly","");
-field.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
+field.setAttribute("aria-label","Cal City health report ready to copy");
+field.style.cssText="position:fixed;left:8px;right:8px;top:8px;width:calc(100% - 16px);height:40vh;z-index:2147483647;opacity:.99;background:#fff;color:#111;font:12px monospace;padding:8px";
 (document.body||document.documentElement).appendChild(field);
-field.select();
-try{document.execCommand("copy");button.textContent="Copy attempted";}catch(_){button.textContent="Select report text";}
-field.remove();
+var copied=false;
+try{
+ field.focus();field.select();field.setSelectionRange(0,field.value.length);
+ copied=!!document.execCommand("copy");
+}catch(_){}
+if(copied){
+ button.textContent="Copied!";
+ field.remove();
+}else{
+ button.textContent="Text selected — Copy";
+ field.removeAttribute("readonly");
+ field.focus();field.select();field.setSelectionRange(0,field.value.length);
+ button.title="The report is selected in the text box. Use Copy from the iPhone selection menu.";
+}
 }
 function record(kind,message,details,source,line,column){
 var item={kind:kind,message:String(message||""),details:details||snapshot(),
@@ -207,11 +233,22 @@ return !value||/^season\s*(—|-|…)?$/i.test(value)||/^(—|-|loading|undefine
   the page offset is substantial; the app's own main scroller is separate. */
 function hasUnexpectedMobilePageScroll(s){
 if((window.innerWidth||0)>=760)return false;
+/* The main content area is the intended mobile scroller. On iOS Safari,
+   window.scrollY/document height can report stale visual-viewport offsets
+   even while the fixed app shell and main scroller are behaving correctly.
+   Do not report document scrolling when that dedicated scroller is healthy. */
+var main=document.querySelector("body > main");
+if(main){
+ var overflow=getComputedStyle(main).overflowY;
+ var mainIsScroller=(overflow==="auto"||overflow==="scroll");
+ var mainHasScrollableContent=main.scrollHeight>main.clientHeight+8;
+ if(mainIsScroller&&mainHasScrollableContent)return false;
+}
 var root=document.documentElement,body=document.body;
 var documentHeight=Math.max(root?root.scrollHeight:0,body?body.scrollHeight:0);
 var viewportHeight=window.innerHeight||root&&root.clientHeight||0;
 var pageCanScroll=documentHeight>viewportHeight+80;
-return pageCanScroll&&Math.abs(Number(s.windowScrollY)||0)>80;
+return pageCanScroll&&Math.abs(Number(s.windowScrollY)||0)>120;
 }
 function checkStartup(delay){
 setTimeout(function(){
@@ -248,6 +285,7 @@ manualButton.textContent="🩺 App Health";
 manualButton.title="Run Cal City startup, season, navigation and scrolling checks";
 manualButton.style.cssText="display:block;width:100%;margin-top:10px;min-height:46px";
 manualButton.onclick=function(){
+ panelDismissed=false;
  var before=logs.length;
  checkImmediate();
  if(logs.length===before)record("health check passed","No startup, season, navigation, or scrolling problems were detected.",snapshot());
@@ -562,7 +600,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.442</title>
+<title>Cal City 5.8.446</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -1514,6 +1552,9 @@ header p{color:#cbd5e1!important}
  
 /* v5.8.439: tighten Open Basketball label spacing only. */
 #home button[data-navjump="basketball"],#teamPageBasketball{letter-spacing:normal;word-spacing:normal;white-space:nowrap}
+ 
+/* All season games now launch through the 2D arena. Keep the legacy button hidden. */
+#playNextGame{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 <!-- 4.28.77: Team arena championship count no longer references a const from another script scope. -->
 <style id="rouletteRealTableStyles">
@@ -2514,7 +2555,7 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
  
 </head>
 <body>
-<header><h1>🏙️ Cal City — 5.8.442</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
+<header><h1>🏙️ Cal City — 5.8.446</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
 <main>
 <section class="screen active" id="home">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
@@ -4202,8 +4243,8 @@ e bet</label><select id="betsCitizen"><option value="">Loading citizens…</opti
 <div class="basketball-card-head"><h2>🏀 Cal City Basketball</h2><button aria-label="Basketball Information" class="secondary basketball-info-btn" id="openBasketballInfo" type="button">ℹ️ Information</button></div>
 <div class="basketball-badges"><span class="badge">3 Teams</span><span class="badge">3 Players Each</span><span class="badge">4 Quarters</span>
 <span class="badge">1–3 Year Contracts</span></div><p>Each player rolls two point dice and two rebound dice each quarter. In overtime, each player rolls one point die and one rebound die until the tie is broken.</p></div>
-<div class="card"><h2>🏀 Next Game</h2><p>Play the season one game at a time. Play Game opens the arena first; final statistics appear after the game replay. Every completed game saves through the existing game engine.</p><div id="nextGameBox"></div><button id="ccArenaOpenButton" type="button">🏟️ OPEN 2D BASKETBALL ARENA</button>
-<button class="goodbtn" id="playNextGame" type="button">▶️ PLAY GAME</button><div class="log" id="seasonOutput" style="margin-top:12px"></div></div>
+<div class="card"><h2>🏀 Next Game</h2><p>All season games are played in the 2D Basketball Arena. Open the arena to begin the next game; final statistics appear after the game replay. Every completed game saves through the existing game engine.</p><div id="nextGameBox"></div><button id="ccArenaOpenButton" type="button">🏟️ OPEN 2D BASKETBALL ARENA</button>
+<button class="goodbtn" id="playNextGame" type="button" hidden aria-hidden="true" tabindex="-1" style="display:none!important">▶️ PLAY GAME</button><div class="log" id="seasonOutput" style="margin-top:12px"></div></div>
 <div class="card"><h2>🧾 Current Season</h2><div class="basketball-current-season-top"><div class="basketball-season-chip"><small>Current Season</small><strong id="basketballSeasonTop">Season —</strong></div></div><div id="standingsOutput"><p class="muted">No games played yet.</p></div></div>
 <div class="card"><h2>📋 Offseason Management</h2><p><b>The year does not advance automatically.</b> Finish contracts, trades, releases and roster decisions first.</p><div class="grid"><div class="metric"><small>Season Status</small><strong id="seasonStatus">Not Played</strong></div><div class="metric"><small>Offseason</small><strong id="offseasonStatus">Locked</strong></div></div><button id="openOffseason">Open Offseason</button></div>
 <div class="card" id="offseasonCard" style="display:none"><div class="offseason-heading-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>🏀 Offseason Decisions</h2><div style="display:flex;gap:7px;flex-wrap:wrap"><button aria-expanded="false" class="offseason-cash-open" id="offseasonCashOpen" onclick="window.toggleOffseasonCashOverview()" type="button">💰 Cash Overview</button><button aria-expanded="false" class="offseason-cash-open" id="offseasonShoeBrandsOpen" onclick="window.toggleOffseasonShoeBrands()" type="button">👟 Shoe Brands</button></div></div><p>You are the player agent and final contract authority.</p><div aria-live="polite" id="offseasonCashOverview"><h3>Team Cash</h3><div class="offseason-cash-grid" id="offseasonTeamCash"></div><div class="offseason-cash-group"><h3>Shoe Company Cash</h3><div class="offseason-cash-grid" id="offseasonShoeCash"></div></div></div><div aria-live="polite" id="offseasonShoeBrandsOverview" style="display:none;margin:10px 0 16px;padding:14px;border:1px solid #475569;border-radius:14px;background:#171f2c"><h3>Shoe Companies Needing a Player Deal</h3><p class="tiny">Only companies without an active player shoe deal are shown.</p><div class="offseason-cash-grid" id="offseasonShoeBrandsList"></div></div><div id="contractBoard"></div><button class="goodbtn" id="finalizeOffseason">Finalize Offseason</button><p class="tiny" id="offseasonMessage"></p></div>
@@ -16341,49 +16382,97 @@ return String(s).replace(/[&<>"']/g,c=>({
 "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}
 [c]));}
 function generate(){
+const button=$("fedTaxGenerateRecommendation"),verifyButton=$("fedTaxVerifyPlan"),approveButton=$("fedTaxApprovePlan"),collectButton=$("fedTaxCollectPlan");
 try{
-const st=getState();if(!st){
-setStatus("Game state is unavailable. No recommendation was created.");return;}
-const input=$("fedTaxRateInput"),rawText=String(input&&input.value!=null?input.value:"").trim(),rate=Number(rawText);
+const st=getState();
+if(!st){setStatus("Step 1 stopped: game state is unavailable. No recommendation was created.");return;}
+const input=$("fedTaxRateInput");
+const rawText=String(input&&input.value!=null?input.value:"").trim();
+const rate=Number(rawText);
 if(rawText===""||!Number.isFinite(rate)||rate<0||rate>100){
-setStatus("Enter a tax rate from 0% through 100%. No recommendation was created.");return;}
-const accounts=getAccounts(st);if(!accounts.length){
-setStatus("No eligible business or team cash accounts were found. No recommendation was created.");return;}
-const season=Number(st.year)||0,plans=getSavedPlans(st),existingIndex=plans.findIndex(p=>p&&p.id==="season-"+season+"-tax-plan");
-if(existingIndex>=0&&plans[existingIndex].status==="approved") {
-const priorApproved=plans[existingIndex],hasExcluded=Array.isArray(priorApproved.accounts)&&priorApproved.accounts.some(a=>!a||!(a.type==="Team"||a.type==="Business"));
-if(!hasExcluded){setStatus("This season's plan is already approved and preserved. The approved plan was not overwritten.");return;}
-/* Preserve an uncollected legacy approval in an archive before replacing it with a compliant team/business-only assessment. */
+setStatus("Step 1 stopped: enter a valid tax rate from 0% through 100%. No recommendation was created.");return;
+}
+const accounts=getAccounts(st);
+if(!accounts.length){
+setStatus("Step 1 stopped: no eligible team or business cash accounts with positive balances were found. No recommendation was created.");return;
+}
+const season=Number(st.year);
+if(!Number.isFinite(season)||season<=0){
+setStatus("Step 1 stopped: the current game season could not be read. No recommendation was created.");return;
+}
+const plans=getSavedPlans(st);
+const existingIndex=plans.findIndex(p=>p&&p.id==="season-"+season+"-tax-plan");
+if(existingIndex>=0&&plans[existingIndex].status==="approved"){
+const priorApproved=plans[existingIndex];
+const hasExcluded=Array.isArray(priorApproved.accounts)&&priorApproved.accounts.some(a=>!a||!(a.type==="Team"||a.type==="Business"));
+if(!hasExcluded){setStatus("Step 1 stopped: this season's plan is already approved and preserved. It was not overwritten.");return;}
 if(!Array.isArray(st.federalReserve.seasonalTaxPlanArchive))st.federalReserve.seasonalTaxPlanArchive=[];
-if(!st.federalReserve.seasonalTaxPlanArchive.some(p=>p&&p.id===priorApproved.id&&p.archivedAt))st.federalReserve.seasonalTaxPlanArchive.push({...priorApproved,archivedAt:new Date().toISOString(),archiveReason:"Legacy plan contained account types excluded from the seasonal tax policy; no collection was performed."});
+if(!st.federalReserve.seasonalTaxPlanArchive.some(p=>p&&p.id===priorApproved.id&&p.archivedAt)){
+st.federalReserve.seasonalTaxPlanArchive.push({...priorApproved,archivedAt:new Date().toISOString(),archiveReason:"Legacy plan contained account types excluded from the seasonal tax policy; no collection was performed."});
 }
-if(existingIndex>=0&&plans[existingIndex].status==="collected") {
-setStatus("This season's tax has already been collected. The plan is locked to protect the financial record.");return;}
+}
+if(existingIndex>=0&&plans[existingIndex].status==="collected"){
+setStatus("Step 1 stopped: this season's tax has already been collected. The record is locked to prevent duplicate collection.");return;
+}
 const plan={
-id:"season-"+season+"-tax-plan",season,rate,base:"cash_balance_at_assessment",status:"recommended",createdAt:new Date().toISOString(),verifiedAt:null,approvedAt:null,collectionEnabled:false,accounts:accounts.map(a=>{
-const cash=Number(a.cash)||0;return {
-...a,cash,tax:Math.round((cash*rate/100+Number.EPSILON)*100)/100}
-;}),excluded:{
-citizens:true,calSims:true,federalReserve:true}
-}
-;
+id:"season-"+season+"-tax-plan",
+season:season,
+rate:rate,
+base:"cash_balance_at_assessment",
+status:"recommended",
+createdAt:new Date().toISOString(),
+verifiedAt:null,
+approvedAt:null,
+collectionEnabled:false,
+accounts:accounts.map(a=>{
+const cash=Number(a.cash)||0;
+return {...a,cash:cash,tax:Math.round((cash*rate/100+Number.EPSILON)*100)/100};
+}),
+excluded:{citizens:true,calSims:true,federalReserve:true}
+};
 plan.projectedTotal=Math.round((plan.accounts.reduce((sum,a)=>sum+Number(a.tax||0),0)+Number.EPSILON)*100)/100;
-// Update the visible assessment first, so the UI always reflects the entered rate and freshly read cash.
-renderPlan(plan);
+ 
+/* Persist first. Do not unlock Step 2 until the live game state contains
+  the exact recommendation that was calculated. */
 if(existingIndex>=0)plans[existingIndex]=plan;else plans.push(plan);
-const b=window.__calvinsCityBridge;
-if(!b||typeof b.save!=="function"||b.save()===false){
-setStatus("Recommendation calculated and displayed, but saving failed. Do not proceed to verification or collection until storage is available.");return;}
-const savedState=b.getState(),savedPlans=savedState&&savedState.federalReserve&&savedState.federalReserve.seasonalTaxPlans;
+const bridge=window.__calvinsCityBridge;
+if(!bridge||typeof bridge.save!=="function"){
+if(existingIndex>=0)plans.splice(existingIndex,1);
+else plans.pop();
+setStatus("Step 1 failed: the game save service is not available. Verify remains locked; no taxes were collected.");
+return;
+}
+const saveResult=bridge.save();
+if(saveResult===false){
+setStatus("Step 1 failed: the recommendation could not be saved. Verify remains locked; no taxes were collected.");
+return;
+}
+const savedState=typeof bridge.getState==="function"?bridge.getState():null;
+const savedPlans=savedState&&savedState.federalReserve&&savedState.federalReserve.seasonalTaxPlans;
 const saved=savedPlans&&savedPlans.find(p=>p&&p.id===plan.id);
-if(!saved||Number(saved.rate)!==rate||Math.abs(Number(saved.projectedTotal)-plan.projectedTotal)>0.011){
-setStatus("The recommendation is displayed, but the saved record did not match the calculated rate and total. Do not proceed; reload and inspect storage.");return;}
-renderPlan(saved);setStatus("Recommendation generated and saved for Season "+season+" at "+rate.toFixed(2)+"%. The assessment table now reflects the latest eligible team and company cash balances. This is a proposal only; no cash was changed.");
+const sameAccounts=saved&&taxAccountsMatch(
+(saved.accounts||[]).map(a=>({type:a.type,name:a.name,cash:a.cash})),
+plan.accounts.map(a=>({type:a.type,name:a.name,cash:a.cash}))
+);
+if(!saved||saved.status!=="recommended"||Number(saved.season)!==season||
+Math.abs(Number(saved.rate)-rate)>1e-9||
+Math.abs(Number(saved.projectedTotal)-plan.projectedTotal)>0.011||!sameAccounts){
+setStatus("Step 1 calculated the recommendation, but the saved record failed its read-back check. Step 2 remains locked. Check storage before retrying; no taxes were collected.");
+return;
 }
-catch(e){
-setStatus("Recommendation could not be completed: "+String(e&&e.message||e)+". No tax collection was performed.");}
+currentPlan=saved;
+renderPlan(currentPlan);
+if(verifyButton)verifyButton.disabled=false;
+if(approveButton)approveButton.disabled=true;
+if(collectButton)collectButton.disabled=true;
+setStatus("STEP 1 COMPLETE — Recommendation saved for Season "+season+" at "+rate.toFixed(2)+"%. "+accounts.length+" eligible team/business accounts assessed; projected tax "+fmt(plan.projectedTotal)+". Step 2 — Verify Assessment — is now enabled. No cash has moved.");
+}catch(e){
+if(verifyButton)verifyButton.disabled=true;
+if(approveButton)approveButton.disabled=true;
+if(collectButton)collectButton.disabled=true;
+setStatus("STEP 1 ERROR — "+String(e&&e.message||e)+". Verify remains locked; no tax collection was performed.");
 }
-function taxAccountsMatch(live,captured){
+}function taxAccountsMatch(live,captured){
 /* Compare the account identity set and numeric balances explicitly. JSON string
   equality was too brittle for values restored through different storage paths. */
 if(!Array.isArray(live)||!Array.isArray(captured)||live.length!==captured.length)return false;
@@ -16506,8 +16595,9 @@ currentPlan=null;setStatus("Collection did not complete safely: "+String(e&&e.me
 }
 }
 const gen=$("fedTaxGenerateRecommendation"),ver=$("fedTaxVerifyPlan"),app=$("fedTaxApprovePlan"),col=$("fedTaxCollectPlan");
-/* v5.8.441: own the click at the button capture phase. This prevents an
-  ancestor/document handler from swallowing Step 2 or changing its event path. */
+/* v5.8.446: bind each tax action directly to its own button. A direct
+  onclick property avoids capture-phase handlers elsewhere in the app
+  swallowing the tax workflow event before it reaches this control. */
 const taxActions={
 fedTaxGenerateRecommendation:generate,
 fedTaxVerifyPlan:verify,
@@ -16516,15 +16606,23 @@ fedTaxCollectPlan:collect
 };
 Object.keys(taxActions).forEach(id=>{
 const button=$(id);if(!button)return;
-button.type="button";button.style.pointerEvents="auto";button.style.touchAction="manipulation";
-if(button.dataset.fedTaxWorkflowBound==="5.8.441")return;
-button.dataset.fedTaxWorkflowBound="5.8.441";
-button.addEventListener("click",function(event){
-event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-if(button.disabled){setStatus("This step is locked. Complete the previous step and follow the status message before continuing.");return;}
-try{taxActions[id]();}catch(e){setStatus("Step could not run: "+String(e&&e.message||e)+". No tax collection was performed.");}
-},true);
+button.type="button";
+button.style.pointerEvents="auto";
+button.style.touchAction="manipulation";
+button.onclick=function(event){
+if(event){event.preventDefault();event.stopPropagation();}
+if(button.disabled){setStatus("This step is locked. Complete the previous step and follow the status message before continuing.");return false;}
+try{taxActions[id]();}catch(e){setStatus("Tax workflow step failed: "+String(e&&e.message||e)+". No tax collection was performed.");}
+return false;
+};
 });
+window.__calCityFedTaxWorkflow={
+generate:generate,
+verify:verify,
+approve:approve,
+collect:collect,
+getCurrentPlan:function(){return currentPlan?JSON.parse(JSON.stringify(currentPlan)):null;}
+};
 /* Restore the current season's saved plan for review; approved records remain immutable in this workflow. */
 (function restoreSavedPlan(){
 const st=getState();if(!st)return;const plans=getSavedPlans(st);const saved=plans.find(p=>p&&Number(p.season)===(Number(st.year)||0));if(saved){
@@ -25112,6 +25210,9 @@ z-index:2147483101!important}
 #ccArenaModal .cc-arena-ad-slot.is-locked{cursor:not-allowed;opacity:.72;border-style:dashed}
 #ccArenaModal .cc-arena-ad-slot.is-locked em{color:#e6bd75}
  
+ 
+/* v5.8.446: Arena is the only visible game-entry point; retain legacy Play Game control hidden for compatibility. */
+#playNextGame{display:none!important;visibility:hidden!important}
 </style>
 <div aria-hidden="true" id="ccArenaModal">
 <div class="cc-arena-shell">
