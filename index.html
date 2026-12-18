@@ -600,7 +600,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.447</title>
+<title>Cal City 5.8.448</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -2555,7 +2555,7 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
  
 </head>
 <body>
-<header><h1>🏙️ Cal City — 5.8.447</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
+<header><h1>🏙️ Cal City — 5.8.448</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
 <main>
 <section class="screen active" id="home">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
@@ -11782,32 +11782,38 @@ team,pos,name:playerName(team,pos),...rollPlayer()}));return{
 team,players,score:players.reduce((a,p)=>a+p.pts,0),rebs:players.reduce((a,p)=>a+p.
 rebs,0)}
 }
-/* One independent 2% lottery per team, per completed game (not per shot).
-If selected, attach the single And-1 to one randomly selected made 2PT/3PT
-field goal from regulation or overtime. The one FT is recorded in the same
-scoring stream immediately after its basket and counts in official totals. */
+/* v5.8.448: Two independent 4% And-1 opportunities per team, per completed
+game, with a hard maximum of two. Each successful opportunity is attached to
+a different randomly selected made 2PT/3PT basket from regulation or overtime.
+The bonus FT is inserted immediately after its basket and included in official
+player, period, and team totals. */
 function maybeAddTeamGameAndOne(teamGame){
-if(!teamGame||Math.random()>=0.02)return false;
+if(!teamGame)return false;
+let added=0;
+for(let opportunity=0;opportunity<2;opportunity++){
+if(Math.random()>=0.04)continue;
 const candidates=[];
 (teamGame.players||[]).forEach(function(player,playerIndex){
 (player.quarters||[]).forEach(function(quarter,quarterIndex){
 (quarter.scoringEvents||[]).forEach(function(ev,eventIndex){
-if(ev&&ev.type==="fieldGoal"&&ev.made===true&&Number(ev.points)>0)candidates.push({player:player,playerIndex:playerIndex,period:"regulation",quarter:quarter,quarterIndex:quarterIndex,events:quarter.scoringEvents,eventIndex:eventIndex,event:ev});
+if(ev&&ev.type==="fieldGoal"&&ev.made===true&&Number(ev.points)>0&&!ev.andOne)candidates.push({player:player,playerIndex:playerIndex,period:"regulation",quarter:quarter,quarterIndex:quarterIndex,events:quarter.scoringEvents,eventIndex:eventIndex,event:ev});
 });
 });
 (player.overtime||[]).forEach(function(period,periodIndex){
 (period.scoringEvents||[]).forEach(function(ev,eventIndex){
-if(ev&&ev.type==="fieldGoal"&&ev.made===true&&Number(ev.points)>0)candidates.push({player:player,playerIndex:playerIndex,period:"overtime",quarter:period,quarterIndex:periodIndex,events:period.scoringEvents,eventIndex:eventIndex,event:ev});
+if(ev&&ev.type==="fieldGoal"&&ev.made===true&&Number(ev.points)>0&&!ev.andOne)candidates.push({player:player,playerIndex:playerIndex,period:"overtime",quarter:period,quarterIndex:periodIndex,events:period.scoringEvents,eventIndex:eventIndex,event:ev});
 });
 });
 });
-if(!candidates.length)return false;
+if(!candidates.length)continue;
 const chosen=candidates[Math.floor(Math.random()*candidates.length)],player=chosen.player,basket=chosen.event;
-const id="and1-"+String(teamGame.team||"team")+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+const id="and1-"+String(teamGame.team||"team")+"-"+Date.now()+"-"+opportunity+"-"+Math.random().toString(36).slice(2,7);
 basket.andOne=true;basket.andOneId=id;basket.foul="shooting";
 const ftMade=Math.random()<0.74;
 const ft={type:"freeThrow",shot:"freeThrow",points:ftMade?1:0,made:ftMade,attempt:1,trip:id,andOne:true,andOneId:id,possessionAfter:"opponent"};
-chosen.events.splice(chosen.events.indexOf(basket)+1,0,ft);
+const basketIndex=chosen.events.indexOf(basket);
+if(basketIndex<0)continue;
+chosen.events.splice(basketIndex+1,0,ft);
 player.pts=(Number(player.pts)||0)+(ftMade?1:0);
 player.fta=(Number(player.fta)||0)+1;
 if(ftMade)player.ftm=(Number(player.ftm)||0)+1;
@@ -11816,7 +11822,9 @@ chosen.quarter.fta=(Number(chosen.quarter.fta)||0)+1;
 if(ftMade)chosen.quarter.ftm=(Number(chosen.quarter.ftm)||0)+1;
 teamGame.score=(Number(teamGame.score)||0)+(ftMade?1:0);
 teamGame.andOnes=(Number(teamGame.andOnes)||0)+1;
-return true;
+added++;
+}
+return added>0;
 }
 function shoeCompanyHasActivePlayerDeal(company){
 const roster=state.roster||{
@@ -16595,7 +16603,7 @@ currentPlan=null;setStatus("Collection did not complete safely: "+String(e&&e.me
 }
 }
 const gen=$("fedTaxGenerateRecommendation"),ver=$("fedTaxVerifyPlan"),app=$("fedTaxApprovePlan"),col=$("fedTaxCollectPlan");
-/* v5.8.447: bind each tax action directly to its own button. A direct
+/* v5.8.448: bind each tax action directly to its own button. A direct
   onclick property avoids capture-phase handlers elsewhere in the app
   swallowing the tax workflow event before it reaches this control. */
 const taxActions={
@@ -25211,7 +25219,7 @@ z-index:2147483101!important}
 #ccArenaModal .cc-arena-ad-slot.is-locked em{color:#e6bd75}
  
  
-/* v5.8.447: Arena is the only visible game-entry point; retain legacy Play Game control hidden for compatibility. */
+/* v5.8.448: Arena is the only visible game-entry point; retain legacy Play Game control hidden for compatibility. */
 #playNextGame{display:none!important;visibility:hidden!important}
 </style>
 <div aria-hidden="true" id="ccArenaModal">
