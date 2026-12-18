@@ -106,8 +106,8 @@ window.addEventListener("click",function(ev){
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta content="5.8.434" name="calvins-city-build"/>
-<meta content="5.8.434" name="cal-city-arena-revision"/>
+<meta content="5.8.442" name="calvins-city-build"/>
+<meta content="5.8.442" name="cal-city-arena-revision"/>
 <script id="cc-app-health-diagnostics">
 /* v5.8.430 APP HEALTH DIAGNOSTICS.
   Read-only: observes startup, season display, navigation and scrolling.
@@ -201,6 +201,18 @@ renderPanel();
 function seasonIsPlaceholder(value){
 return !value||/^season\s*(—|-|…)?$/i.test(value)||/^(—|-|loading|undefined|null)$/i.test(value);
 }
+/* iOS Safari can report a small non-zero window.scrollY when its browser
+  chrome/visual viewport changes size. Do not flag that harmless offset.
+  Only report page scrolling when the document is genuinely scrollable and
+  the page offset is substantial; the app's own main scroller is separate. */
+function hasUnexpectedMobilePageScroll(s){
+if((window.innerWidth||0)>=760)return false;
+var root=document.documentElement,body=document.body;
+var documentHeight=Math.max(root?root.scrollHeight:0,body?body.scrollHeight:0);
+var viewportHeight=window.innerHeight||root&&root.clientHeight||0;
+var pageCanScroll=documentHeight>viewportHeight+80;
+return pageCanScroll&&Math.abs(Number(s.windowScrollY)||0)>80;
+}
 function checkStartup(delay){
 setTimeout(function(){
  var s=snapshot();
@@ -219,8 +231,8 @@ setTimeout(function(){
  if(s.mainExists&&s.mainClientHeight>0&&s.mainScrollHeight>s.mainClientHeight+8&&s.mainOverflowY!=="auto"&&s.mainOverflowY!=="scroll"){
   record("scroll container","The main app content is taller than its viewport but its overflow is not scrollable.",s);
  }
- if((window.innerWidth||0)<760&&Math.abs(s.windowScrollY)>2){
-  record("page scrolling","The page itself has moved on a narrow/mobile layout; the app shell is intended to keep scrolling inside the main content area.",s);
+ if(hasUnexpectedMobilePageScroll(s)){
+  record("page scrolling","The document itself has substantial scrolling on a mobile layout; the app shell is intended to keep scrolling inside the main content area.",s);
  }
 },delay);
 }
@@ -250,7 +262,7 @@ if(!s.storageReady)record("storage checkpoint","Storage is not marked ready.",s)
 if(s.navButtons<3||s.activeScreens!==1)record("navigation structure","Main navigation or active-screen structure is incomplete.",s);
 if(s.seasonText==="MISSING"||seasonIsPlaceholder(s.seasonText))record("season display","Season label is missing or still a placeholder.",s);
 if(s.mainExists&&s.mainClientHeight>0&&s.mainScrollHeight>s.mainClientHeight+8&&s.mainOverflowY!=="auto"&&s.mainOverflowY!=="scroll")record("scroll container","Main content cannot scroll inside its viewport.",s);
-if((window.innerWidth||0)<760&&Math.abs(s.windowScrollY)>2)record("page scrolling","The page itself is scrolling on a mobile layout.",s);
+if(hasUnexpectedMobilePageScroll(s))record("page scrolling","The document itself has substantial scrolling on a mobile layout.",s);
 if(!logs.length)record("health check passed","No startup, season, navigation-structure, or scrolling fault was detected by this check.",s);
 }
 window.addEventListener("error",function(e){
@@ -550,7 +562,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.441</title>
+<title>Cal City 5.8.442</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -2502,7 +2514,7 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
  
 </head>
 <body>
-<header><h1>🏙️ Cal City — 5.8.441</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
+<header><h1>🏙️ Cal City — 5.8.442</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
 <main>
 <section class="screen active" id="home">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
