@@ -34,7 +34,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta content="5.8.452" name="cal-city-build"/>
+<meta content="5.8.454" name="cal-city-build"/>
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -600,7 +600,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.452</title>
+<title>Cal City 5.8.454</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -2345,7 +2345,9 @@ padding-bottom:calc(var(--cc-nav-dock-height) + env(safe-area-inset-bottom) + 34
 }
 .nav{
 position:fixed!important;
-left:10px!important;
+z-index:2147483000!important;
+ pointer-events:auto!important;
+ left:10px!important;
 right:10px!important;
 bottom:calc(8px + env(safe-area-inset-bottom))!important;
 z-index:1000!important;
@@ -2427,6 +2429,7 @@ body > header {
   z-index: 110 !important;
 }
 body > main {
+  touch-action: pan-y pinch-zoom;
   position: relative !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
@@ -2441,7 +2444,8 @@ body > main {
 body > .nav {
   position: fixed !important;
   flex: 0 0 auto !important;
-  z-index: 1200 !important;
+  z-index: 2147483000 !important;
+  pointer-events: auto !important;
   background: #171a1f !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -3171,6 +3175,7 @@ Securities</small><strong id="fedTreasuryDueDisplay">0</strong></div>
 <div id="fedDealerLedger" style="overflow-x:auto"></div>
 <p aria-live="polite" class="tiny" id="fedDealerStatus" role="status">Dealer inventory is ready. No new dealer transaction has been made.</p>
 <p class="tiny">Accounting: legacy Treasury offerings and securities remain unchanged and continue to mature under their original terms. New dealer lots are separate. Fed acquisition and resale cash movements are recorded separately. Investor ownership follows each purchased lot; maturity payments go to the current recorded owner. The Rate Index records completed Fed dealer sales only.</p>
+<button class="secondary" data-fed-popup-close="fedTreasuryPopup" id="fedDealerDeskBottomClose" type="button" style="display:block;width:100%;min-height:52px;margin:18px 0 4px;padding:12px 16px;border:1px solid #8b98a8;border-radius:12px;font-size:16px;font-weight:800">Close Treasury Dealer Desk</button>
 </section>
 </div>
 </div>
@@ -3239,6 +3244,18 @@ Use !important inline display because the mobile popup stylesheet declares
 (function(){
 "use strict";
 const popupIds=["fedLedgerPopup","fedTaxPopup","fedTreasuryPopup","fedEconomicReviewPopup"];
+/* iOS Safari can mis-handle fixed-position dialogs nested inside the app's
+  overflow-scrolling <main>. Promote dialogs to direct body children so the
+  fixed Home / City / Markets dock remains a true sibling hit target. */
+function promoteFedPopupsToBody(){
+var body=document.body;
+if(!body)return;
+popupIds.forEach(function(id){
+var modal=document.getElementById(id);
+if(modal&&modal.parentElement!==body)body.appendChild(modal);
+});
+}
+promoteFedPopupsToBody();
 function setPopupVisible(modal,visible){
 if(!modal)return;
 if(visible){
@@ -23437,6 +23454,49 @@ catch(err){console.error("Federal Reserve popup could not close before navigatio
 }
 if(activateScreen(id)&&node.hasAttribute("data-navjump"))event.preventDefault();
 },true);
+ 
+/* v5.8.454: horizontal swipe navigation between Home, City, and Markets.
+  Vertical scrolling remains native. Gestures begun on controls, game surfaces,
+  horizontal scrollers, or while a modal is open are ignored. */
+(function installMainSwipeNavigation(){
+var main=document.querySelector("body > main");
+if(!main||main.dataset.ccSwipeNavBound==="1")return;
+main.dataset.ccSwipeNavBound="1";
+var pages=["home","city","markets"];
+var startX=null,startY=null,startTarget=null;
+function activeIndex(){
+var active=document.querySelector(".nav button[data-nav].active");
+var id=active&&active.getAttribute("data-nav");
+return pages.indexOf(id);
+}
+function blockedTarget(target){
+if(!target||!target.closest)return true;
+if(target.closest('input,textarea,select,button,a,[contenteditable="true"],[role="button"],canvas,video,audio,iframe,[data-no-swipe],.table-wrap,.table-responsive,.horizontal-scroll,.modal,.fed-tool-popup,.nav'))return true;
+var horizontal=target.closest('[style*="overflow-x"],[style*="overflow: auto"]');
+if(horizontal)return true;
+return false;
+}
+main.addEventListener("touchstart",function(event){
+if(!event.touches||event.touches.length!==1){startX=null;startY=null;return;}
+if(document.querySelector(".modal.show,.fed-tool-popup.show")){startX=null;startY=null;return;}
+var touch=event.touches[0];
+startX=touch.clientX;startY=touch.clientY;startTarget=event.target;
+},{passive:true});
+main.addEventListener("touchend",function(event){
+if(startX===null||!event.changedTouches||event.changedTouches.length!==1){startX=null;startY=null;return;}
+var touch=event.changedTouches[0],dx=touch.clientX-startX,dy=touch.clientY-startY;
+var target=startTarget;
+startX=null;startY=null;startTarget=null;
+if(blockedTarget(target))return;
+if(Math.abs(dx)<85||Math.abs(dx)<Math.abs(dy)*1.35)return;
+if(document.querySelector(".modal.show,.fed-tool-popup.show"))return;
+var index=activeIndex();
+if(index<0)return;
+var next=dx<0?Math.min(pages.length-1,index+1):Math.max(0,index-1);
+if(next!==index)activateScreen(pages[next]);
+},{passive:true});
+main.addEventListener("touchcancel",function(){startX=null;startY=null;startTarget=null;},{passive:true});
+})();
 function diagnose(){
 refreshReadOnlyHomeSummary();
 var nav=document.querySelector(".nav button[data-nav]");
