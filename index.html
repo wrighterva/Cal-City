@@ -1,6 +1,6 @@
 <!DOCTYPE html>
  
-<!-- CAL CITY v5.8.452: fixes navigation out of Federal Reserve sheets and retains swipe-dismissal repairs and tap-to-close handles for Retail Stores and Federal Reserve sheets; restores visible close controls and improves iOS gesture handling. No simulation, records, or storage changes. -->
+<!-- CAL CITY v5.8.460: fixes navigation out of Federal Reserve sheets and retains swipe-dismissal repairs and tap-to-close handles for Retail Stores and Federal Reserve sheets; restores visible close controls and improves iOS gesture handling. No simulation, records, or storage changes. -->
 <!-- CAL CITY v5.8.407: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
 <!-- CAL CITY v5.8.407: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
@@ -25220,7 +25220,7 @@ if(!modal||!canvas||modal.dataset.ccArenaReady==="2")return;
 modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
 /* v5.8.284: spectator playback is 25% slower than v5.8.250. Game-action timeline is 495,000 ms; official dice results, event order, scores and records are unchanged. */
-var play=document.getElementById("ccArenaPlay"),pauseButton=document.getElementById("ccArenaPause"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,pauseStartedAt=0,duration=651120,finished=false,paused=false,frameLoop=null;
+var play=document.getElementById("ccArenaPlay"),pauseButton=document.getElementById("ccArenaPause"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,pauseStartedAt=0,duration=723600,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
 Lions:"#17191f",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 /* Photorealistic arena background, embedded for reliable GitHub Pages loading. */
@@ -25899,7 +25899,7 @@ text(periodLabel,600,42,14,"#f3d39e","center");
 rect(565,53,70,2,"#8d9bad");
 var quarterIndex=Math.max(0,Math.min(3,Math.floor(progress*4)));
 var quarterProgress=progress>=1?1:(progress*4-quarterIndex);
-var quarterSeconds=Math.max(0,150*(1-quarterProgress));
+var quarterSeconds=Math.max(0,180*(1-quarterProgress));
 var clockMinutes=Math.floor(quarterSeconds/60);
 var clockWholeSeconds=Math.floor(quarterSeconds%60);
 var clockTenths=Math.floor((quarterSeconds-Math.floor(quarterSeconds))*10);
@@ -26001,7 +26001,10 @@ var reboundEvent={team:credit.team,player:credit.player,kind:"rebound",points:0,
 reboundPlayers:[credit],shotTeam:miss.team,shotSequence:miss.sequence,
 shotStyle:miss.shot,shotLocation:miss.location,shotQ:q,
 outletTarget:(credit.player+1+(Number(miss.sequence)||0)%2)%Math.max(1,(data.teams[credit.team].players||[]).length),
-outletMode:((Number(miss.sequence||0)+q+credit.team)%3===0?"pass":"dribble")};
+/* Offensive boards always use a visible outlet pass. Defensive boards
+  are secured by the rebounder, who advances the ball up court. */
+outletMode:credit.team===miss.team?"pass":"dribble",
+reboundDefender:(Number(miss.sequence||0)+q+miss.team)%Math.max(1,(data.teams[1-miss.team].players||[]).length)};
 var at=spacedEvents.indexOf(miss);
 spacedEvents.splice(at+1,0,reboundEvent);
 });
@@ -26010,7 +26013,9 @@ Only the team that secured the rebound receives the transition label. */
 var pendingFastBreakTeam=null;
 spacedEvents.forEach(function(ev,i){
 if(ev.kind==="rebound"){
-pendingFastBreakTeam=ev.team;
+/* Only a defensive rebound starts a transition break. An offensive
+  rebound must outlet the ball and flow into a fresh half-court set. */
+pendingFastBreakTeam=ev.team!==ev.shotTeam?ev.team:null;
 }else if(ev.kind==="possession"){
 if(pendingFastBreakTeam===ev.team){
 ev.fastBreak=true;
@@ -26311,21 +26316,40 @@ var reboundLane=role===0?0:(role===1?-1:1);
 var securedX=reboundRim+reboundDirection*(i===play.player?42:(role===0?105:145));
 var transitionX=reboundRim+reboundDirection*(i===play.player?310:(role===0?390:345));
 var transitionY=337+reboundLane*(role===0?0:95);
+var reboundDefender=Number.isInteger(play.reboundDefender)?play.reboundDefender:(play.player%3);
+var isOffensiveRebounder=ti===play.team&&i===play.player;
+var isDefensiveRebounder=ti!==play.team&&i===reboundDefender;
 if(phase<.43){
-x=mix(x,securedX,rb);
-y=mix(y,337+reboundLane*38,rb);
-if(ti===play.team&&i===play.player)y-=Math.sin(phase/.43*Math.PI)*31;
+if(isOffensiveRebounder){
+x=mix(x,securedX,rb);y=mix(y,337,rb);
+y-=Math.sin(phase/.43*Math.PI)*31;
+}else if(isDefensiveRebounder){
+x=mix(x,reboundRim-reboundDirection*72,rb);
+y=mix(y,337,rb);
+}else{
+/* The remaining four players stay spaced outside the rebound contest. */
+var holdX=ti===play.team?reboundRim-reboundDirection*205:reboundRim+reboundDirection*205;
+var holdY=role===0?337:(role===1?188:486);
+x=mix(x,holdX,rb*.42);y=mix(y,holdY,rb*.42);
+}
 }else{
 var advance=ease((phase-.43)/.57);
 if(ti===play.team){
 var isOutlet=play.outletMode==="pass"&&i===play.outletTarget;
+if(isOffensiveRebounder||isOutlet){
 var laneX=isOutlet?transitionX+reboundDirection*75:transitionX;
 x=mix(securedX,laneX,advance);
 y=mix(337+reboundLane*24,transitionY,advance);
 }else{
-var defensiveX=reboundRim+reboundDirection*420;
-x=mix(x,defensiveX+reboundDirection*(role===0?45:role===1?-55:55),advance);
-y=mix(y,337+reboundLane*82,advance);
+x=mix(x,reboundRim-reboundDirection*205,advance*.55);
+y=mix(y,role===1?188:486,advance*.55);
+}
+}else if(isDefensiveRebounder){
+x=mix(reboundRim-reboundDirection*72,reboundRim+reboundDirection*175,advance);
+y=mix(337,337+reboundLane*65,advance);
+}else{
+x=mix(x,reboundRim+reboundDirection*230,advance*.55);
+y=mix(y,role===1?188:486,advance*.55);
 }
 }
 }
@@ -26499,22 +26523,39 @@ var shotDirection=(play.shotTeam===0?1:-1)*(Number(play.shotQ)<2?1:-1);
 var reboundDirection=play.team===play.shotTeam?shotDirection:-shotDirection;
 var rebBasket=shotDirection>0?1084:116,box=ease(phase);
 var lane=role===0?0:(role===1?-1:1),attackDirection=reboundDirection;
+var reboundDefender=Number.isInteger(play.reboundDefender)?play.reboundDefender:(play.player%3);
+var isOffensiveRebounder=ti===play.team&&i===play.player;
+var isDefensiveRebounder=ti!==play.team&&i===reboundDefender;
 if(phase<.38){
-if(ti===play.team){
-x=mix(x,rebBasket-reboundDirection*(i===play.player?38:(role===0?95:145)),box);
-y=mix(y,337+lane*(i===play.player?10:58),box);
-if(i===play.player)y-=Math.sin(phase/.38*Math.PI)*31;
+if(isOffensiveRebounder){
+x=mix(x,rebBasket-reboundDirection*38,box);
+y=mix(y,337,box);
+y-=Math.sin(phase/.38*Math.PI)*31;
+}else if(isDefensiveRebounder){
+x=mix(x,rebBasket-reboundDirection*72,box);
+y=mix(y,337,box);
 }else{
-x=mix(x,rebBasket-reboundDirection*(role===0?125:175),box);
-y=mix(y,337+lane*48,box);
+/* Four non-contesting players hold perimeter spacing rather than crowding the rim. */
+var holdX=ti===play.team?rebBasket-reboundDirection*205:rebBasket+reboundDirection*205;
+var holdY=role===0?337:(role===1?188:486);
+x=mix(x,holdX,box*.42);y=mix(y,holdY,box*.42);
 }
 }else{
-/* After the catch, both teams flow up court instead of freezing at the rim. */
-var run=ease((phase-.38)/.62),startX=rebBasket-reboundDirection*(ti===play.team?55:150);
-var laneTarget=role===0?0:(role===1?-1:1);
-var advance=ti===play.team?(i===play.player?0:65+role*30):(role===0?155:215);
-x=mix(startX,startX+attackDirection*(i===play.player?410:advance),run);
-y=mix(337+laneTarget*38,337+laneTarget*(i===play.player?0:95),run);
+/* Only the rebounder and one opponent contest; the other players fan out for transition. */
+var run=ease((phase-.38)/.62),laneTarget=role===0?0:(role===1?-1:1);
+if(isOffensiveRebounder){
+var startX=rebBasket-reboundDirection*55;
+x=mix(startX,startX+attackDirection*410,run);
+y=mix(337,337+laneTarget*0,run);
+}else if(isDefensiveRebounder){
+var defenderStart=rebBasket-reboundDirection*72;
+x=mix(defenderStart,rebBasket+reboundDirection*175,run);
+y=mix(337,337+laneTarget*65,run);
+}else{
+var spreadX=ti===play.team?rebBasket-reboundDirection*205:rebBasket+reboundDirection*230;
+x=mix(x,spreadX,run*.55);
+y=mix(y,role===1?188:486,run*.55);
+}
 }
 }
 }
@@ -26633,6 +26674,19 @@ a.x=leftOutside.x;a.y=leftOutside.y;
 }
 });
 }
+}
+/* Final whistle reset: once regulation ends, bring all six players back
+  toward mid-court instead of leaving them frozen in their last half-court
+  offensive/defensive set. Teams remain separated and players keep lanes. */
+if(progress>=1){
+result.forEach(function(a){
+var laneY=[250,337,424];
+var teamCenter=a.ti===0?470:730;
+var laneOffset=(a.index-1)*92;
+a.x=teamCenter;
+a.y=laneY[a.index]||337;
+a.x+=laneOffset*.12;
+});
 }
 return result;
 }
@@ -26916,7 +26970,7 @@ ctx.restore();
 function drawFrame(data,elapsed){
 if(elapsed<3600){drawOpeningTipoff(data,elapsed);return;}
 elapsed-=3600;
-var progress=Math.min(1,elapsed/600000),q=Math.min(3,Math.floor(progress*4));
+var progress=Math.min(1,elapsed/720000),q=Math.min(3,Math.floor(progress*4));
 var plays=data._plays||(data._plays=buildPlays(data)),play=null,actionPhase=0,qProgress=0,previousTime=0;
 if(progress<1){
 qProgress=progress*4-q;
@@ -26947,7 +27001,10 @@ var isFreeThrow=!!(play&&play.kind==="possession"&&play.scoringType==="freeThrow
 drawRefereePair(elapsed,isFreeThrow,shooter,active.dir,active,handler,play,actionPhase,actors);
 actors.forEach(function(a){
 var actorAction="";
-if(play&&play.kind==="possession"){
+if(progress>=1){
+actorAction="";
+}
+else if(play&&play.kind==="possession"){
 var stage=actionPhase;
 if(a===handler)actorAction=stage<.25?"bringUp":stage<.49?"useScreen":stage<.69?"pass":"";
 if(a===screener&&stage>=.25&&stage<.69)actorAction="screen";
@@ -27237,7 +27294,7 @@ early reset while overtime remains to be shown. */
 if(!data||!data.winner||!Array.isArray(data.teams)||data.teams.length<2)return false;
 var a=Number(data.teams[0].score)||0,b=Number(data.teams[1].score)||0;
 if(a===b)return false;
-var progress=Math.max(0,Math.min(1,(elapsed-3600)/600000));
+var progress=Math.max(0,Math.min(1,(elapsed-3600)/720000));
 var finalPeriodProgress=progress>=1?1:Math.max(0,progress*4-3);
 var plays=data._plays||[];
 for(var i=0;i<plays.length;i++){
@@ -27267,8 +27324,8 @@ status.textContent=gameData.winner+" game complete. Final records are saved; pla
 },650);
 }
 function animate(data){
-gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now();if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out.";frameLoop=function(now){
-if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/600000)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
+gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now();if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out at a slower, consistent presentation pace.";frameLoop=function(now){
+if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/720000)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
 drawFrame(data,duration);
 if(gameFullyResolved(data,elapsed))completeGame();
 else{
@@ -27280,9 +27337,9 @@ animationId=requestAnimationFrame(frameLoop);
 function seek(progress,label){
 if(!gameData||finished)return;
 var elapsedNow=performance.now()-startedAt;
-var current=Math.max(0,Math.min(1,(elapsedNow-3600)/600000));
+var current=Math.max(0,Math.min(1,(elapsedNow-3600)/720000));
 var target=Math.max(current,Math.max(0,Math.min(1,progress)));
-var targetElapsed=3600+target*600000;
+var targetElapsed=3600+target*720000;
 startedAt=performance.now()-targetElapsed;
 if(animationId)cancelAnimationFrame(animationId);
 paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}drawFrame(gameData,targetElapsed);
@@ -27698,3 +27755,4 @@ document.addEventListener("click",e=>{const t=e.target;if(t.closest&&t.closest("
 <!-- v5.8.427: Restored known-good v5.8.425 procedural player drawing after v5.8.426 startup regression; removed external players/*.png dependency; retained team palettes, roster jersey numbers, existing ball rendering, shoes/shoes.png, and action-specific animation logic. Added more visible opposing arm swing during locomotion. -->
  
 <!-- v5.8.428: early navigation rescue runs outside deferred IndexedDB scripts; season label refreshes after adapter install; startup diagnostics no longer silently skip storage-not-ready state. -->
+\n<!-- v5.8.460: Defensive rebounds show the rebounder advancing the ball up court before transition offense; offensive rebounds always outlet-pass to a teammate and flow into a fresh half-court play, not a fast break. Quarter clock remains 3:00. -->\n\n<!-- v5.8.460: Final whistle formation reset returns all six players to spaced mid-court positions and clears active play/rebound sprite actions; quarter clock unchanged. -->\n
