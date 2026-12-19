@@ -1,7 +1,7 @@
 <!DOCTYPE html>
  
 <!-- CAL CITY v5.8.460: fixes navigation out of Federal Reserve sheets and retains swipe-dismissal repairs and tap-to-close handles for Retail Stores and Federal Reserve sheets; restores visible close controls and improves iOS gesture handling. No simulation, records, or storage changes. -->
-<!-- CAL CITY v5.8.465: CalBank popup is dynamically positioned below the sticky app header and above the fixed bottom navigation so its title and close control remain accessible on mobile. -->
+<!-- CAL CITY v5.8.466: CalBank popup uses consistent layout-viewport coordinates to fit fully between the app header and bottom navigation on iOS Safari. -->
 <!-- CAL CITY v5.8.407: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
 <!-- CAL CITY v5.8.407: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
@@ -2548,8 +2548,8 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
 </style>
  
  
-<style id="calbank-mobile-header-clearance-v58465">
-/* v5.8.465: JS measures the sticky app header and fixed bottom dock. Keep CalBank's own title/close row in the visible space between them. */
+<style id="calbank-mobile-header-clearance-v58466">
+/* v5.8.466: JS measures the sticky app header and fixed bottom dock in one coordinate system. */
 #cityCalBankPanel.calbank-popup-panel{
  box-sizing:border-box!important;
  max-height:none!important;
@@ -15657,25 +15657,39 @@ const panel=document.getElementById("cityCalBankPanel");
 if(!panel||panel.style.display==="none")return;
 const appHeader=document.querySelector("body > header")||document.querySelector("header");
 const bottomNav=document.querySelector(".nav");
-const viewportHeight=window.visualViewport?window.visualViewport.height:window.innerHeight;
-const headerBottom=appHeader?Math.max(0,appHeader.getBoundingClientRect().bottom):0;
-const navTop=bottomNav?bottomNav.getBoundingClientRect().top:viewportHeight;
-const top=Math.min(viewportHeight-120,Math.max(8,headerBottom+8));
-const bottom=Math.max(8,viewportHeight-navTop+8);
+/* Use one coordinate system throughout. Safari's visualViewport.height can
+  differ from getBoundingClientRect() coordinates when browser chrome is shown. */
+const viewportHeight=window.innerHeight||document.documentElement.clientHeight||0;
+const headerRect=appHeader?appHeader.getBoundingClientRect():null;
+const navRect=bottomNav?bottomNav.getBoundingClientRect():null;
+const headerBottom=headerRect?Math.max(0,Math.min(viewportHeight,headerRect.bottom)):0;
+const navTop=navRect?Math.max(0,Math.min(viewportHeight,navRect.top)):viewportHeight;
+const gap=8;
+const top=Math.min(Math.max(gap,headerBottom+gap),Math.max(gap,viewportHeight-gap-120));
+const bottom=Math.max(gap,viewportHeight-navTop+gap);
+panel.style.position="fixed";
 panel.style.top=top+"px";
 panel.style.bottom=bottom+"px";
 panel.style.left="50%";
 panel.style.right="auto";
 panel.style.transform="translateX(-50%)";
+panel.style.width="min(900px, 94vw)";
+panel.style.maxWidth="94vw";
 panel.style.maxHeight="none";
 panel.style.height="auto";
+panel.style.boxSizing="border-box";
+panel.style.overflowX="hidden";
 panel.style.overflowY="auto";
 panel.style.webkitOverflowScrolling="touch";
 }
 if(!window.__calBankPopupViewportHandler){
 window.__calBankPopupViewportHandler=true;
 window.addEventListener("resize",function(){positionCalBankPopup();},{passive:true});
-if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){positionCalBankPopup();},{passive:true});
+window.addEventListener("orientationchange",function(){requestAnimationFrame(positionCalBankPopup);},{passive:true});
+if(window.visualViewport){
+window.visualViewport.addEventListener("resize",function(){requestAnimationFrame(positionCalBankPopup);},{passive:true});
+window.visualViewport.addEventListener("scroll",function(){requestAnimationFrame(positionCalBankPopup);},{passive:true});
+}
 }
 function openCalBankPopup(){
 const panel=document.getElementById("cityCalBankPanel");
