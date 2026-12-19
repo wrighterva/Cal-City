@@ -23,7 +23,7 @@
 <!-- CAL CITY v5.8.308: 2% independent chance per team per completed game; one And-1 maximum per team per game, attached to a made 2PT/3PT basket. -->
 <!-- CAL CITY v5.8.306: sponsored arena ad slots are now tappable to change sponsors; prior deal history is retained and no automatic refund is made. -->
 <!-- CAL CITY v5.8.305: fixes championship-time arena brand-partner unlock and adds per-slot manual unlock confirmation. -->
-<!-- CAL CITY v5.8.462: Season Leaders and individual seasonal award tabs. CAL CITY — ARENA UPDATE v5.77.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.77.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
+<!-- CAL CITY v5.8.463: Season Leaders and individual seasonal award tabs. CAL CITY — ARENA UPDATE v5.77.0: photorealistic full-stadium background; player and ball animation remains visual-only. v5.77.0: aligned center-court markings, cleaned side-wall red marks, two animated referees, opening jump-ball sequence, free-throw referee handoffs, and foreground rim/net rendering. 3v3 isolation spacing and defender matchup tracking; visual-only offensive and defensive choreography. Previous v5.70.0: Direction-correct rebound possession; offensive rebounds continue toward the same basket, defensive rebounds transition toward the opposite basket; remove unreachable duplicate outlet-pass branch. Official recorded results and player statistics remain authoritative. Open Records now includes career FGM/FG%, 3PM/3P%, and FTM/FT% leaderboards. -->
 <!-- CAL CITY v5.8.296: adds pause/resume control to the arena Fast-forward section; pauses only the visual replay clock and leaves official dice results and records unchanged. -->
 <!-- CAL CITY v5.8.291: refined the existing Horns, High Pick-and-Roll, and Motion/Give-and-Go offensive playsets without adding duplicate play types; v5.8.289 rebound presentation update retained. Official dice-based results and statistics remain unchanged. -->
 <!-- CAL CITY v5.8.288: restores one shared Rims photographic arena for every matchup; keeps dynamic center-court home-team logo lookup and existing home-team accent; removes experimental Lions/Dunks stadium tint variations. -->
@@ -26010,31 +26010,6 @@ spacedEvents.splice(at+1,0,reboundEvent);
 });
 /* A defensive rebound can launch a fast break on the next possession.
 Only the team that secured the rebound receives the transition label. */
-/* v5.8.462 — A made basket or completed made free-throw trip must be
-followed by a visible baseline inbound before the receiving team advances.
-The inbound is a presentation event only; it creates no box-score stats. */
-var eventsWithInbounds=[];
-spacedEvents.forEach(function(ev,index){
-eventsWithInbounds.push(ev);
-if(ev.kind!=="possession"||!ev.made) return;
-var next=spacedEvents[index+1];
-var sameFreeThrowTrip=ev.scoringType==="freeThrow"&&next&&
-next.kind==="possession"&&next.scoringType==="freeThrow"&&
-next.team===ev.team&&next.trip===ev.trip;
-var madeFieldGoal=ev.scoringType!=="freeThrow"&&!ev.andOne;
-var completedMadeFreeThrow=ev.scoringType==="freeThrow"&&!sameFreeThrowTrip;
-if(!madeFieldGoal&&!completedMadeFreeThrow) return;
-var inboundTeam=1-ev.team;
-var inboundCount=Math.max(1,(data.teams[inboundTeam].players||[]).length);
-var inboundPasser=(Number(ev.sequence||0)+Number(ev.q||0))%inboundCount;
-var inboundTarget=(inboundPasser+1)%inboundCount;
-eventsWithInbounds.push({
-team:inboundTeam,player:inboundPasser,target:inboundTarget,
-kind:"inbound",made:true,shotTeam:ev.team,sequence:ev.sequence,
-q:q,localTime:0
-});
-});
-spacedEvents=eventsWithInbounds;
 var pendingFastBreakTeam=null;
 spacedEvents.forEach(function(ev,i){
 if(ev.kind==="rebound"){
@@ -26396,7 +26371,7 @@ var fbDefProgress=ease(Math.min(1,phase/.72));
 x=mix(x,fbTargetX,fbDefProgress);
 y=mix(y,fbTargetY,fbDefProgress);
 }else if(play&&play.team===attack&&play.kind==="possession"&&play.defenseType==="twoOneZone"){
-/* v5.8.462 — REACTIVE 2-1 ZONE:
+/* v5.8.463 — REACTIVE 2-1 ZONE:
   The middle defender protects the paint, then steps toward a ball-handler
   who penetrates. The two perimeter defenders split the nearest available
   offensive players and close out toward them, rather than holding fixed spots. */
@@ -26732,32 +26707,6 @@ a.x=leftOutside.x;a.y=leftOutside.y;
 }
 });
 }
-}
-/* Made-basket inbound: one player is out of bounds at the baseline,
-  a teammate presents as the receiver, and the other four run lanes. */
-if(play&&play.kind==="inbound"){
-var inboundDir=(play.team===0?1:-1)*(play.q<2?1:-1);
-var inboundBaseline=inboundDir>0?120:1080;
-var inboundReceiverX=inboundBaseline-inboundDir*125;
-var inboundAdvanceX=inboundBaseline-inboundDir*430;
-result.forEach(function(a){
-if(a.ti===play.team){
-if(a.index===play.player){
-a.x=inboundBaseline+(inboundDir>0?-18:18);
-a.y=337;
-}else if(a.index===play.target){
-var receiveProgress=ease(Math.max(0,Math.min(1,(phase-.35)/.65)));
-a.x=mix(inboundReceiverX,inboundAdvanceX,receiveProgress);
-a.y=337+(a.index===1?-62:62);
-}else{
-a.x=mix(inboundBaseline-inboundDir*210,inboundBaseline-inboundDir*470,ease(phase));
-a.y=a.index===1?190:484;
-}
-}else{
-a.x=inboundBaseline-inboundDir*(a.index===0?300:390);
-a.y=a.index===0?337:(a.index===1?215:459);
-}
-});
 }
 /* Final whistle reset: once regulation ends, bring all six players back
   toward mid-court instead of leaving them frozen in their last half-court
@@ -27099,10 +27048,6 @@ else if(play&&play.kind==="rebound"&&a.ti===play.team){
 if(a.index===play.player)actorAction=actionPhase<.22?"rebound":(actionPhase<.43?"reboundCatch":(play.outletMode==="pass"?"pass":"dribble"));
 else if(play.outletMode==="pass"&&a.index===play.outletTarget&&actionPhase>=.43)actorAction="receive";
 }
-else if(play&&play.kind==="inbound"&&a.ti===play.team){
-if(a.index===play.player)actorAction=actionPhase<.40?"":"pass";
-else if(a.index===play.target&&actionPhase>=.40)actorAction="receive";
-}
 else if(a===active&&play){
 actorAction=play.kind==="rebound"?"rebound":play.kind;}
 /* Simulation coordinates are mapped onto the perspective-correct court footprint. */
@@ -27199,23 +27144,6 @@ by=contactY-Math.sin(bounce*Math.PI*.78)*(22+(missStyle%2)*7)+bounce*bounce*(30+
 }
 }
 }
-else if(play.kind==="inbound"){
-var inboundDir=(play.team===0?1:-1)*(play.q<2?1:-1);
-var passer=actors.find(function(a){return a.ti===play.team&&a.index===play.player;})||active;
-var receiver=actors.find(function(a){return a.ti===play.team&&a.index===play.target;})||active;
-var baselineX=inboundDir>0?120:1080;
-if(phase<.40){
-bx=baselineX;by=337-24;
-}else if(phase<.68){
-var inboundT=(phase-.40)/.28,inboundEase=inboundT*inboundT*(3-2*inboundT);
-bx=baselineX+(receiver.x-baselineX)*inboundEase;
-by=313+(receiver.y-313)*inboundEase-34*Math.sin(inboundEase*Math.PI);
-}else{
-var bringT=(phase-.68)/.32,bringEase=bringT*bringT*(3-2*bringT);
-bx=receiver.x+inboundDir*18;
-by=receiver.y+5+Math.abs(Math.sin(bringT*Math.PI*3))*15;
-}
-}
 else if(play.kind==="rebound"){
 var reboundDir=(play.shotTeam===0?1:-1)*(Number(play.shotQ)<2?1:-1);
 var reboundHoopX=reboundDir>0?1075:125,reboundHoopY=275;
@@ -27255,7 +27183,7 @@ drawGameBall(0,0,Math.sin(elapsed/95)*.22);ctx.restore();
 drawGameBall(arenaX(bx),arenaY(by),Math.sin(elapsed/95)*.22);
 }
 drawRimForeground(bx,by,play,actionPhase,teamDir);
-var labels={possession:"POSSESSION",rebound:"REBOUND",inbound:"BASELINE INBOUND",overtime:"FINAL WHISTLE"};
+var labels={possession:"POSSESSION",rebound:"REBOUND",overtime:"FINAL WHISTLE"};
 if(play&&play.kind==="possession"){
 var playLabels={pickAndRoll:"PICK • ROLL • FINISH",giveAndGo:"PASS • CUT • RETURN",offBallScreen:"SCREEN • CURL • THREE",hornsMotion:"HORNS • READ • ATTACK",fiveOutMotion:"FIVE OUT • SPACE • DRIVE",postUpKick:"POST UP • KICK OUT",driveAndKick:"DRIVE • DRAW • KICK",backdoorCut:"BACKDOOR • CUT • FINISH"};
 if(play.andOne&&play.scoringType==="freeThrow")labels.possession="AND-1 • ONE FREE THROW";
@@ -27860,7 +27788,7 @@ document.addEventListener("click",e=>{const t=e.target;if(t.closest&&t.closest("
 <!-- v5.8.427: Restored known-good v5.8.425 procedural player drawing after v5.8.426 startup regression; removed external players/*.png dependency; retained team palettes, roster jersey numbers, existing ball rendering, shoes/shoes.png, and action-specific animation logic. Added more visible opposing arm swing during locomotion. -->
 
 <!-- v5.8.428: early navigation rescue runs outside deferred IndexedDB scripts; season label refreshes after adapter install; startup diagnostics no longer silently skip storage-not-ready state. -->
-\n<!-- v5.8.462: Adds baseline inbound sequences after made field goals and completed made free-throw trips, including and-one free throws; inbound is presentation-only and leaves official scoring/statistics unchanged. -->
+\n<!-- v5.8.463: Reverts baseline inbound sequences; returns made-shot and completed-free-throw transitions to the prior possession flow. -->
 <!-- v5.8.460: Defensive rebounds show the rebounder advancing the ball up court before transition offense; offensive rebounds always outlet-pass to a teammate and flow into a fresh half-court play, not a fast break. Quarter clock remains 3:00. -->
 
-<!-- v5.8.460: Final whistle formation reset returns all six players to spaced mid-court positions and clears active play/rebound sprite actions; quarter clock unchanged. -->\n
+<!-- v5.8.460: Final whistle formation reset returns all six players to spaced mid-court positions and clears active play/rebound sprite actions; quarter clock unchanged. -->\n\n<!-- v5.8.463: removes baseline inbound presentation events and related player/ball animations; preserves existing possession, free-throw, rebound, and 2-1 zone behavior. -->\n
