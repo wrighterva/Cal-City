@@ -1,6 +1,6 @@
 <!DOCTYPE html>
  
-<!-- CAL CITY v5.8.450: repairs swipe-down and tap-to-close handles for Retail Stores and Federal Reserve sheets; restores visible close controls and improves iOS gesture handling. No simulation, records, or storage changes. -->
+<!-- CAL CITY v5.8.452: fixes navigation out of Federal Reserve sheets and retains swipe-dismissal repairs and tap-to-close handles for Retail Stores and Federal Reserve sheets; restores visible close controls and improves iOS gesture handling. No simulation, records, or storage changes. -->
 <!-- CAL CITY v5.8.407: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
 <!-- CAL CITY v5.8.407: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
@@ -34,7 +34,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta content="5.8.451" name="cal-city-build"/>
+<meta content="5.8.452" name="cal-city-build"/>
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -600,7 +600,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.451</title>
+<title>Cal City 5.8.452</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -23421,13 +23421,20 @@ console.error("5.8.85 market refresh failed",e);}
 refreshReadOnlyHomeSummary();
 return true;
 }
-/* Capture phase makes navigation work even if the main app's own binding was
-interrupted by an earlier runtime exception. Existing handlers may still run. */
+/* Capture phase keeps navigation available even if a screen's normal binding
+was interrupted. If a Federal Reserve sheet is open, dismiss it BEFORE switching
+screens; otherwise its full-screen backdrop remains visible over the new screen
+and makes Home / City / Markets appear unresponsive. */
 document.addEventListener("click",function(event){
 var node=event.target&&event.target.closest?event.target.closest("[data-nav],[data-navjump]"):null;
 if(!node)return;
 var id=node.getAttribute("data-nav")||node.getAttribute("data-navjump");
 if(!id)return;
+var activeFedPopup=document.body&&document.body.dataset?document.body.dataset.fedPopupOpen:"";
+if(activeFedPopup&&typeof window.closeFedToolPopup==="function"){
+try{window.closeFedToolPopup(activeFedPopup);}
+catch(err){console.error("Federal Reserve popup could not close before navigation:",err);}
+}
 if(activateScreen(id)&&node.hasAttribute("data-navjump"))event.preventDefault();
 },true);
 function diagnose(){
