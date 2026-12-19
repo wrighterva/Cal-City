@@ -1,6 +1,7 @@
 <!DOCTYPE html>
  
 <!-- CAL CITY v5.8.460: fixes navigation out of Federal Reserve sheets and retains swipe-dismissal repairs and tap-to-close handles for Retail Stores and Federal Reserve sheets; restores visible close controls and improves iOS gesture handling. No simulation, records, or storage changes. -->
+<!-- CAL CITY v5.8.465: CalBank popup is dynamically positioned below the sticky app header and above the fixed bottom navigation so its title and close control remain accessible on mobile. -->
 <!-- CAL CITY v5.8.407: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
 <!-- CAL CITY v5.8.407: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
@@ -2546,6 +2547,25 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
 }
 </style>
  
+ 
+<style id="calbank-mobile-header-clearance-v58465">
+/* v5.8.465: JS measures the sticky app header and fixed bottom dock. Keep CalBank's own title/close row in the visible space between them. */
+#cityCalBankPanel.calbank-popup-panel{
+ box-sizing:border-box!important;
+ max-height:none!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain!important;
+ -webkit-overflow-scrolling:touch!important;
+ z-index:2147483001!important;
+}
+#cityCalBankPanel.calbank-popup-panel>.calbank-popup-header{
+ position:sticky!important;
+ top:0!important;
+ z-index:1002!important;
+ flex-shrink:0!important;
+}
+</style>
 </head>
 <body>
 <header><h1>🏙️ Cal City — 5.8.451</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
@@ -15632,10 +15652,36 @@ else bindContractVerifyModal();
 /* 4.17.105: Clean City controller.
 Arena buttons use ONLY their direct HTML onclick="openTeamPage(...)"
 action. No click/touchend handlers are attached to arena cards. */
+function positionCalBankPopup(){
+const panel=document.getElementById("cityCalBankPanel");
+if(!panel||panel.style.display==="none")return;
+const appHeader=document.querySelector("body > header")||document.querySelector("header");
+const bottomNav=document.querySelector(".nav");
+const viewportHeight=window.visualViewport?window.visualViewport.height:window.innerHeight;
+const headerBottom=appHeader?Math.max(0,appHeader.getBoundingClientRect().bottom):0;
+const navTop=bottomNav?bottomNav.getBoundingClientRect().top:viewportHeight;
+const top=Math.min(viewportHeight-120,Math.max(8,headerBottom+8));
+const bottom=Math.max(8,viewportHeight-navTop+8);
+panel.style.top=top+"px";
+panel.style.bottom=bottom+"px";
+panel.style.left="50%";
+panel.style.right="auto";
+panel.style.transform="translateX(-50%)";
+panel.style.maxHeight="none";
+panel.style.height="auto";
+panel.style.overflowY="auto";
+panel.style.webkitOverflowScrolling="touch";
+}
+if(!window.__calBankPopupViewportHandler){
+window.__calBankPopupViewportHandler=true;
+window.addEventListener("resize",function(){positionCalBankPopup();},{passive:true});
+if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){positionCalBankPopup();},{passive:true});
+}
 function openCalBankPopup(){
 const panel=document.getElementById("cityCalBankPanel");
 if(!panel)return;
 panel.style.display="block";
+positionCalBankPopup();
 panel.classList.remove("cc-slide-open");
 requestAnimationFrame(function(){
 requestAnimationFrame(function(){
