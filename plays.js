@@ -1,7 +1,7 @@
 /* Cal City play engine
- * Extracted from the arena engine. Keep gameplay logic here so index.html
- * only coordinates the play engine with the arena renderer.
- */
+* Extracted from the arena engine. Keep gameplay logic here so index.html
+* only coordinates the play engine with the arena renderer.
+*/
 (function(global){
 "use strict";
 function buildPlays(data){
@@ -24,11 +24,12 @@ var nextTeam=q%2,quarterEvents=[],guard=0;
 while((queues[0].length||queues[1].length)&&guard++<600){
 if(!queues[nextTeam].length)nextTeam=1-nextTeam;
 if(!queues[nextTeam].length)break;
-var ti=nextTeam,team=data.teams[ti],basket=queues[ti].shift(),count=Math.max(1,(team.players||[]).length),shooter=basket.player;
+var ti=nextTeam,team=data.teams[ti],basket=queues
+[ti].shift(),count=Math.max(1,(team.players||[]).length),shooter=basket.player;
 var handler=(shooter+1)%count,screener=(shooter+2)%count;
 var playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];
 /* Deterministic rotation: the possession sequence, quarter and team select
-   the set. The playbook is not randomly selected. */
+  the set. The playbook is not randomly selected. */
 var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
 ?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
 quarterEvents.push({team:ti,player:shooter,kind:"possession",shot:basket.shot,points:basket.points,
@@ -97,7 +98,7 @@ reboundPlayers:[credit],shotTeam:miss.team,shotSequence:miss.sequence,
 shotStyle:miss.shot,shotLocation:miss.location,shotQ:q,
 outletTarget:(credit.player+1+(Number(miss.sequence)||0)%2)%Math.max(1,(data.teams[credit.team].players||[]).length),
 /* Offensive boards always use a visible outlet pass. Defensive boards
-   are secured by the rebounder, who advances the ball up court. */
+  are secured by the rebounder, who advances the ball up court. */
 outletMode:credit.team===miss.team?"pass":"dribble",
 reboundDefender:(Number(miss.sequence||0)+q+miss.team)%Math.max(1,(data.teams[1-miss.team].players||[]).length)};
 var at=spacedEvents.indexOf(miss);
@@ -109,7 +110,7 @@ var pendingFastBreakTeam=null;
 spacedEvents.forEach(function(ev,i){
 if(ev.kind==="rebound"){
 /* Only a defensive rebound starts a transition break. An offensive
-   rebound must outlet the ball and flow into a fresh half-court set. */
+  rebound must outlet the ball and flow into a fresh half-court set. */
 pendingFastBreakTeam=ev.team!==ev.shotTeam?ev.team:null;
 }else if(ev.kind==="possession"){
 if(pendingFastBreakTeam===ev.team){
@@ -153,7 +154,7 @@ var mix=function(a,b,v){return a+(b-a)*ease(v);};
 var laneY=[337,220,454];
 var clampX=function(v){return Math.max(105,Math.min(1095,v));};
 var clampY=function(v){return Math.max(145,Math.min(535,v));};
-
+ 
 [attack,1-attack].forEach(function(ti){
 var team=data.teams[ti];
 var offense=ti===attack,teamDir=offense?baseDir:-baseDir;
@@ -169,7 +170,7 @@ x=startX;
 y=role===0?337:(role===1?210:465);
 if(role===1){x-=teamDir*24;y+=Math.sin(seconds*.45+ti)*5;}
 if(role===2){x+=teamDir*18;y-=Math.sin(seconds*.42+ti)*5;}
-
+ 
 if(play&&play.team===ti&&play.kind==="possession"){
 var handler=play.handler,screener=play.screener,shooter=play.player;
 var third=[0,1,2].filter(function(n){return n!==handler&&n!==screener;})[0];
@@ -177,235 +178,435 @@ var rimX=teamDir>0?1075:125,farCornerY=(play.sequence%2===0?505:169),nearCornerY
 var wingY=farCornerY===505?430:244,oppositeWingY=wingY===430?244:430;
 var topX=rimX-teamDir*430,screenX=rimX-teamDir*390,rollX=rimX-teamDir*105;
 var playType=play.playType||"pickAndRoll";
+var spotX,spotY;
 /* v5.8.437 — A regular half-court possession has three visible stages:
-  advance from the backcourt, establish the half-court set, then execute
-  the selected play. Fast breaks keep their existing continuous timing. */
+ advance from the backcourt, establish the half-court set, then execute
+ the selected play. Fast breaks keep their existing continuous timing. */
 var possessionPhase=playType==="fastBreak"?phase:Math.max(0,Math.min(1,(phase-.22)/.78));
 if(play.shot!=="freeThrow"&&playType!=="fastBreak"&&phase<.22){
 var bringProgress=ease(phase/.22);
 var backcourtX=teamDir>0?180:1020;
 var entryX=topX;
 if(i===handler){
- x=mix(backcourtX,entryX,bringProgress);y=337;
+x=mix(backcourtX,entryX,bringProgress);y=337;
 }else{
- var laneOffset=i===screener?-92:92;
- x=mix(backcourtX-teamDir*24,entryX-teamDir*laneOffset,bringProgress);
- y=mix(337,role===1?244:430,bringProgress);
+var laneOffset=i===screener?-92:92;
+x=mix(backcourtX-teamDir*laneOffset, i===screener?rimX-teamDir*520:rimX-teamDir*115,bringProgress);
+y=i===screener?244:430;
 }
+}else if(play.shot==="freeThrow"){
+var lineX=teamDir>0?800:400;
+x=i===shooter?lineX:(i===handler?lineX-teamDir*105:lineX-teamDir*165);
+y=i===shooter?337:(i===handler?285:389);
 }else if(playType==="fastBreak"){
-var breakProgress=ease(phase);
-var laneOffset=i===handler?0:(i===screener?-1:1);
-var start=teamDir>0?180:1020;
-var finish=teamDir>0?965:235;
-x=mix(start,finish,breakProgress);
-y=mix(337,337+laneOffset*102,breakProgress);
-if(i===shooter&&phase>.72){
-var gather=ease((phase-.72)/.28);
-x=mix(x,rimX-teamDir*55,gather);
-y=mix(y,337,gather);
+/* Fast break: handler advances first, teammates fill separate lanes,
+then attack the rim in a staggered sequence that remains easy to follow. */
+/* v5.8.435 — Start the follow-on fast break near the rebound's
+ advancing positions. This removes the visible retreat/reset toward
+ half court between securing the board and attacking. */
+var fbStartX=rimX-teamDir*310,fbLaneX=rimX-teamDir*205,fbFinishX=rimX-teamDir*72;
+var fbLaneY=i===handler?337:(i===screener?244:430);
+if(possessionPhase<.58){
+var fbAdvance=ease(possessionPhase/.58);
+if(i===handler){x=mix(fbStartX,fbLaneX,fbAdvance);y=337;}
+else{x=mix(fbStartX-teamDir*(i===screener?35:75),fbLaneX-teamDir*(i===screener?65:95),fbAdvance);y=fbLaneY;}
+}else{
+var fbFinish=ease((possessionPhase-.58)/.42);
+if(i===handler){x=mix(fbLaneX,fbFinishX,fbFinish);y=337;}
+else{x=mix(fbLaneX-teamDir*(i===screener?100:155),rimX-teamDir*(i===screener?125:190),fbFinish);y=mix(fbLaneY,fbLaneY+(i===screener?48:-48),fbFinish);}
 }
 }else if(playType==="isoDrive"){
+/* Isolation: the scorer controls the top, teammates clear to opposite
+corners and keep the driving lane open instead of following the ball. */
+var isoStartX=rimX-teamDir*445,isoDriveX=rimX-teamDir*92;
 if(i===shooter){
-var isoProgress=ease(possessionPhase);
-x=mix(topX,rimX-teamDir*72,isoProgress);
-y=mix(337,337+(role===1?-20:20),isoProgress);
-}else if(i===handler){
-x=mix(topX-teamDir*110,topX-teamDir*35,ease(possessionPhase));
-y=mix(244,337,ease(possessionPhase));
+if(possessionPhase<.24){x=isoStartX;y=337;}
+else if(possessionPhase<.70){
+var isoAttack=ease((possessionPhase-.24)/.46);
+x=mix(isoStartX,isoDriveX,isoAttack);
+y=mix(337,337+(play.sequence%2===0?-30:30)*Math.sin(isoAttack*Math.PI),isoAttack);
 }else{
-x=mix(topX-teamDir*250,topX-teamDir*190,ease(possessionPhase));
-y=mix(430,430,ease(possessionPhase));
+var isoFinish=ease((possessionPhase-.70)/.30);
+x=mix(isoDriveX,rimX-teamDir*42,isoFinish);y=337;
+}
+}else{
+x=rimX-teamDir*115+(i===handler?-teamDir*10:teamDir*10);
+y=i===screener?505:169;
 }
 }else if(playType==="pickAndRoll"){
-if(i===handler){
-x=mix(topX,screenX,ease(Math.min(1,possessionPhase/.58)));
-y=mix(337,337,ease(possessionPhase));
-}else if(i===screener){
-x=mix(screenX-teamDir*100,screenX,ease(Math.min(1,possessionPhase/.38)));
-y=mix(244,337,ease(Math.min(1,possessionPhase/.38)));
-var roll=ease(Math.max(0,(possessionPhase-.38)/.62));
-x=mix(screenX,rollX,roll);y=mix(337,337,roll);
+/* HIGH PICK-AND-ROLL: the screener arrives above the arc, makes contact,
+rolls hard down the lane, and the third player lifts as a kick-out outlet. */
+var pnrCornerX=rimX-teamDir*115,pnrSlotX=rimX-teamDir*355;
+if(possessionPhase<.20){
+var pnrSet=ease(possessionPhase/.20);
+if(i===handler){x=mix(topX,topX, pnrSet);y=337;}
+else if(i===screener){x=mix(topX-teamDir*105,screenX,pnrSet);y=mix(wingY,337,pnrSet);}
+else{x=mix(rimX-teamDir*520,pnrCornerX,pnrSet);y=farCornerY;}
+}else if(possessionPhase<.42){
+var pnrUse=ease((possessionPhase-.20)/.22);
+if(i===handler){x=mix(topX,topX+teamDir*95,pnrUse);y=mix(337,wingY===430?375:299,pnrUse);}
+else if(i===screener){x=screenX;y=337;}
+else{x=mix(pnrCornerX,pnrSlotX,pnrUse);y=mix(farCornerY,farCornerY===505?455:219,pnrUse);}
+}else if(possessionPhase<.70){
+var pnrRoll=ease((possessionPhase-.42)/.28);
+if(i===handler){x=mix(topX+teamDir*95,rimX-teamDir*190,pnrRoll);y=mix(wingY===430?375:299,337,pnrRoll);}
+else if(i===screener){x=mix(screenX,rollX,pnrRoll);y=mix(337,337+(farCornerY===505?1:-1)*28,pnrRoll);}
+else{x=pnrSlotX;y=farCornerY===505?455:219;}
 }else{
-x=mix(topX-teamDir*160,topX-teamDir*230,ease(possessionPhase));
-y=mix(430,nearCornerY,ease(possessionPhase));
+var pnrFinish=ease((possessionPhase-.70)/.30);
+if(i===handler){x=mix(rimX-teamDir*190,rimX-teamDir*90,pnrFinish);y=337;}
+else if(i===screener){x=mix(rollX,rimX-teamDir*48,pnrFinish);y=mix(337+(farCornerY===505?1:-1)*28,337,pnrFinish);}
+else{x=pnrSlotX;y=farCornerY===505?455:219;}
+}
+}else if(playType==="offBallScreen"||playType==="screenForThree"){
+/* Shooter curls tightly around a planted screener while the third player holds weak-side spacing. */
+var shooterStartX=rimX-teamDir*575,screenSpotX=rimX-teamDir*455,catchX=rimX-teamDir*345;
+if(possessionPhase<.25){
+var setupScreen=ease(possessionPhase/.25);
+if(i===shooter){x=shooterStartX;y=farCornerY;}
+else if(i===screener){x=mix(rimX-teamDir*520,screenSpotX,setupScreen);y=mix(wingY,wingY,setupScreen);}
+else{x=rimX-teamDir*115;y=nearCornerY;}
+}else if(possessionPhase<.53){
+var curl=ease((possessionPhase-.25)/.28);
+if(i===shooter){x=mix(shooterStartX,catchX,curl);y=mix(farCornerY,wingY,curl);}
+else if(i===screener){x=screenSpotX;y=wingY;}
+else{x=rimX-teamDir*115;y=nearCornerY;}
+}else if(possessionPhase<.78){
+var receive=ease((possessionPhase-.53)/.25);
+if(i===shooter){x=mix(catchX,play.shot==="three"?rimX-teamDir*390:rimX-teamDir*180,receive);y=mix(wingY,wingY,receive);}
+else if(i===screener){x=mix(screenSpotX,screenSpotX-teamDir*35,receive);y=mix(wingY,wingY+18,receive);}
+else{x=rimX-teamDir*115;y=nearCornerY;}
+}else{
+x=i===shooter?rimX-teamDir*390:(i===screener?screenSpotX-teamDir*35:rimX-teamDir*115);
+y=i===shooter?wingY:(i===screener?wingY+18:nearCornerY);
 }
 }else if(playType==="giveAndGo"){
-if(i===handler){
-x=mix(topX,topX-teamDir*115,ease(Math.min(1,possessionPhase/.35)));
-y=mix(337,337,ease(possessionPhase));
-}else if(i===shooter){
-var cut=ease(Math.max(0,(possessionPhase-.30)/.65));
-x=mix(topX-teamDir*100,rimX-teamDir*70,cut);
-y=mix(wingY,337,cut);
+/* MOTION / GIVE-AND-GO: pass to the wing, make a sharp basket cut,
+receive the return in stride; weak-side teammate drifts to a passing window. */
+var giveWingX=rimX-teamDir*405,giveReturnX=rimX-teamDir*95;
+if(possessionPhase<.27){
+var giveEntry=ease(possessionPhase/.27);
+if(i===handler){x=mix(topX,topX-teamDir*28,giveEntry);y=337;}
+else if(i===screener){x=mix(rimX-teamDir*555,giveWingX,giveEntry);y=mix(wingY,wingY,giveEntry);}
+else{x=rimX-teamDir*115;y=farCornerY;}
+}else if(possessionPhase<.64){
+var giveCut=ease((possessionPhase-.27)/.37);
+if(i===handler){x=mix(topX-teamDir*28,giveReturnX,giveCut);y=mix(337,337+(farCornerY===505?1:-1)*20,giveCut);}
+else if(i===screener){x=giveWingX;y=wingY;}
+else{x=mix(rimX-teamDir*115,rimX-teamDir*185,giveCut);y=mix(farCornerY,farCornerY===505?455:219,giveCut);}
 }else{
-x=mix(topX-teamDir*240,topX-teamDir*260,ease(possessionPhase));
-y=mix(nearCornerY,nearCornerY,ease(possessionPhase));
+var giveFinish=ease((possessionPhase-.64)/.36);
+if(i===handler){x=mix(giveReturnX,rimX-teamDir*48,giveFinish);y=mix(337+(farCornerY===505?1:-1)*20,337,giveFinish);}
+else if(i===screener){x=mix(giveWingX,rimX-teamDir*365,giveFinish);y=wingY;}
+else{x=rimX-teamDir*185;y=farCornerY===505?455:219;}
 }
-}else if(playType==="offBallScreen"){
-if(i===screener){
-var screenSet=ease(Math.min(1,possessionPhase/.38));
-x=mix(screenX-teamDir*95,screenX,screenSet);y=mix(244,337,screenSet);
-}else if(i===shooter){
-var curl=ease(Math.max(0,(possessionPhase-.28)/.72));
-x=mix(topX-teamDir*170,screenX-teamDir*15,curl);
-y=mix(wingY,337,curl);
-}else{
-x=mix(topX-teamDir*260,topX-teamDir*275,ease(possessionPhase));
-y=mix(nearCornerY,nearCornerY,ease(possessionPhase));
-}
-}else if(playType==="hornsMotion"){
-if(i===handler){
-x=mix(topX,topX-teamDir*45,ease(possessionPhase));y=337;
-}else if(i===screener){
-var hornsSet=ease(Math.min(1,possessionPhase/.30));
-x=mix(screenX-teamDir*30,screenX,hornsSet);y=mix(244,337,hornsSet);
-var hornsRoll=ease(Math.max(0,(possessionPhase-.30)/.70));
-x=mix(x,rollX,hornsRoll);y=mix(337,337,hornsRoll);
-}else{
-var hornsCut=ease(Math.max(0,(possessionPhase-.35)/.65));
-x=mix(topX-teamDir*235,topX-teamDir*120,hornsCut);
-y=mix(430,nearCornerY,hornsCut);
-}
-}else if(playType==="fiveOutMotion"){
-var orbit=ease(possessionPhase);
-if(i===handler){x=mix(topX,topX-teamDir*65,orbit);y=mix(337,337,orbit);}
-else if(i===screener){x=mix(screenX-teamDir*120,topX-teamDir*205,orbit);y=mix(244,nearCornerY,orbit);}
-else{x=mix(topX-teamDir*250,topX-teamDir*280,orbit);y=mix(430,farCornerY,orbit);}
 }else if(playType==="postUpKick"){
-if(i===shooter){
-var postSeal=ease(Math.min(1,possessionPhase/.42));
-x=mix(rimX-teamDir*190,rimX-teamDir*68,postSeal);
-y=mix(337,337,postSeal);
-}else if(i===handler){
-var postEntry=ease(Math.min(1,possessionPhase/.48));
-x=mix(topX,topX-teamDir*125,postEntry);
-y=mix(337,337,postEntry);
+/* THREE-PLAYER POST-UP AND KICK: the designated scorer seals near the
+  block, the handler feeds the post, and the third player stays spaced as
+  the kick-out option if the defense collapses. */
+var postEntryX=rimX-teamDir*135,postWingX=rimX-teamDir*390;
+var postY=farCornerY===505?390:284;
+if(possessionPhase<.24){
+var postSet=ease(possessionPhase/.24);
+if(i===handler){x=topX;y=337;}
+else if(i===shooter){x=mix(rimX-teamDir*420,postEntryX,postSet);y=mix(wingY,postY,postSet);}
+else{x=mix(rimX-teamDir*520,postWingX,postSet);y=farCornerY;}
+}else if(possessionPhase<.48){
+var postFeed=ease((possessionPhase-.24)/.24);
+if(i===handler){x=mix(topX,rimX-teamDir*300,postFeed);y=mix(337,337,postFeed);}
+else if(i===shooter){x=postEntryX;y=postY;}
+else{x=postWingX;y=farCornerY;}
+}else if(possessionPhase<.78){
+var postMove=ease((possessionPhase-.48)/.30);
+if(i===handler){x=mix(rimX-teamDir*300,rimX-teamDir*355,postMove);y=mix(337,farCornerY===505?430:244,postMove);}
+else if(i===shooter){x=mix(postEntryX,rimX-teamDir*48,postMove);y=mix(postY,337,postMove);}
+else{x=mix(postWingX,rimX-teamDir*300,postMove);y=farCornerY;}
 }else{
-var kickSpace=ease(Math.max(0,(possessionPhase-.42)/.58));
-x=mix(topX-teamDir*230,topX-teamDir*310,kickSpace);
-y=mix(nearCornerY,farCornerY,kickSpace);
+var postFinish=ease((possessionPhase-.78)/.22);
+if(i===shooter){x=mix(rimX-teamDir*48,rimX-teamDir*38,postFinish);y=337;}
+else if(i===handler){x=rimX-teamDir*355;y=farCornerY===505?430:244;}
+else{x=rimX-teamDir*300;y=farCornerY;}
 }
 }else if(playType==="driveAndKick"){
-if(i===handler){
-var drive=ease(Math.min(1,possessionPhase/.58));
-x=mix(topX,screenX-teamDir*25,drive);
-y=mix(337,337,drive);
-}else if(i===shooter){
-var kick=ease(Math.max(0,(possessionPhase-.48)/.52));
-x=mix(topX-teamDir*150,topX-teamDir*280,kick);
-y=mix(wingY,farCornerY,kick);
+/* THREE-PLAYER DRIVE AND KICK: handler attacks the gap, the scorer lifts
+  into a clean wing window, and the third player holds the weak-side corner. */
+var driveStartX=topX,driveFinishX=rimX-teamDir*105,kickSpotX=rimX-teamDir*385;
+if(possessionPhase<.25){
+var driveSet=ease(possessionPhase/.25);
+if(i===handler){x=driveStartX;y=337;}
+else if(i===shooter){x=mix(rimX-teamDir*520,kickSpotX,driveSet);y=mix(farCornerY,wingY,driveSet);}
+else{x=rimX-teamDir*115;y=nearCornerY;}
+}else if(possessionPhase<.66){
+var driveAttack=ease((possessionPhase-.25)/.41);
+if(i===handler){x=mix(driveStartX,driveFinishX,driveAttack);y=mix(337,337+(farCornerY===505?1:-1)*24,driveAttack);}
+else if(i===shooter){x=mix(kickSpotX,rimX-teamDir*355,driveAttack);y=wingY;}
+else{x=rimX-teamDir*115;y=nearCornerY;}
 }else{
-var lift=ease(Math.max(0,(possessionPhase-.50)/.50));
-x=mix(topX-teamDir*290,topX-teamDir*210,lift);
-y=mix(nearCornerY,nearCornerY,lift);
+var driveKick=ease((possessionPhase-.66)/.34);
+if(i===handler){x=mix(driveFinishX,rimX-teamDir*145,driveKick);y=337;}
+else if(i===shooter){x=mix(rimX-teamDir*355,rimX-teamDir*390,driveKick);y=wingY;}
+else{x=rimX-teamDir*115;y=nearCornerY;}
 }
 }else if(playType==="backdoorCut"){
-if(i===shooter){
-var backdoor=ease(Math.max(0,(possessionPhase-.28)/.72));
-x=mix(topX-teamDir*175,rimX-teamDir*75,backdoor);
-y=mix(wingY,337,backdoor);
-}else if(i===handler){
-var read=ease(Math.min(1,possessionPhase/.45));
-x=mix(topX,topX-teamDir*85,read);y=337;
+/* THREE-PLAYER BACKDOOR: the cutter sells the wing, then darts behind
+  the defender to the rim; handler delivers the pass and the third player
+  keeps the weak-side defender occupied with perimeter spacing. */
+var cutWingX=rimX-teamDir*405,cutRimX=rimX-teamDir*55;
+if(possessionPhase<.30){
+var cutSet=ease(possessionPhase/.30);
+if(i===handler){x=topX;y=337;}
+else if(i===shooter){x=mix(rimX-teamDir*540,cutWingX,cutSet);y=mix(farCornerY,wingY,cutSet);}
+else{x=rimX-teamDir*115;y=nearCornerY;}
+}else if(possessionPhase<.68){
+var cutGo=ease((possessionPhase-.30)/.38);
+if(i===handler){x=mix(topX,rimX-teamDir*315,cutGo);y=337;}
+else if(i===shooter){x=mix(cutWingX,cutRimX,cutGo);y=mix(wingY,337+(farCornerY===505?1:-1)*16,cutGo);}
+else{x=rimX-teamDir*115;y=nearCornerY;}
 }else{
-var weakSide=ease(Math.max(0,(possessionPhase-.35)/.65));
-x=mix(topX-teamDir*275,topX-teamDir*310,weakSide);
-y=mix(nearCornerY,farCornerY,weakSide);
+var cutFinish=ease((possessionPhase-.68)/.32);
+if(i===handler){x=mix(rimX-teamDir*315,rimX-teamDir*350,cutFinish);y=337;}
+else if(i===shooter){x=mix(cutRimX,rimX-teamDir*38,cutFinish);y=337;}
+else{x=rimX-teamDir*115;y=nearCornerY;}
 }
-}
+}else if(playType==="hornsMotion"){
+/* HORNS: handler starts high with the screener at an elbow. The elbow
+action flows into a handoff/drive while the third player holds weak-side width. */
+var hornsElbowX=rimX-teamDir*350,hornsElbowY=farCornerY===465?405:269;
+if(possessionPhase<.30){
+var hornsSet=ease(possessionPhase/.30);
+if(i===handler){x=topX;y=337;}
+else if(i===screener){x=mix(topX-teamDir*80,hornsElbowX,hornsSet);y=mix(wingY,hornsElbowY,hornsSet);}
+else{x=mix(rimX-teamDir*520,rimX-teamDir*115,hornsSet);y=farCornerY;}
+}else if(possessionPhase<.56){
+var hornsHandoff=ease((possessionPhase-.30)/.26);
+if(i===handler){x=mix(topX,hornsElbowX+teamDir*42,hornsHandoff);y=mix(337,hornsElbowY,hornsHandoff);}
+else if(i===screener){x=mix(hornsElbowX,hornsElbowX+teamDir*72,hornsHandoff);y=mix(hornsElbowY,337,hornsHandoff);}
+else{x=rimX-teamDir*115;y=farCornerY;}
+}else if(possessionPhase<.80){
+var hornsAttack=ease((possessionPhase-.56)/.24);
+ 
+if(i===handler){x=mix(hornsElbowX+teamDir*42,rimX-teamDir*155,hornsAttack);y=mix(hornsElbowY,337,hornsAttack);}
+else if(i===screener){x=mix(hornsElbowX+teamDir*72,rimX-teamDir*75,hornsAttack);y=mix(337,337,hornsAttack);}
+else{x=rimX-teamDir*115;y=farCornerY;}
 }else{
-x=mix(x,homeX+teamDir*150,Math.min(1,phase*.5));y=baseY+drift;
-}
-}else{
-/* Defense begins in a compact 2–1 shell: two perimeter defenders and
-   one paint protector. The middle defender reacts to penetration while
-   perimeter defenders close out toward the nearest shooters after a pass. */
-var basketX=teamDir>0?170:1030;
-var guardX=basketX-teamDir*430,wingX=basketX-teamDir*315,paintX=basketX-teamDir*205;
-var shellY=i===0?244:(i===1?430:337);
-x=i===2?paintX:guardX+(i===0?-18:18);
-y=shellY;
-if(play&&play.team===attack&&play.kind==="possession"&&play.scoringType!=="freeThrow"){
-var targetX=play.location==="leftCorner"?(teamDir>0?940:260):play.location==="rightCorner"?(teamDir>0?940:260):play.location==="leftWing"?(teamDir>0?825:375):play.location==="rightWing"?(teamDir>0?825:375):play.location==="topKey"?600:play.location==="leftElbow"?(teamDir>0?845:355):play.location==="rightElbow"?(teamDir>0?845:355):play.location==="leftMid"?(teamDir>0?845:355):play.location==="rightMid"?(teamDir>0?845:355):(teamDir>0?970:230);
-var targetY=play.location==="leftCorner"?505:play.location==="rightCorner"?169:play.location==="leftWing"?455:play.location==="rightWing"?219:play.location==="leftElbow"?400:play.location==="rightElbow"?274:play.location==="leftMid"?420:play.location==="rightMid"?254:337;
-var matchX=targetX,matchY=targetY;
-var assignedIndex=i;
-var handlerDef=assignedIndex===play.defender;
-var shooterDef=assignedIndex===play.player;
-var assignedX=targetX+(assignedIndex===0?-42:assignedIndex===1?42:0);
-var assignedY=assignedIndex===0?244:assignedIndex===1?430:337;
-var rimX=teamDir>0?1075:125;
-if(play.defenseType==="twoOneZone"){
-/* Two perimeter players remain wide; the middle defender protects the
-   lane and steps up when the ball handler drives. */
-if(i===2){
-var middleHomeX=paintX;
-var middleY=337;
-if(play.playType==="isoDrive"||play.playType==="fastBreak"||play.shot==="layup"){
-var driveReact=ease(Math.min(1,Math.max(0,(phase-.12)/.48)));
-x=mix(middleHomeX,rimX-teamDir*72,driveReact);
-y=mix(middleY,337,driveReact);
-}else{
-var middleSet=ease(Math.min(1,phase/.25));
-x=mix(middleHomeX,paintX+teamDir*28,middleSet);
-y=mix(middleY,337,middleSet);
+var hornsFinish=ease((possessionPhase-.80)/.20);
+if(i===handler){x=mix(rimX-teamDir*155,rimX-teamDir*85,hornsFinish);y=337;}
+else if(i===screener){x=mix(rimX-teamDir*75,rimX-teamDir*52,hornsFinish);y=337;}
+else{x=rimX-teamDir*115;y=farCornerY;}
 }
 }else{
-var perimeterSlot=i===0?0:1;
-var perimeterY=perimeterSlot===0?244:430;
-var passReact=ease(Math.max(0,(phase-.38)/.50));
-var closestSide=(play.location==="leftCorner"||play.location==="leftWing"||play.location==="leftElbow"||play.location==="leftMid")?0:
-(play.location==="rightCorner"||play.location==="rightWing"||play.location==="rightElbow"||play.location==="rightMid")?1:
-(play.location==="topKey"?perimeterSlot:(play.player%2));
-var contestTargetX=closestSide===perimeterSlot?targetX:guardX+(perimeterSlot===0?-18:18);
-var contestTargetY=closestSide===perimeterSlot?targetY:perimeterY;
-x=mix(guardX+(perimeterSlot===0?-18:18),contestTargetX,passReact);
-y=mix(perimeterY,contestTargetY,passReact);
+/* Three-player five-out spacing: top, wing and opposite wing remain separated. */
+var spread=ease(possessionPhase);
+var targets=[[topX,337],[rimX-teamDir*430,wingY],[rimX-teamDir*430,oppositeWingY]];
+var target=targets[i]||targets[0];
+x=mix(startX,target[0],spread);y=mix(role===0?337:(role===1?170:505),target[1],spread);
+}
+}else if(play&&play.kind==="rebound"){
+/* Rebound possession: secure at the missed-shot rim, then outlet/advance. */
+var rb=ease(phase);
+var shotDirection=(play.shotTeam===0?1:-1)*(Number(play.shotQ)<2?1:-1);
+/* Offensive boards retain the same attack direction; defensive boards reverse it. */
+var reboundDirection=play.team===play.shotTeam?shotDirection:-shotDirection;
+var reboundRim=shotDirection>0?1084:116;
+var reboundLane=role===0?0:(role===1?-1:1);
+var securedX=reboundRim+reboundDirection*(i===play.player?42:(role===0?105:145));
+var transitionX=reboundRim+reboundDirection*(i===play.player?310:(role===0?390:345));
+var transitionY=337+reboundLane*(role===0?0:95);
+var reboundDefender=Number.isInteger(play.reboundDefender)?play.reboundDefender:(play.player%3);
+var isOffensiveRebounder=ti===play.team&&i===play.player;
+var isDefensiveRebounder=ti!==play.team&&i===reboundDefender;
+if(phase<.43){
+if(isOffensiveRebounder){
+x=mix(x,securedX,rb);y=mix(y,337,rb);
+y-=Math.sin(phase/.43*Math.PI)*31;
+}else if(isDefensiveRebounder){
+x=mix(x,reboundRim-reboundDirection*72,rb);
+y=mix(y,337,rb);
+}else{
+/* The remaining four players stay spaced outside the rebound contest. */
+var holdX=ti===play.team?reboundRim-reboundDirection*205:reboundRim+reboundDirection*205;
+var holdY=role===0?337:(role===1?188:486);
+x=mix(x,holdX,rb*.42);y=mix(y,holdY,rb*.42);
 }
 }else{
-/* Man-to-man fallback retains the assigned matchup and on-ball help. */
-var defenderX=guardX+(i-1)*55;
-var defenderY=laneY[i];
-var matchupX=targetX+(i-1)*58;
-var matchupY=targetY+(i-1)*28;
-if(play.playType==="isoDrive"){
-var isOnBall=(i===play.defender);
-var isoHelpTarget=rimX-baseDir*(role===1?245:275);
-var isoHelpY=337+(role===1?-78:78);
-if(phase<.24){
-var isoMatch=ease(phase/.24);
-x=mix(x,matchX,isoMatch);y=mix(laneY[role],matchupY,isoMatch);
-}else if(isOnBall&&phase<.72){
-var contain=ease((phase-.24)/.48);
-x=mix(matchX,matchX+baseDir*22,contain);
-y=mix(matchupY,337+(matchupY-337)*.22,contain);
-}else if(isOnBall){
-var bodyUp=ease((phase-.72)/.28);
-x=mix(matchX+baseDir*22,rimX-baseDir*52,bodyUp);
-y=mix(matchupY,337,bodyUp);
+var advance=ease((phase-.43)/.57);
+if(ti===play.team){
+var isOutlet=play.outletMode==="pass"&&i===play.outletTarget;
+if(isOffensiveRebounder||isOutlet){
+var laneX=isOutlet?transitionX+reboundDirection*75:transitionX;
+x=mix(securedX,laneX,advance);
+y=mix(337+reboundLane*24,transitionY,advance);
 }else{
-var helpAmount=phase<.55?0:ease((phase-.55)/.45);
-x=mix(matchX,isoHelpTarget,helpAmount*.58);
-y=mix(matchupY,isoHelpY,helpAmount*.58);
+x=mix(x,reboundRim-reboundDirection*205,advance*.55);
+y=mix(y,role===1?188:486,advance*.55);
 }
-}else if(phase<.38){
-var slide=ease(phase/.38);
-x=mix(x,matchX,slide);
-y=mix(laneY[role],matchupY,slide);
-}else if(phase<.65){
-var help=ease((phase-.38)/.27);
-x=mix(matchX,rimX-baseDir*(role===0?220:role===1?315:285),help);
-y=mix(matchupY,337+(role-1)*42,help);
+}else if(isDefensiveRebounder){
+x=mix(reboundRim-reboundDirection*72,reboundRim+reboundDirection*175,advance);
+y=mix(337,337+reboundLane*65,advance);
 }else{
-var contest=ease((phase-.65)/.35);
-var target=play.location||"paint";
-var spotMap={leftCorner:[baseDir>0?940:260,505],rightCorner:[baseDir>0?940:260,169],
-leftWing:[baseDir>0?825:375,455],rightWing:[baseDir>0?825:375,219],topKey:[600,337],
-leftMid:[baseDir>0?845:355,420],rightMid:[baseDir>0?845:355,254],paint:[baseDir>0?970:230,337],
-leftElbow:[baseDir>0?850:350,400],rightElbow:[baseDir>0?850:350,274]};
-var shotTarget=spotMap[target]||spotMap.paint;
-if(i===play.defender){x=mix(rimX-baseDir*(role===0?220:role===1?315:285),shotTarget[0]-baseDir*18,contest);y=mix(337+(role-1)*42,shotTarget[1],contest);}
-else{x=mix(rimX-baseDir*(role===0?220:role===1?315:285),shotTarget[0]-baseDir*105,contest);y=mix(337+(role-1)*42,shotTarget[1]+(role-1)*34,contest);}
+x=mix(x,reboundRim+reboundDirection*230,advance*.55);
+y=mix(y,role===1?188:486,advance*.55);
+}
+}
+}
+}else{
+/* Defense stays between its matchup and the basket, then closes out or boxes out. */
+var defendBasket=baseDir>0?1030:170;
+/* Defenders occupy distinct lanes instead of collapsing around mid-court. */
+x=defendBasket-baseDir*(role===0?360:(role===1?520:500));
+y=role===0?337:(role===1?190:484);
+if(role===2)x-=baseDir*35;
+if(play&&play.team===attack&&play.kind==="possession"&&play.fastBreak){
+/* Transition defenders retreat to the basket side of their matchups. */
+var attackDir=baseDir,defenseRim=attackDir>0?1030:170;
+var fbDefender=result.find(function(a){return a.ti===play.team&&a.index===i;});
+var fbTargetX=fbDefender?fbDefender.x+attackDir*58:defenseRim-attackDir*300;
+fbTargetX=attackDir>0?Math.min(defenseRim-52,fbTargetX):Math.max(defenseRim+52,fbTargetX);
+var fbTargetY=fbDefender?fbDefender.y:laneY[role];
+var fbDefProgress=ease(Math.min(1,phase/.72));
+x=mix(x,fbTargetX,fbDefProgress);
+y=mix(y,fbTargetY,fbDefProgress);
+}else if(play&&play.team===attack&&play.kind==="possession"&&play.defenseType==="twoOneZone"){
+/* v5.8.463 — REACTIVE 2-1 ZONE:
+  The middle defender protects the paint, then steps toward a ball-handler
+  who penetrates. The two perimeter defenders split the nearest available
+  offensive players and close out toward them, rather than holding fixed spots. */
+var zoneRimX=baseDir>0?1030:170;
+var zoneTopX=zoneRimX-baseDir*305;
+var zoneWingY=i===0?238:436;
+var zoneAnchorX=zoneRimX-baseDir*118;
+var zoneAnchorY=337;
+var zoneBallActor=result.find(function(a){return a.ti===play.team&&a.index===play.handler;});
+var zoneOffense=result.filter(function(a){return a.ti===play.team;});
+var zoneBallDistance=zoneBallActor?Math.abs(zoneRimX-zoneBallActor.x):999;
+/* A drive is recognized when the handler penetrates the paint-side lane. */
+var zoneIsDrive=!!zoneBallActor&&phase>.28&&zoneBallDistance<330&&Math.abs(zoneBallActor.y-337)<155;
+var zoneDriveProgress=ease(Math.min(1,Math.max(0,(phase-.28)/.48)));
+if(role===2){
+ /* The middle defender leaves the anchor only to help on the actual drive. */
+ x=zoneAnchorX;
+ y=zoneAnchorY;
+ if(zoneIsDrive){
+   var helpX=zoneBallActor.x-baseDir*42;
+   var helpY=zoneBallActor.y+(zoneBallActor.y<337?18:-18);
+   x=mix(zoneAnchorX,helpX,zoneDriveProgress*.88);
+   y=mix(zoneAnchorY,helpY,zoneDriveProgress*.88);
+ }
+}else{
+ /* On a drive, leave the handler to the middle helper. Otherwise, each
+    perimeter defender closes out to the nearest unclaimed attacker. */
+ var zoneCandidates=zoneOffense.filter(function(a){return !zoneIsDrive||!zoneBallActor||a.index!==zoneBallActor.index;});
+ if(!zoneCandidates.length)zoneCandidates=zoneOffense.slice();
+ var zoneDefenderHomes=[{x:zoneTopX,y:238},{x:zoneTopX,y:436}];
+ var zoneHome=zoneDefenderHomes[role]||zoneDefenderHomes[0];
+ var zoneAssigned=null;
+ var zoneBest=Infinity;
+ zoneCandidates.forEach(function(candidate){
+   var dx=candidate.x-zoneHome.x,dy=candidate.y-zoneHome.y;
+   var distance=dx*dx+dy*dy;
+   /* Role 1 avoids the player already assigned to role 0. */
+   if(role===1){
+     var otherHome=zoneDefenderHomes[0],otherBest=Infinity,otherAssigned=null;
+     zoneCandidates.forEach(function(other){
+       var odx=other.x-otherHome.x,ody=other.y-otherHome.y,od=odx*odx+ody*ody;
+       if(od<otherBest){otherBest=od;otherAssigned=other;}
+     });
+     if(otherAssigned&&candidate.index===otherAssigned.index&&zoneCandidates.length>1)return;
+   }
+   if(distance<zoneBest){zoneBest=distance;zoneAssigned=candidate;}
+ });
+ var markX=zoneAssigned?zoneAssigned.x-baseDir*34:zoneTopX;
+ var markY=zoneAssigned?zoneAssigned.y:zoneWingY;
+ var closeout=ease(Math.min(1,Math.max(0,(phase-.12)/.58)));
+ x=mix(zoneHome.x,markX,closeout);
+ y=mix(zoneHome.y,markY,closeout);
+}
+}else if(play&&play.team===attack&&play.kind==="possession"){
+var rimX=baseDir>0?1030:170;
+var offenseTeam=data.teams[play.team],offenseCount=(offenseTeam.players||[]).length;
+var matchupIndex=(i<offenseCount?i:role)%Math.max(1,offenseCount);
+var offenseActor=result.find(function(a){return a.ti===play.team&&a.index===matchupIndex;});
+var matchX=offenseActor?offenseActor.x+baseDir*34:rimX-baseDir*360;
+var matchupY=offenseActor?offenseActor.y:laneY[role];
+if(play.shot==="freeThrow"){
+var ftLine=baseDir>0?800:400;
+x=ftLine+baseDir*(role===0?52:role===1?88:125);
+y=role===0?278:(role===1?396:337);
+}else if(["pickAndRoll","hornsMotion","giveAndGo","postUpKick","driveAndKick","backdoorCut"].indexOf(play.playType)>=0){
+/* Set-aware man defense: defenders stay attached to their assigned
+offensive player, navigate the screen/cut, and help only when the
+action requires it. This changes positioning/animation only. */
+var setType=play.playType;
+var assignedIndex=matchupIndex;
+var assignedActor=result.find(function(a){return a.ti===play.team&&a.index===assignedIndex;});
+var handlerDef=(assignedIndex===play.handler);
+var screenerDef=(assignedIndex===play.screener);
+var cutterDef=(assignedIndex===play.player);
+var assignedX=assignedActor?assignedActor.x:matchX+baseDir*34;
+var assignedY=assignedActor?assignedActor.y:matchupY;
+var goalSideX=assignedX-teamDir*27;
+var phaseEase=ease(Math.min(1,phase/.22));
+if(setType==="pickAndRoll"){
+if(phase<.20){
+x=mix(x,goalSideX,phaseEase);y=mix(y,assignedY,phaseEase);
+}else if(phase<.42){
+var pnrScreen=ease((phase-.20)/.22);
+if(handlerDef){
+/* On-ball defender goes over the high screen and trails the guard. */
+x=mix(goalSideX,assignedX-teamDir*48,pnrScreen);
+y=mix(assignedY,assignedY+(assignedY<337?22:-22),pnrScreen);
+}else if(screenerDef){
+/* Screen defender steps up to contain the drive before recovering. */
+x=mix(goalSideX,assignedX-teamDir*68,pnrScreen);
+y=mix(assignedY,337,pnrScreen);
+}else{x=mix(x,goalSideX,pnrScreen);y=mix(y,assignedY,pnrScreen);}
+}else if(phase<.70){
+var pnrRecover=ease((phase-.42)/.28);
+if(screenerDef){
+/* Recover with the rolling screener toward the paint. */
+x=mix(assignedX-teamDir*68,goalSideX,pnrRecover);
+y=mix(337,assignedY,pnrRecover);
+}else if(handlerDef){
+x=mix(assignedX-teamDir*48,goalSideX,pnrRecover);
+y=mix(assignedY+(assignedY<337?22:-22),assignedY,pnrRecover);
+}else{x=mix(x,goalSideX,pnrRecover);y=mix(y,assignedY,pnrRecover);}
+}else{
+var pnrClose=ease((phase-.70)/.30);
+var closeTarget=assignedIndex===play.player?[assignedX-teamDir*18,assignedY]:[assignedX-teamDir*34,assignedY];
+x=mix(goalSideX,closeTarget[0],pnrClose);y=mix(assignedY,closeTarget[1],pnrClose);
+}
+}else if(setType==="hornsMotion"){
+if(phase<.30){
+x=mix(x,goalSideX,ease(phase/.30));y=mix(y,assignedY,ease(phase/.30));
+}else if(phase<.56){
+var hornsAction=ease((phase-.30)/.26);
+if(handlerDef){x=mix(goalSideX,assignedX-teamDir*38,hornsAction);y=mix(assignedY,337,hornsAction);}
+else if(screenerDef){x=mix(goalSideX,assignedX-teamDir*58,hornsAction);y=mix(assignedY,337+(assignedY<337?18:-18),hornsAction);}
+else{x=mix(x,goalSideX,hornsAction);y=mix(y,assignedY,hornsAction);}
+}else{
+var hornsRecover=ease((phase-.56)/.44);
+x=mix(matchX,goalSideX,hornsRecover);y=mix(matchupY,assignedY,hornsRecover);
+if(assignedIndex===play.player&&phase>.80){x=mix(x,assignedX-teamDir*18,ease((phase-.80)/.20));}
+}
+}else if(setType==="giveAndGo"){
+/* Give-and-go: deny the return lane, then turn and chase the cutter. */
+if(phase<.27){x=mix(x,goalSideX,ease(phase/.27));y=mix(y,assignedY,ease(phase/.27));}
+else if(phase<.64){var giveDefense=ease((phase-.27)/.37);if(handlerDef){x=mix(goalSideX,assignedX-teamDir*22,giveDefense);y=mix(assignedY,assignedY+(assignedY<337?12:-12),giveDefense);}else if(screenerDef){x=mix(goalSideX,assignedX-teamDir*42,giveDefense);y=assignedY;}else{x=mix(x,goalSideX,giveDefense);y=mix(y,assignedY,giveDefense);}}
+else{var giveChase=ease((phase-.64)/.36);x=mix(goalSideX,assignedX-teamDir*18,giveChase);y=mix(assignedY,assignedY,giveChase);}
+}else if(setType==="postUpKick"){
+/* Post defender fronts/leans on the low-post scorer; weak-side defender
+  shades toward the passing lane without abandoning the perimeter. */
+if(assignedIndex===play.player){var postBody=ease(Math.min(1,phase/.72));x=mix(goalSideX,assignedX-teamDir*34,postBody);y=mix(assignedY,assignedY+(assignedY<337?14:-14),postBody);}
+else if(phase>.48&&assignedIndex!==play.handler){var postHelp=ease((phase-.48)/.32);x=mix(goalSideX,assignedX-teamDir*52,postHelp*.55);y=mix(assignedY,assignedY+(assignedY<337?18:-18),postHelp*.55);}
+else{x=mix(x,goalSideX,ease(Math.min(1,phase/.30)));y=mix(y,assignedY,ease(Math.min(1,phase/.30)));}
+}else if(setType==="driveAndKick"){
+if(handlerDef&&phase<.68){var driveContain=ease(phase/.68);x=mix(goalSideX,assignedX+teamDir*24,driveContain);y=mix(assignedY,337,driveContain);}
+else if(phase>=.48&&assignedIndex!==play.player){var kickClose=ease((phase-.48)/.42);x=mix(goalSideX,assignedX-teamDir*28,kickClose);y=mix(assignedY,assignedY,kickClose);}
+else{x=mix(x,goalSideX,ease(Math.min(1,phase/.35)));y=mix(y,assignedY,ease(Math.min(1,phase/.35)));}
+}else if(setType==="backdoorCut"){
+if(assignedIndex===play.player&&phase>=.30){var cutChase=ease(Math.min(1,(phase-.30)/.58));x=mix(goalSideX,assignedX-teamDir*18,cutChase);y=mix(assignedY,assignedY,cutChase);}
+else if(handlerDef){var denyPass=ease(Math.min(1,phase/.68));x=mix(goalSideX,assignedX-teamDir*30,denyPass);y=mix(assignedY,337,denyPass);}
+else{x=mix(x,goalSideX,ease(Math.min(1,phase/.35)));y=mix(y,assignedY,ease(Math.min(1,phase/.35)));}
 }
 }else if(play.playType==="isoDrive"){
 var isOnBall=(i===play.defender);
@@ -446,108 +647,44 @@ var shotTarget=spotMap[target]||spotMap.paint;
 if(i===play.defender){x=mix(rimX-baseDir*(role===0?220:role===1?315:285),shotTarget[0]-baseDir*18,contest);y=mix(337+(role-1)*42,shotTarget[1],contest);}
 else{x=mix(rimX-baseDir*(role===0?220:role===1?315:285),shotTarget[0]-baseDir*105,contest);y=mix(337+(role-1)*42,shotTarget[1]+(role-1)*34,contest);}
 }
-}else if(play.playType==="pickAndRoll"){
-if(handlerDef&&phase<.68){var hedge=ease(phase/.68);x=mix(defenderX,defenderX+teamDir*35,hedge);y=mix(defenderY,337,hedge);}
-else if(phase>=.42&&shooterDef){var tagRoll=ease((phase-.42)/.58);x=mix(defenderX,defenderX-teamDir*52,tagRoll);y=mix(defenderY,337,tagRoll);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.30)));y=mix(y,defenderY,ease(Math.min(1,phase/.30)));}
-}else if(play.playType==="giveAndGo"){
-if(handlerDef&&phase<.70){var deny=ease(phase/.70);x=mix(defenderX,defenderX+teamDir*28,deny);y=mix(defenderY,337,deny);}
-else if(shooterDef&&phase>=.28){var chase=ease((phase-.28)/.72);x=mix(defenderX,defenderX-teamDir*42,chase);y=mix(defenderY,337,chase);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.32)));y=mix(y,defenderY,ease(Math.min(1,phase/.32)));}
-}else if(play.playType==="offBallScreen"){
-if(shooterDef&&phase>=.28){var trail=ease((phase-.28)/.72);x=mix(defenderX,defenderX-teamDir*55,trail);y=mix(defenderY,defenderY+18,trail);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.34)));y=mix(y,defenderY,ease(Math.min(1,phase/.34)));}
-}else if(play.playType==="hornsMotion"){
-if(handlerDef&&phase<.72){var hedgeHorns=ease(phase/.72);x=mix(defenderX,defenderX+teamDir*34,hedgeHorns);y=mix(defenderY,337,hedgeHorns);}
-else if(shooterDef&&phase>=.35){var hornsTag=ease((phase-.35)/.65);x=mix(defenderX,defenderX-teamDir*48,hornsTag);y=mix(defenderY,337,hornsTag);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.32)));y=mix(y,defenderY,ease(Math.min(1,phase/.32)));}
-}else if(play.playType==="fiveOutMotion"){
-if(handlerDef&&phase<.72){var fiveHedge=ease(phase/.72);x=mix(defenderX,defenderX+teamDir*30,fiveHedge);y=mix(defenderY,337,fiveHedge);}
-else if(shooterDef&&phase>=.32){var fiveChase=ease((phase-.32)/.68);x=mix(defenderX,defenderX-teamDir*45,fiveChase);y=mix(defenderY,defenderY+20,fiveChase);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.32)));y=mix(y,defenderY,ease(Math.min(1,phase/.32)));}
-}else if(play.playType==="postUpKick"){
-if(shooterDef&&phase<.72){var postDef=ease(phase/.72);x=mix(defenderX,defenderX-teamDir*52,postDef);y=mix(defenderY,337,postDef);}
-else if(phase>=.42&&handlerDef){var postHelp=ease((phase-.42)/.58);x=mix(defenderX,defenderX+teamDir*52,postHelp*.55);y=mix(defenderY,defenderY+(defenderY<337?18:-18),postHelp*.55);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.30)));y=mix(y,defenderY,ease(Math.min(1,phase/.30)));}
-}else if(play.playType==="driveAndKick"){
-if(handlerDef&&phase<.68){var driveContain=ease(phase/.68);x=mix(defenderX,defenderX+teamDir*24,driveContain);y=mix(defenderY,337,driveContain);}
-else if(phase>=.48&&shooterDef){var kickClose=ease((phase-.48)/.42);x=mix(defenderX,defenderX-teamDir*28,kickClose);y=mix(defenderY,defenderY,kickClose);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.35)));y=mix(y,defenderY,ease(Math.min(1,phase/.35)));}
-}else if(play.playType==="backdoorCut"){
-if(shooterDef&&phase>=.30){var cutChase=ease(Math.min(1,(phase-.30)/.58));x=mix(defenderX,defenderX-teamDir*18,cutChase);y=mix(defenderY,defenderY,cutChase);}
-else if(handlerDef){var denyPass=ease(Math.min(1,phase/.68));x=mix(defenderX,defenderX-teamDir*30,denyPass);y=mix(defenderY,337,denyPass);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.35)));y=mix(y,defenderY,ease(Math.min(1,phase/.35)));}
-}
-}else if(play.playType==="isoDrive"){
-var isOnBall=(i===play.defender);
-var isoHelpTarget=rimX-baseDir*(role===1?245:275);
-var isoHelpY=337+(role===1?-78:78);
-if(phase<.24){
-var isoMatch=ease(phase/.24);
-x=mix(x,matchX,isoMatch);y=mix(laneY[role],matchupY,isoMatch);
-}else if(isOnBall&&phase<.72){
-var contain=ease((phase-.24)/.48);
-x=mix(matchX,matchX+baseDir*22,contain);
-y=mix(matchupY,337+(matchupY-337)*.22,contain);
-}else if(isOnBall){
-var bodyUp=ease((phase-.72)/.28);
-x=mix(matchX+baseDir*22,rimX-baseDir*52,bodyUp);
-y=mix(matchupY,337,bodyUp);
+}else if(play&&play.kind==="rebound"){
+var shotDirection=(play.shotTeam===0?1:-1)*(Number(play.shotQ)<2?1:-1);
+var reboundDirection=play.team===play.shotTeam?shotDirection:-shotDirection;
+var rebBasket=shotDirection>0?1084:116,box=ease(phase);
+var lane=role===0?0:(role===1?-1:1),attackDirection=reboundDirection;
+var reboundDefender=Number.isInteger(play.reboundDefender)?play.reboundDefender:(play.player%3);
+var isOffensiveRebounder=ti===play.team&&i===play.player;
+var isDefensiveRebounder=ti!==play.team&&i===reboundDefender;
+if(phase<.38){
+if(isOffensiveRebounder){
+x=mix(x,rebBasket-reboundDirection*38,box);
+y=mix(y,337,box);
+y-=Math.sin(phase/.38*Math.PI)*31;
+}else if(isDefensiveRebounder){
+x=mix(x,rebBasket-reboundDirection*72,box);
+y=mix(y,337,box);
 }else{
-var helpAmount=phase<.55?0:ease((phase-.55)/.45);
-x=mix(matchX,isoHelpTarget,helpAmount*.58);
-y=mix(matchupY,isoHelpY,helpAmount*.58);
+/* Four non-contesting players hold perimeter spacing rather than crowding the rim. */
+var holdX=ti===play.team?rebBasket-reboundDirection*205:rebBasket+reboundDirection*205;
+var holdY=role===0?337:(role===1?188:486);
+x=mix(x,holdX,box*.42);y=mix(y,holdY,box*.42);
 }
-}else if(phase<.38){
-var slide=ease(phase/.38);
-x=mix(x,matchX,slide);
-y=mix(laneY[role],matchupY,slide);
-}else if(phase<.65){
-var help=ease((phase-.38)/.27);
-x=mix(matchX,rimX-baseDir*(role===0?220:role===1?315:285),help);
-y=mix(matchupY,337+(role-1)*42,help);
 }else{
-var contest=ease((phase-.65)/.35);
-var target=play.location||"paint";
-var spotMap={leftCorner:[baseDir>0?940:260,505],rightCorner:[baseDir>0?940:260,169],
-leftWing:[baseDir>0?825:375,455],rightWing:[baseDir>0?825:375,219],topKey:[600,337],
-leftMid:[baseDir>0?845:355,420],rightMid:[baseDir>0?845:355,254],paint:[baseDir>0?970:230,337],
-leftElbow:[baseDir>0?850:350,400],rightElbow:[baseDir>0?850:350,274]};
-var shotTarget=spotMap[target]||spotMap.paint;
-if(i===play.defender){x=mix(rimX-baseDir*(role===0?220:role===1?315:285),shotTarget[0]-baseDir*18,contest);y=mix(337+(role-1)*42,shotTarget[1],contest);}
-else{x=mix(rimX-baseDir*(role===0?220:role===1?315:285),shotTarget[0]-baseDir*105,contest);y=mix(337+(role-1)*42,shotTarget[1]+(role-1)*34,contest);}
+/* Only the rebounder and one opponent contest; the other players fan out for transition. */
+var run=ease((phase-.38)/.62),laneTarget=role===0?0:(role===1?-1:1);
+if(isOffensiveRebounder){
+var startX=rebBasket-reboundDirection*55;
+x=mix(startX,startX+attackDirection*410,run);
+y=mix(337,337+laneTarget*0,run);
+}else if(isDefensiveRebounder){
+var defenderStart=rebBasket-reboundDirection*72;
+x=mix(defenderStart,rebBasket+reboundDirection*175,run);
+y=mix(337,337+laneTarget*65,run);
+}else{
+var spreadX=ti===play.team?rebBasket-reboundDirection*205:rebBasket+reboundDirection*230;
+x=mix(x,spreadX,run*.55);
+y=mix(y,role===1?188:486,run*.55);
 }
-}else if(play.playType==="pickAndRoll"){
-if(handlerDef&&phase<.68){var hedge=ease(phase/.68);x=mix(defenderX,defenderX+teamDir*35,hedge);y=mix(defenderY,337,hedge);}
-else if(phase>=.42&&shooterDef){var tagRoll=ease((phase-.42)/.58);x=mix(defenderX,defenderX-teamDir*52,tagRoll);y=mix(defenderY,337,tagRoll);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.30)));y=mix(y,defenderY,ease(Math.min(1,phase/.30)));}
-}else if(play.playType==="giveAndGo"){
-if(handlerDef&&phase<.70){var deny=ease(phase/.70);x=mix(defenderX,defenderX+teamDir*28,deny);y=mix(defenderY,337,deny);}
-else if(shooterDef&&phase>=.28){var chase=ease((phase-.28)/.72);x=mix(defenderX,defenderX-teamDir*42,chase);y=mix(defenderY,337,chase);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.32)));y=mix(y,defenderY,ease(Math.min(1,phase/.32)));}
-}else if(play.playType==="offBallScreen"){
-if(shooterDef&&phase>=.28){var trail=ease((phase-.28)/.72);x=mix(defenderX,defenderX-teamDir*55,trail);y=mix(defenderY,defenderY+18,trail);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.34)));y=mix(y,defenderY,ease(Math.min(1,phase/.34)));}
-}else if(play.playType==="hornsMotion"){
-if(handlerDef&&phase<.72){var hedgeHorns=ease(phase/.72);x=mix(defenderX,defenderX+teamDir*34,hedgeHorns);y=mix(defenderY,337,hedgeHorns);}
-else if(shooterDef&&phase>=.35){var hornsTag=ease((phase-.35)/.65);x=mix(defenderX,defenderX-teamDir*48,hornsTag);y=mix(defenderY,337,hornsTag);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.32)));y=mix(y,defenderY,ease(Math.min(1,phase/.32)));}
-}else if(play.playType==="fiveOutMotion"){
-if(handlerDef&&phase<.72){var fiveHedge=ease(phase/.72);x=mix(defenderX,defenderX+teamDir*30,fiveHedge);y=mix(defenderY,337,fiveHedge);}
-else if(shooterDef&&phase>=.32){var fiveChase=ease((phase-.32)/.68);x=mix(defenderX,defenderX-teamDir*45,fiveChase);y=mix(defenderY,defenderY+20,fiveChase);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.32)));y=mix(y,defenderY,ease(Math.min(1,phase/.32)));}
-}else if(play.playType==="postUpKick"){
-if(shooterDef&&phase<.72){var postDef=ease(phase/.72);x=mix(defenderX,defenderX-teamDir*52,postDef);y=mix(defenderY,337,postDef);}
-else if(phase>=.42&&handlerDef){var postHelp=ease((phase-.42)/.58);x=mix(defenderX,defenderX+teamDir*52,postHelp*.55);y=mix(defenderY,defenderY+(defenderY<337?18:-18),postHelp*.55);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.30)));y=mix(y,defenderY,ease(Math.min(1,phase/.30)));}
-}else if(play.playType==="driveAndKick"){
-if(handlerDef&&phase<.68){var driveContain=ease(phase/.68);x=mix(defenderX,defenderX+teamDir*24,driveContain);y=mix(defenderY,337,driveContain);}
-else if(phase>=.48&&shooterDef){var kickClose=ease((phase-.48)/.42);x=mix(defenderX,defenderX-teamDir*28,kickClose);y=mix(defenderY,defenderY+18,kickClose);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.35)));y=mix(y,defenderY,ease(Math.min(1,phase/.35)));}
-}else if(play.playType==="backdoorCut"){
-if(shooterDef&&phase>=.30){var cutChase=ease(Math.min(1,(phase-.30)/.58));x=mix(defenderX,defenderX-teamDir*18,cutChase);y=mix(defenderY,defenderY,cutChase);}
-else if(handlerDef){var denyPass=ease(Math.min(1,phase/.68));x=mix(defenderX,defenderX-teamDir*30,denyPass);y=mix(defenderY,337,denyPass);}
-else{x=mix(x,defenderX,ease(Math.min(1,phase/.35)));y=mix(y,defenderY,ease(Math.min(1,phase/.35)));}
 }
 }
 }
@@ -668,8 +805,8 @@ a.x=leftOutside.x;a.y=leftOutside.y;
 }
 }
 /* Final whistle reset: once regulation ends, bring all six players back
-   toward mid-court instead of leaving them frozen in their last half-court
-   offensive/defensive set. Teams remain separated and players keep lanes. */
+  toward mid-court instead of leaving them frozen in their last half-court
+  offensive/defensive set. Teams remain separated and players keep lanes. */
 if(progress>=1){
 result.forEach(function(a){
 var laneY=[250,337,424];
@@ -681,12 +818,12 @@ a.x+=laneOffset*.12;
 });
 }
 /* v5.8.464 — Keep every animated player safely inside the playing court.
-   The painted court is x=105..1095 and y=175..500; this inner margin
-   accounts for the visible player sprite width/height so feet and bodies
-   do not cross the sidelines or baselines during any play. */
+  The painted court is x=105..1095 and y=175..500; this inner margin
+  accounts for the visible player sprite width/height so feet and bodies
+  do not cross the sidelines or baselines during any play. */
 result.forEach(function(a){
-  a.x=Math.max(128,Math.min(1072,a.x));
-  a.y=Math.max(198,Math.min(477,a.y));
+ a.x=Math.max(128,Math.min(1072,a.x));
+ a.y=Math.max(198,Math.min(477,a.y));
 });
 return result;
 }
