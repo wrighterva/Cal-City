@@ -1,6 +1,6 @@
 <!DOCTYPE html>
  
-<!-- CAL CITY v5.8.420: player animation refinement; distinct layup finish and pass-receiver catch pose, with shot release synchronized to ball flight. Simulation and official records unchanged. -->
+<!-- CAL CITY v5.8.450: repairs swipe-down and tap-to-close handles for Retail Stores and Federal Reserve sheets; restores visible close controls and improves iOS gesture handling. No simulation, records, or storage changes. -->
 <!-- CAL CITY v5.8.407: Adds PPL Top 10 from Semifinal and Championship box scores only; fixes Dealer investor account list to use authoritative teamCash/businessCash maps and prevent stale team-name business entries from shadowing team balances. -->
 <!-- CAL CITY v5.8.407: Team Best 3-Point Percentage now requires at least 30 team-attributed player attempts, matching the individual career record threshold. Seasonal tax eligibility is restricted to positive team/business cash; citizens, CalSims, CalBank, and the Fed are excluded. Collection rejects unsupported legacy account types; uncollected legacy approvals are archived before a compliant replacement recommendation is generated. -->
 <!-- CAL CITY v5.8.404: Adds 30-attempt minimum for career 3P% Top 10, Offseason Shoe Brands list for companies without active player deals, and clickable Hall of Fame/retired-player career history. -->
@@ -34,49 +34,49 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta content="5.8.418" name="cal-city-build"/>
+<meta content="5.8.451" name="cal-city-build"/>
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
 "use strict";
 window.addEventListener("click",function(ev){
- var node=ev.target; if(node&&node.nodeType!==1)node=node.parentElement;
- var button=node&&node.closest?node.closest("[data-fed-treasury-repay]"):null;
- if(!button)return;
- ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
- var id=button.getAttribute("data-fed-treasury-repay");
- if(typeof window.ccCityRepayLegacyTreasurySecurity!=="function"){
-  var status=document.getElementById("fedTreasuryStatus");
-  if(status)status.textContent="Repayment service has not initialized. Reload the game and try again; no money was moved.";
-  console.error("Treasury row repayment tap received before repayment service initialization",{securityId:id});
-  return;
- }
- window.ccCityRepayLegacyTreasurySecurity(id);
+var node=ev.target; if(node&&node.nodeType!==1)node=node.parentElement;
+var button=node&&node.closest?node.closest("[data-fed-treasury-repay]"):null;
+if(!button)return;
+ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+var id=button.getAttribute("data-fed-treasury-repay");
+if(typeof window.ccCityRepayLegacyTreasurySecurity!=="function"){
+ var status=document.getElementById("fedTreasuryStatus");
+ if(status)status.textContent="Repayment service has not initialized. Reload the game and try again; no money was moved.";
+ console.error("Treasury row repayment tap received before repayment service initialization",{securityId:id});
+ return;
+}
+window.ccCityRepayLegacyTreasurySecurity(id);
 },true);
 })();
 </script>
 <script id="ccDealerAcquireEarlyCapture">
 /* v5.8.388: register the Dealer Desk acquisition route in the document head,
-  before the application's navigation and modal click handlers. */
+ before the application's navigation and modal click handlers. */
 (function(){
 "use strict";
 if(window.__ccDealerAcquireEarlyCaptureBound)return;
 window.addEventListener("click",function(ev){
- var node=ev.target;
- if(node&&node.nodeType!==1)node=node.parentElement;
- var button=node&&node.closest?node.closest("#fedDealerAcquire"):null;
- if(!button)return;
- ev.preventDefault();
- ev.stopPropagation();
- ev.stopImmediatePropagation();
- var service=window.ccCityAcquireTreasuryMarket;
- if(typeof service!=="function"){
-  var pending=document.getElementById("fedDealerStatus");
-  if(pending)pending.textContent="Purchase tap received, but the Dealer Desk service is not ready. Reload the game and try again; no cash was moved.";
-  console.error("Dealer Desk acquisition service is not initialized.");
-  return;
- }
- service();
+var node=ev.target;
+if(node&&node.nodeType!==1)node=node.parentElement;
+var button=node&&node.closest?node.closest("#fedDealerAcquire"):null;
+if(!button)return;
+ev.preventDefault();
+ev.stopPropagation();
+ev.stopImmediatePropagation();
+var service=window.ccCityAcquireTreasuryMarket;
+if(typeof service!=="function"){
+ var pending=document.getElementById("fedDealerStatus");
+ if(pending)pending.textContent="Purchase tap received, but the Dealer Desk service is not ready. Reload the game and try again; no cash was moved.";
+ console.error("Dealer Desk acquisition service is not initialized.");
+ return;
+}
+service();
 },true);
 window.__ccDealerAcquireEarlyCaptureBound=true;
 })();
@@ -87,21 +87,21 @@ window.__ccDealerAcquireEarlyCaptureBound=true;
 "use strict";
 if(window.__ccDealerSellEarlyCaptureBound)return;
 window.addEventListener("click",function(ev){
- var node=ev.target;
- if(node&&node.nodeType!==1)node=node.parentElement;
- var button=node&&node.closest?node.closest("#fedDealerSell"):null;
- if(!button)return;
- ev.preventDefault();
- ev.stopPropagation();
- ev.stopImmediatePropagation();
- var service=window.ccCitySellTreasuryInventory;
- if(typeof service!=="function"){
-  var pending=document.getElementById("fedDealerStatus");
-  if(pending)pending.textContent="Sale tap received, but the Dealer Desk sale service is not ready. Reload the game and try again; no cash or inventory was moved.";
-  console.error("Dealer Desk resale service is not initialized.");
-  return;
- }
- service();
+var node=ev.target;
+if(node&&node.nodeType!==1)node=node.parentElement;
+var button=node&&node.closest?node.closest("#fedDealerSell"):null;
+if(!button)return;
+ev.preventDefault();
+ev.stopPropagation();
+ev.stopImmediatePropagation();
+var service=window.ccCitySellTreasuryInventory;
+if(typeof service!=="function"){
+ var pending=document.getElementById("fedDealerStatus");
+ if(pending)pending.textContent="Sale tap received, but the Dealer Desk sale service is not ready. Reload the game and try again; no cash or inventory was moved.";
+ console.error("Dealer Desk resale service is not initialized.");
+ return;
+}
+service();
 },true);
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
@@ -110,8 +110,8 @@ window.__ccDealerSellEarlyCaptureBound=true;
 <meta content="5.8.447" name="cal-city-arena-revision"/>
 <script id="cc-app-health-diagnostics">
 /* v5.8.430 APP HEALTH DIAGNOSTICS.
-  Read-only: observes startup, season display, navigation and scrolling.
-  Never clears, rewrites, migrates, or resets game data. */
+ Read-only: observes startup, season display, navigation and scrolling.
+ Never clears, rewrites, migrates, or resets game data. */
 (function(){
 "use strict";
 var logs=[];
@@ -128,69 +128,69 @@ var main=document.querySelector("body > main");
 var active=document.querySelector(".screen.active");
 var nav=document.querySelector(".nav");
 return {
- time:new Date().toISOString(),
- readyState:document.readyState,
- seasonText:season?String(season.textContent||"").trim():"MISSING",
- navButtons:document.querySelectorAll(".nav button").length,
- activeScreens:document.querySelectorAll(".screen.active").length,
- activeScreen:active?(active.id||"(screen without id)"):"NONE",
- storageReady:!!window.__calvinsCityStorageReady,
- storageBootFailed:!!window.__calvinsCityStorageBootFailed,
- mainExists:!!main,
- mainOverflowY:main?getComputedStyle(main).overflowY:"N/A",
- mainScrollHeight:main?main.scrollHeight:0,
- mainClientHeight:main?main.clientHeight:0,
- mainScrollTop:main?main.scrollTop:0,
- windowScrollY:window.scrollY||0,
- navVisible:!!(nav&&nav.getBoundingClientRect().width&&nav.getBoundingClientRect().height)
+time:new Date().toISOString(),
+readyState:document.readyState,
+seasonText:season?String(season.textContent||"").trim():"MISSING",
+navButtons:document.querySelectorAll(".nav button").length,
+activeScreens:document.querySelectorAll(".screen.active").length,
+activeScreen:active?(active.id||"(screen without id)"):"NONE",
+storageReady:!!window.__calvinsCityStorageReady,
+storageBootFailed:!!window.__calvinsCityStorageBootFailed,
+mainExists:!!main,
+mainOverflowY:main?getComputedStyle(main).overflowY:"N/A",
+mainScrollHeight:main?main.scrollHeight:0,
+mainClientHeight:main?main.clientHeight:0,
+mainScrollTop:main?main.scrollTop:0,
+windowScrollY:window.scrollY||0,
+navVisible:!!(nav&&nav.getBoundingClientRect().width&&nav.getBoundingClientRect().height)
 };
 }
 function reportText(){
 var findings=logs.filter(function(x){return x.kind!=="manual diagnostic"&&x.kind!=="health check passed";});
 var status=findings.length?"ATTENTION: "+findings.length+" diagnostic finding(s) recorded.":"HEALTHY: No startup, season, navigation, or scrolling problems were detected.";
 return "CAL CITY APP HEALTH REPORT\n"+status+"\n\n"+(findings.length?findings.map(function(x){
- return "["+x.kind+"] "+x.message+"\n"+JSON.stringify(x.details,null,2)+(x.source?"\nSource: "+x.source+":"+x.line+":"+x.column:"");
+return "["+x.kind+"] "+x.message+"\n"+JSON.stringify(x.details,null,2)+(x.source?"\nSource: "+x.source+":"+x.line+":"+x.column:"");
 }).join("\n\n"):"No issues detected during the checks. The report below includes the current app state.")+"\n\nCURRENT APP STATE\n"+JSON.stringify(snapshot(),null,2);
 }
 function renderPanel(){
 if(panelDismissed)return;
 if(!panel){
- panel=document.createElement("section");
- panel.id="startupDiagnosticPanel";
- panel.style.cssText="position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;max-height:58vh;overflow:auto;background:#171d27;color:#f4f6f8;border:2px solid #e0a45c;border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 8px 30px #000b";
- var controls=document.createElement("div");
- controls.style.cssText="display:flex;gap:7px;justify-content:flex-end;position:sticky;top:0;background:#171d27;padding-bottom:8px";
- var copy=document.createElement("button");
- copy.type="button";copy.textContent="Copy report";
- copy.style.cssText="padding:7px 10px;border:0;border-radius:7px;background:#e0a45c;color:#17120c;font-weight:700;touch-action:manipulation";
- copy.addEventListener("click",function(ev){
-  ev.preventDefault();ev.stopPropagation();
-  var value=reportText();
-  copy.textContent="Copying…";
-  if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
-   try{
-    navigator.clipboard.writeText(value).then(function(){
-     copy.textContent="Copied!";
-    }).catch(function(){
-     fallbackCopy(value,copy);
-    });
-   }catch(_){fallbackCopy(value,copy);}
-  }else fallbackCopy(value,copy);
- },true);
- var close=document.createElement("button");
- close.type="button";close.textContent="Close";
- close.style.cssText="padding:7px 10px;border:1px solid #64748b;border-radius:7px;background:#273244;color:#fff;touch-action:manipulation";
- close.addEventListener("click",function(ev){
-  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
-  panelDismissed=true;
-  if(panel)panel.style.display="none";
- },true);
- controls.appendChild(copy);controls.appendChild(close);
- textNode=document.createElement("pre");
- textNode.id="startupDiagnosticText";
- textNode.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin:0;user-select:text;-webkit-user-select:text";
- panel.appendChild(controls);panel.appendChild(textNode);
- (document.body||document.documentElement).appendChild(panel);
+panel=document.createElement("section");
+panel.id="startupDiagnosticPanel";
+panel.style.cssText="position:fixed;z-index:2147483647;left:8px;right:8px;bottom:8px;max-height:58vh;overflow:auto;background:#171d27;color:#f4f6f8;border:2px solid #e0a45c;border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 8px 30px #000b";
+var controls=document.createElement("div");
+controls.style.cssText="display:flex;gap:7px;justify-content:flex-end;position:sticky;top:0;background:#171d27;padding-bottom:8px";
+var copy=document.createElement("button");
+copy.type="button";copy.textContent="Copy report";
+copy.style.cssText="padding:7px 10px;border:0;border-radius:7px;background:#e0a45c;color:#17120c;font-weight:700;touch-action:manipulation";
+copy.addEventListener("click",function(ev){
+ ev.preventDefault();ev.stopPropagation();
+ var value=reportText();
+ copy.textContent="Copying…";
+ if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
+  try{
+   navigator.clipboard.writeText(value).then(function(){
+    copy.textContent="Copied!";
+   }).catch(function(){
+    fallbackCopy(value,copy);
+   });
+  }catch(_){fallbackCopy(value,copy);}
+ }else fallbackCopy(value,copy);
+},true);
+var close=document.createElement("button");
+close.type="button";close.textContent="Close";
+close.style.cssText="padding:7px 10px;border:1px solid #64748b;border-radius:7px;background:#273244;color:#fff;touch-action:manipulation";
+close.addEventListener("click",function(ev){
+ ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+ panelDismissed=true;
+ if(panel)panel.style.display="none";
+},true);
+controls.appendChild(copy);controls.appendChild(close);
+textNode=document.createElement("pre");
+textNode.id="startupDiagnosticText";
+textNode.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin:0;user-select:text;-webkit-user-select:text";
+panel.appendChild(controls);panel.appendChild(textNode);
+(document.body||document.documentElement).appendChild(panel);
 }
 textNode.textContent=reportText();
 panel.style.display="block";
@@ -203,22 +203,22 @@ field.style.cssText="position:fixed;left:8px;right:8px;top:8px;width:calc(100% -
 (document.body||document.documentElement).appendChild(field);
 var copied=false;
 try{
- field.focus();field.select();field.setSelectionRange(0,field.value.length);
- copied=!!document.execCommand("copy");
+field.focus();field.select();field.setSelectionRange(0,field.value.length);
+copied=!!document.execCommand("copy");
 }catch(_){}
 if(copied){
- button.textContent="Copied!";
- field.remove();
+button.textContent="Copied!";
+field.remove();
 }else{
- button.textContent="Text selected — Copy";
- field.removeAttribute("readonly");
- field.focus();field.select();field.setSelectionRange(0,field.value.length);
- button.title="The report is selected in the text box. Use Copy from the iPhone selection menu.";
+button.textContent="Text selected — Copy";
+field.removeAttribute("readonly");
+field.focus();field.select();field.setSelectionRange(0,field.value.length);
+button.title="The report is selected in the text box. Use Copy from the iPhone selection menu.";
 }
 }
 function record(kind,message,details,source,line,column){
 var item={kind:kind,message:String(message||""),details:details||snapshot(),
- source:String(source||""),line:Number(line||0),column:Number(column||0)};
+source:String(source||""),line:Number(line||0),column:Number(column||0)};
 logs.push(item);
 window.__calvinsCityStartupDiagnostics=logs;
 try{console.error("[Cal City app health]",item);}catch(_){}
@@ -228,21 +228,21 @@ function seasonIsPlaceholder(value){
 return !value||/^season\s*(—|-|…)?$/i.test(value)||/^(—|-|loading|undefined|null)$/i.test(value);
 }
 /* iOS Safari can report a small non-zero window.scrollY when its browser
-  chrome/visual viewport changes size. Do not flag that harmless offset.
-  Only report page scrolling when the document is genuinely scrollable and
-  the page offset is substantial; the app's own main scroller is separate. */
+ chrome/visual viewport changes size. Do not flag that harmless offset.
+ Only report page scrolling when the document is genuinely scrollable and
+ the page offset is substantial; the app's own main scroller is separate. */
 function hasUnexpectedMobilePageScroll(s){
 if((window.innerWidth||0)>=760)return false;
 /* The main content area is the intended mobile scroller. On iOS Safari,
-   window.scrollY/document height can report stale visual-viewport offsets
-   even while the fixed app shell and main scroller are behaving correctly.
-   Do not report document scrolling when that dedicated scroller is healthy. */
+  window.scrollY/document height can report stale visual-viewport offsets
+  even while the fixed app shell and main scroller are behaving correctly.
+  Do not report document scrolling when that dedicated scroller is healthy. */
 var main=document.querySelector("body > main");
 if(main){
- var overflow=getComputedStyle(main).overflowY;
- var mainIsScroller=(overflow==="auto"||overflow==="scroll");
- var mainHasScrollableContent=main.scrollHeight>main.clientHeight+8;
- if(mainIsScroller&&mainHasScrollableContent)return false;
+var overflow=getComputedStyle(main).overflowY;
+var mainIsScroller=(overflow==="auto"||overflow==="scroll");
+var mainHasScrollableContent=main.scrollHeight>main.clientHeight+8;
+if(mainIsScroller&&mainHasScrollableContent)return false;
 }
 var root=document.documentElement,body=document.body;
 var documentHeight=Math.max(root?root.scrollHeight:0,body?body.scrollHeight:0);
@@ -252,25 +252,25 @@ return pageCanScroll&&Math.abs(Number(s.windowScrollY)||0)>120;
 }
 function checkStartup(delay){
 setTimeout(function(){
- var s=snapshot();
- if(s.storageBootFailed){
-  record("startup failure","Cal City storage startup reported a failure.",s);return;
- }
- if(!s.storageReady){
-  record("startup warning","Storage-ready checkpoint has not been reached.",s);
- }
- if(s.navButtons<3||s.activeScreens!==1){
-  record("navigation structure","Expected the three main navigation buttons and exactly one active screen.",s);
- }
- if(s.seasonText==="MISSING"||seasonIsPlaceholder(s.seasonText)){
-  record("season display","The season label is missing or still shows a placeholder.",s);
- }
- if(s.mainExists&&s.mainClientHeight>0&&s.mainScrollHeight>s.mainClientHeight+8&&s.mainOverflowY!=="auto"&&s.mainOverflowY!=="scroll"){
-  record("scroll container","The main app content is taller than its viewport but its overflow is not scrollable.",s);
- }
- if(hasUnexpectedMobilePageScroll(s)){
-  record("page scrolling","The document itself has substantial scrolling on a mobile layout; the app shell is intended to keep scrolling inside the main content area.",s);
- }
+var s=snapshot();
+if(s.storageBootFailed){
+ record("startup failure","Cal City storage startup reported a failure.",s);return;
+}
+if(!s.storageReady){
+ record("startup warning","Storage-ready checkpoint has not been reached.",s);
+}
+if(s.navButtons<3||s.activeScreens!==1){
+ record("navigation structure","Expected the three main navigation buttons and exactly one active screen.",s);
+}
+if(s.seasonText==="MISSING"||seasonIsPlaceholder(s.seasonText)){
+ record("season display","The season label is missing or still shows a placeholder.",s);
+}
+if(s.mainExists&&s.mainClientHeight>0&&s.mainScrollHeight>s.mainClientHeight+8&&s.mainOverflowY!=="auto"&&s.mainOverflowY!=="scroll"){
+ record("scroll container","The main app content is taller than its viewport but its overflow is not scrollable.",s);
+}
+if(hasUnexpectedMobilePageScroll(s)){
+ record("page scrolling","The document itself has substantial scrolling on a mobile layout; the app shell is intended to keep scrolling inside the main content area.",s);
+}
 },delay);
 }
 function installManualButton(){
@@ -285,11 +285,11 @@ manualButton.textContent="🩺 App Health";
 manualButton.title="Run Cal City startup, season, navigation and scrolling checks";
 manualButton.style.cssText="display:block;width:100%;margin-top:10px;min-height:46px";
 manualButton.onclick=function(){
- panelDismissed=false;
- var before=logs.length;
- checkImmediate();
- if(logs.length===before)record("health check passed","No startup, season, navigation, or scrolling problems were detected.",snapshot());
- renderPanel();
+panelDismissed=false;
+var before=logs.length;
+checkImmediate();
+if(logs.length===before)record("health check passed","No startup, season, navigation, or scrolling problems were detected.",snapshot());
+renderPanel();
 };
 card.appendChild(manualButton);
 }
@@ -317,17 +317,17 @@ if(!button)return;
 var before=snapshot();
 lastNavClick={target:button.getAttribute("data-nav"),before:before,at:Date.now()};
 setTimeout(function(){
- var after=snapshot();
- if(lastNavClick&&lastNavClick.at+1200>=Date.now()&&after.activeScreen===before.activeScreen&&lastNavClick.target!==before.activeScreen){
-  record("navigation tap did not switch screens","A main navigation tap was observed, but the active screen did not change.",{tapTarget:lastNavClick.target,before:before,after:after});
- }
+var after=snapshot();
+if(lastNavClick&&lastNavClick.at+1200>=Date.now()&&after.activeScreen===before.activeScreen&&lastNavClick.target!==before.activeScreen){
+ record("navigation tap did not switch screens","A main navigation tap was observed, but the active screen did not change.",{tapTarget:lastNavClick.target,before:before,after:after});
+}
 },1100);
 },true);
 window.__calvinsCityRecordStartupDiagnostic=record;
 window.__calCityRunHealthCheck=checkImmediate;
 if(document.readyState==="loading"){
 document.addEventListener("DOMContentLoaded",function(){
- installManualButton();checks.forEach(checkStartup);
+installManualButton();checks.forEach(checkStartup);
 },{once:true});
 }else{
 installManualButton();checks.forEach(checkStartup);
@@ -600,7 +600,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.448</title>
+<title>Cal City 5.8.451</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -1665,8 +1665,7 @@ font-size:14px!important}
 }
 </style>
 <style>
-/* v5.8.45: CalBank opens as a centered modal rather t
-han an inline page section. */
+/* v5.8.45: CalBank opens as a centered modal rather than an inline page section. */
 #cityCalBankPanel.calbank-popup-panel{
 display:none;
 position:fixed!important;
@@ -2206,24 +2205,14 @@ will-change:transform;
 #tvCompanyDetailModal[style*="display: flex"] #tvCompanyDetailModalBox{
 transform:translate3d(0,0,0)}
 .cc-business-sheet-handle{
-display:flex;
-justify-content:center;
-align-items:center;
-height:22px;
-margin:-7px 0 8px;
-cursor:grab;
-touch-action:pan-y;
-user-select:none;
--webkit-user-select:none;
+display:flex!important;flex:0 0 30px!important;width:100%!important;min-height:30px!important;height:30px!important;
+margin:-7px 0 8px!important;padding:0!important;justify-content:center!important;align-items:center!important;
+border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:inherit!important;
+cursor:grab!important;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;-webkit-tap-highlight-color:transparent;
 }
-.cc-business-sheet-handle:before{
-content:"";
-display:block;
-width:42px;
-height:5px;
-border-radius:999px;
-background:#8793a1;
-opacity:.8}
+.cc-business-sheet-handle:before{content:"";display:block;width:48px;height:6px;border-radius:999px;background:#aab5c3;opacity:.95;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.cc-business-sheet-handle:focus-visible{outline:2px solid #d7ad70;outline-offset:2px}
+#shoeStoreModal .modalbox>.cc-business-sheet-handle{position:sticky;top:0;z-index:20;background:#1e293b!important;margin-top:-7px!important;padding-top:4px!important}
 #tvCompanyDetailModalBox>.cc-business-sheet-handle{
 margin-top:-7px}
 @media(prefers-reduced-motion:reduce){
@@ -2338,7 +2327,7 @@ border-radius:999px;
 background:#8793a1;
 opacity:.9;
 }
-.fed-popup-heading [data-fed-popup-close]{display:none!important}
+.fed-popup-heading [data-fed-popup-close]{display:inline-flex!important}
 @media(prefers-reduced-motion:no-preference){
 .fed-tool-modal{transition:transform .22s ease-out}
 }
@@ -2347,64 +2336,64 @@ opacity:.9;
  
 <style id="cc-fixed-bottom-navigation-dock-v58421">
 /* v5.8.427 — Visual-only refinement of the existing Home / City / Markets dock.
-  Navigation targets and click handlers remain unchanged. */
+ Navigation targets and click handlers remain unchanged. */
 :root{--cc-nav-dock-height:76px}
 html{scroll-padding-bottom:calc(var(--cc-nav-dock-height) + env(safe-area-inset-bottom) + 16px)}
 body{padding-bottom:0!important}
 main{
- padding-bottom:calc(var(--cc-nav-dock-height) + env(safe-area-inset-bottom) + 34px)!important;
+padding-bottom:calc(var(--cc-nav-dock-height) + env(safe-area-inset-bottom) + 34px)!important;
 }
 .nav{
- position:fixed!important;
- left:10px!important;
- right:10px!important;
- bottom:calc(8px + env(safe-area-inset-bottom))!important;
- z-index:1000!important;
- display:grid!important;
- grid-template-columns:repeat(3,minmax(0,1fr))!important;
- gap:7px!important;
- min-height:66px!important;
- padding:7px!important;
- border:1px solid rgba(190,202,216,.22)!important;
- border-radius:19px!important;
- background:rgba(22,25,30,.94)!important;
- box-shadow:0 8px 28px rgba(0,0,0,.48),0 1px 0 rgba(255,255,255,.06) inset!important;
- -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
- backdrop-filter:blur(18px) saturate(135%)!important;
+position:fixed!important;
+left:10px!important;
+right:10px!important;
+bottom:calc(8px + env(safe-area-inset-bottom))!important;
+z-index:1000!important;
+display:grid!important;
+grid-template-columns:repeat(3,minmax(0,1fr))!important;
+gap:7px!important;
+min-height:66px!important;
+padding:7px!important;
+border:1px solid rgba(190,202,216,.22)!important;
+border-radius:19px!important;
+background:rgba(22,25,30,.94)!important;
+box-shadow:0 8px 28px rgba(0,0,0,.48),0 1px 0 rgba(255,255,255,.06) inset!important;
+-webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+backdrop-filter:blur(18px) saturate(135%)!important;
 }
 .nav button{
- min-width:0!important;
- min-height:52px!important;
- margin:0!important;
- padding:7px 4px!important;
- border:1px solid transparent!important;
- border-radius:13px!important;
- background:transparent!important;
- box-shadow:none!important;
- color:#9da5ae!important;
- font-size:12px!important;
- font-weight:600!important;
- line-height:1.12!important;
- letter-spacing:.01em!important;
- display:flex!important;
- flex-direction:column!important;
- align-items:center!important;
- justify-content:center!important;
- gap:4px!important;
- white-space:nowrap!important;
- -webkit-tap-highlight-color:transparent;
- transition:background .16s ease,color .16s ease,border-color .16s ease,transform .16s ease!important;
+min-width:0!important;
+min-height:52px!important;
+margin:0!important;
+padding:7px 4px!important;
+border:1px solid transparent!important;
+border-radius:13px!important;
+background:transparent!important;
+box-shadow:none!important;
+color:#9da5ae!important;
+font-size:12px!important;
+font-weight:600!important;
+line-height:1.12!important;
+letter-spacing:.01em!important;
+display:flex!important;
+flex-direction:column!important;
+align-items:center!important;
+justify-content:center!important;
+gap:4px!important;
+white-space:nowrap!important;
+-webkit-tap-highlight-color:transparent;
+transition:background .16s ease,color .16s ease,border-color .16s ease,transform .16s ease!important;
 }
 .nav button.active{
- color:#f3d2b3!important;
- background:linear-gradient(180deg,rgba(194,145,99,.22),rgba(194,145,99,.10))!important;
- border-color:rgba(220,174,129,.28)!important;
- box-shadow:0 1px 0 rgba(255,255,255,.05) inset!important;
+color:#f3d2b3!important;
+background:linear-gradient(180deg,rgba(194,145,99,.22),rgba(194,145,99,.10))!important;
+border-color:rgba(220,174,129,.28)!important;
+box-shadow:0 1px 0 rgba(255,255,255,.05) inset!important;
 }
 .nav button:active{transform:scale(.97)}
 .nav button:focus-visible{outline:2px solid #d9ad83!important;outline-offset:2px}
 @media(min-width:760px){
- .nav{left:50%!important;right:auto!important;bottom:16px!important;width:min(420px,calc(100% - 32px))!important;transform:translateX(-50%)!important}
+.nav{left:50%!important;right:auto!important;bottom:16px!important;width:min(420px,calc(100% - 32px))!important;transform:translateX(-50%)!important}
 }
 @media(prefers-reduced-motion:reduce){.nav button{transition:none!important}}
 </style>
@@ -2413,83 +2402,83 @@ main{
 <style id="cc-ios-fixed-app-shell-v58422">
 /* v5.8.426 — Keep the app frame stationary on iOS; only the active screen content scrolls. */
 @media (max-width: 759px) {
- html {
-   height: 100%;
-   min-height: 100%;
-   overflow: hidden !important;
-   overscroll-behavior: none !important;
- }
- body {
-   position: fixed !important;
-   inset: 0 !important;
-   width: 100% !important;
-   height: 100vh !important;
-   height: 100dvh !important;
-   min-height: 0 !important;
-   display: flex !important;
-   flex-direction: column !important;
-   overflow: hidden !important;
-   overscroll-behavior: none !important;
- }
- body > header {
-   position: relative !important;
-   top: auto !important;
-   flex: 0 0 auto !important;
-   z-index: 110 !important;
- }
- body > main {
-   position: relative !important;
-   flex: 1 1 auto !important;
-   min-height: 0 !important;
-   width: 100% !important;
-   overflow-x: hidden !important;
-   overflow-y: auto !important;
-   -webkit-overflow-scrolling: touch !important;
-   overscroll-behavior-y: contain !important;
-   touch-action: pan-y !important;
-   padding-bottom: calc(var(--cc-nav-dock-height) + env(safe-area-inset-bottom) + 34px) !important;
- }
- body > .nav {
-   position: fixed !important;
-   flex: 0 0 auto !important;
-   z-index: 1200 !important;
-   background: #171a1f !important;
-   -webkit-backdrop-filter: none !important;
-   backdrop-filter: none !important;
-   opacity: 1 !important;
-   isolation: isolate !important;
- }
+html {
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+body {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+body > header {
+  position: relative !important;
+  top: auto !important;
+  flex: 0 0 auto !important;
+  z-index: 110 !important;
+}
+body > main {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+  padding-bottom: calc(var(--cc-nav-dock-height) + env(safe-area-inset-bottom) + 34px) !important;
+}
+body > .nav {
+  position: fixed !important;
+  flex: 0 0 auto !important;
+  z-index: 1200 !important;
+  background: #171a1f !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+  isolation: isolate !important;
+}
 }
 </style>
  
  
 <style id="cc-bottom-nav-full-bleed-v58431">
 /* v5.8.431 — On phones, dock the Home / City / Markets navigation flush to
-  the physical viewport bottom. Keep the iPhone safe-area inside the dock. */
+ the physical viewport bottom. Keep the iPhone safe-area inside the dock. */
 @media (max-width:759px) {
- body > .nav {
-   left:0!important;
-   right:0!important;
-   bottom:0!important;
-   width:100%!important;
-   max-width:none!important;
-   margin:0!important;
-   transform:none!important;
-   border-left:0!important;
-   border-right:0!important;
-   border-bottom:0!important;
-   border-radius:18px 18px 0 0!important;
-   padding:7px max(8px,env(safe-area-inset-left))
-     calc(7px + env(safe-area-inset-bottom))
-     max(8px,env(safe-area-inset-right))!important;
-   box-sizing:border-box!important;
-   background:rgba(22,25,30,.98)!important;
-   -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
-   backdrop-filter:blur(18px) saturate(135%)!important;
- }
- body > main {
-   padding-bottom:calc(76px + env(safe-area-inset-bottom) + 24px)!important;
- }
+body > .nav {
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  transform:none!important;
+  border-left:0!important;
+  border-right:0!important;
+  border-bottom:0!important;
+  border-radius:18px 18px 0 0!important;
+  padding:7px max(8px,env(safe-area-inset-left))
+    calc(7px + env(safe-area-inset-bottom))
+    max(8px,env(safe-area-inset-right))!important;
+  box-sizing:border-box!important;
+  background:rgba(22,25,30,.98)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+  backdrop-filter:blur(18px) saturate(135%)!important;
+}
+body > main {
+  padding-bottom:calc(76px + env(safe-area-inset-bottom) + 24px)!important;
+}
 }
 </style>
  
@@ -2555,7 +2544,7 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
  
 </head>
 <body>
-<header><h1>🏙️ Cal City — 5.8.448</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
+<header><h1>🏙️ Cal City — 5.8.451</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
 <main>
 <section class="screen active" id="home">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
@@ -2792,8 +2781,7 @@ justify-content:center}
 <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
 <label class="tiny">Player account<select id="casinoRoulettePlayer" style="width:100%;box-sizing:border-box"></select></label>
 <label class="tiny">Wager ($M)<input id="casinoRouletteWager" min="0.01" step="0.01" style="width:100%;box-sizing:border-box" type="number" value="1"/></label>
-<label class="tiny">Bet type<select id="casinoRouletteBetType" style="width:100%;box-sizing:border-box"><option value="red">Red</option><option value="black">Black</option><option value="odd">Odd</option><option value="even">Even</option><option value="low">Low (1–18)</option><option value="high">High (19–36)</option><option value="dozen1">1st
-Dozen (1–12)</option><option value="dozen2">2nd Dozen (13–24)</option><option value="dozen3">3rd Dozen (25–36)</option><option value="number">Single Number (0, 00, 1–36)</option></select></label>
+<label class="tiny">Bet type<select id="casinoRouletteBetType" style="width:100%;box-sizing:border-box"><option value="red">Red</option><option value="black">Black</option><option value="odd">Odd</option><option value="even">Even</option><option value="low">Low (1–18)</option><option value="high">High (19–36)</option><option value="dozen1">1st Dozen (1–12)</option><option value="dozen2">2nd Dozen (13–24)</option><option value="dozen3">3rd Dozen (25–36)</option><option value="number">Single Number (0, 00, 1–36)</option></select></label>
 <label class="tiny" id="casinoRouletteNumberWrap" style="display:none">Number<select id="casinoRouletteNumber" style="width:100%;box-sizing:border-box"><option value="0">0</option><option value="00">00</option></select></label>
 </div>
 <p class="tiny" id="casinoRoulettePlayerCash">Choose a player account.</p>
@@ -2815,14 +2803,11 @@ Dozen (1–12)</option><option value="dozen2">2nd Dozen (13–24)</option><optio
 <div class="metric"><small>Retail Stores Cash</small><strong id="shoeStoreCash">$0M</strong></div>
 </div>
 <p class="tiny">CalSims begins with a $5B consumer pool: $4B is initially spendable and $1B is protected. Spending is demand-driven, not a target. Shoe prices are chosen by each company; there are no preset retail prices.</p>
-<h3>Release
-a Shoe Model</h3>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(1
-45px,1fr));gap:8px">
+<h3>Release a Shoe Model</h3>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
 <div><label for="shoeModelCompany">Shoe company</label><select id="shoeModelCompany"><option>Nike</option><option>Reebok</option><option>Puma</option><option>Adidas</option><option>New Balance</option></select></div>
 <div><label for="shoeModelName">Model name</label><input id="shoeModelName" maxlength="60" placeholder="Enter model name"/></div>
-<div><label for="shoeModelPlayer">Player association</label><select id="shoeModelPlayer"><option value="">No player association</option></select><p class="tiny" id="shoeModelPlayerHint">Choose a player currently signed t
-o the selected shoe company.</p></div>
+<div><label for="shoeModelPlayer">Player association</label><select id="shoeModelPlayer"><option value="">No player association</option></select><p class="tiny" id="shoeModelPlayerHint">Choose a player currently signed to the selected shoe company.</p></div>
 <div><label for="shoeModelTier">Development tier</label><select id="shoeModelTier"><option value="standard">Standard — $25M</option><option value="performance">Performance — $50M</option><option value="premium">Premium — $100M</option></select></div>
 <div><label for="shoeModelPrice">Company's chosen price ($ per pair)</label><input id="shoeModelPrice" min="0.01" placeholder="Set any positive price" step="0.01" type="number"/></div>
 <div><label for="shoeModelBoost">Launch promotion</label><select id="shoeModelBoost"><option value="none">No boost</option><option value="basic">Basic boost — $10M / 10% chance</option><option value="standard">Standard boost — $20M / 20% chance</option><option value="premium">Premium boost — $30M / 30% chance</option></select></div>
@@ -2938,8 +2923,7 @@ is Calvin’s City’s commercial bank. Use the section tabs to manage deposits,
 </div>
 <div class="card calbank-section-card" data-calbank-section="debt" id="calBankDebtCard">
 <h3>🏦 Debt &amp; Borrowing</h3>
-<p>Borrowing increases CalBank cash and de
-bt liabilities by the same amount; it is not income. Fed-provided investment capital remains a separate, interest-free arrangement and is not enabled here.</p>
+<p>Borrowing increases CalBank cash and debt liabilities by the same amount; it is not income. Fed-provided investment capital remains a separate, interest-free arrangement and is not enabled here.</p>
 <div class="grid" style="margin-bottom:12px">
 <div class="metric"><small>Outstanding Debt</small><strong id="calBankDebtTotal">$0M</strong></div>
 <div class="metric"><small>Active Loans</small><strong id="calBankDebtCount">0</strong></div>
@@ -3326,49 +3310,16 @@ if(id)closeFedPopup(id);
 });
 })();</script>
 <script id="cc-fed-slide-down-dismiss-v58343">
-/* Federal Reserve sheets use the same grab-handle dismissal pattern as business detail sheets. */
-(function(){
-"use strict";
-var ids=["fedLedgerPopup","fedTaxPopup","fedTreasuryPopup","fedEconomicReviewPopup"];
-function close(id){
-if(typeof window.closeFedToolPopup==="function")window.closeFedToolPopup(id);
-}
-function install(){
-ids.forEach(function(id){
-var modal=document.getElementById(id);
-var box=modal&&modal.querySelector(":scope > .fed-tool-modal");
-if(!box)return;
-var heading=box.querySelector(":scope > .fed-popup-heading");
-if(!heading)return;
-var handle=box.querySelector(":scope > .cc-fed-sheet-handle");
-if(!handle){
-handle=document.createElement("button");
-handle.type="button";
-handle.className="cc-fed-sheet-handle";
-handle.setAttribute("aria-label","Close Federal Reserve window. Swipe down to dismiss.");
-handle.setAttribute("title","Swipe down or tap to close");
-box.insertBefore(handle,heading);
-}
-if(handle.dataset.ccFedSwipeBound==="1")return;
-handle.dataset.ccFedSwipeBound="1";
-handle.addEventListener("click",function(){close(id);});
-var startY=null,startX=null;
-handle.addEventListener("touchstart",function(e){
-if(!e.touches||e.touches.length!==1)return;
-startY=e.touches[0].clientY;startX=e.touches[0].clientX;
-},{passive:true});
-handle.addEventListener("touchend",function(e){
-if(startY===null||!e.changedTouches||!e.changedTouches.length)return;
-var dy=e.changedTouches[0].clientY-startY,dx=e.changedTouches[0].clientX-startX;
-if(dy>65&&Math.abs(dy)>Math.abs(dx)*1.2)close(id);
-startY=null;startX=null;
-},{passive:true});
-});
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});
-else install();
-window.addEventListener("load",install);
-})();
+/* Federal Reserve sheets: accessible grab handle with iOS-safe swipe and tap dismissal. */
+(function(){"use strict";var ids=["fedLedgerPopup","fedTaxPopup","fedTreasuryPopup","fedEconomicReviewPopup"];
+function close(id){if(typeof window.closeFedToolPopup==="function")window.closeFedToolPopup(id);}
+function bind(handle,id){if(handle.dataset.ccFedSwipeBound==="1")return;handle.dataset.ccFedSwipeBound="1";var sx=null,sy=null,active=false;
+handle.addEventListener("click",function(){close(id);});handle.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();close(id);}});
+if(window.PointerEvent){handle.addEventListener("pointerdown",function(e){if(e.isPrimary===false)return;active=true;sx=e.clientX;sy=e.clientY;try{handle.setPointerCapture(e.pointerId);}catch(_){}});
+handle.addEventListener("pointerup",function(e){if(!active)return;var dx=e.clientX-sx,dy=e.clientY-sy;active=false;sx=sy=null;if(dy>35&&dy>Math.abs(dx)*1.15)close(id);});handle.addEventListener("pointercancel",function(){active=false;sx=sy=null;});}
+else{handle.addEventListener("touchstart",function(e){if(!e.touches||e.touches.length!==1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});handle.addEventListener("touchend",function(e){if(sy===null||!e.changedTouches||!e.changedTouches.length)return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=sy=null;if(dy>35&&dy>Math.abs(dx)*1.15)close(id);},{passive:true});}}
+function install(){ids.forEach(function(id){var modal=document.getElementById(id),box=modal&&modal.querySelector(":scope > .fed-tool-modal"),heading=box&&box.querySelector(":scope > .fed-popup-heading");if(!box||!heading)return;var h=box.querySelector(":scope > .cc-fed-sheet-handle");if(!h){h=document.createElement("button");h.type="button";h.className="cc-fed-sheet-handle";h.setAttribute("aria-label","Close Federal Reserve window. Swipe down or tap to dismiss.");h.setAttribute("title","Swipe down or tap to close");box.insertBefore(h,heading);}bind(h,id);});}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();window.addEventListener("load",install);})();
 </script>
  
 <section aria-labelledby="freeAgentsSectionHeading" class="free-agents-section" id="freeAgentsCitySection" style="margin-top:18px">
@@ -3471,8 +3422,7 @@ overscroll-behavior:contain;
 -webkit-overflow-scrolling:touch;
 padding:12px 16px 18px;
 scrollbar-gutter:stable}
-/* 5.8.19: Fix actual DOM structure, not just stylin
-g. The heading is a non-scrolling
+/* 5.8.19: Fix actual DOM structure, not just styling. The heading is a non-scrolling
 flex sibling; all tool content (including the tax input and buttons) lives in the
 dedicated scroll area. Keep mobile form controls above decoration and touchable. */
 .fed-tool-modal>.fed-tool-content{
@@ -3577,8 +3527,7 @@ font-size:16px!important}
 }
 /* 5.8.20: Native mobile form interaction fix.
 Keep one scroll owner (the popup content); allow native input/select focus and
-taps rather than f
-orcing gesture handling on every control. Give form controls
+taps rather than forcing gesture handling on every control. Give form controls
 a high local hit-test priority without changing the global app controls. */
 .fed-tool-popup{
 overflow:hidden!important;
@@ -4139,8 +4088,8 @@ function push(arr,row,max){arr.push(row);if(arr.length>max)arr.splice(0,arr.leng
 function record(st){var f=fed(st),h=f.marketHistory,now=new Date().toISOString(),season=Number(st.year)||1,year=Number(st.year)||1,phase=String(st.economicPhase||st.marketPhase||"Unspecified"),money=sumCash(st),previousMoney=h.moneySupply.length?Number(h.moneySupply[h.moneySupply.length-1].value):money;push(h.moneySupply,{sequence:(h.moneySupply.length?h.moneySupply[h.moneySupply.length-1].sequence:0)+1,year:year,season:season,phase:phase,value:money,at:now},5000);
 var rates=h.marketRates;if(!rates||typeof rates!=="object"||Array.isArray(rates)){rates={1:4.25,3:4.65,5:5.10};h.marketRates=rates;}[1,3,5].forEach(function(t){var v=Number(rates[t]);if(!Number.isFinite(v)||v<.05||v>20)rates[t]=({1:4.25,3:4.65,5:5.10}[t]);});
 /* Treasury markets now use a persistent volatility cycle rather than a near-linear drift.
-  Routine periods fluctuate, tightening/easing cycles trend in both directions, and rare
-  inflation/liquidity/recession shocks create visible spikes and selloffs. */
+ Routine periods fluctuate, tightening/easing cycles trend in both directions, and rare
+ inflation/liquidity/recession shocks create visible spikes and selloffs. */
 var priorMoney=previousMoney,moneyGrowthPct=priorMoney>0?((money-priorMoney)/priorMoney)*100:0;
 var liquidityPressure=clamp(moneyGrowthPct*.018,-.035,.035),phasePressure=0;
 if(/extended\\s+recession/i.test(phase))phasePressure=.025;else if(/recession/i.test(phase))phasePressure=.014;else if(/bull/i.test(phase))phasePressure=-.012;
@@ -4194,8 +4143,7 @@ var st=state();var feedLabel=document.getElementById("economicChartTick");if(st)
 <p class="tiny">Real-money wagers are denominated in $M. Winning bets pay 2× the stake total (stake returned plus equal profit); losing stakes stay with Sports Bets Company; pushes refund the stake. Citizens with less than $10M cannot bet. Minimum wager is $1M and each citizen's total wagers for one game cannot exceed 1% of their cash before that game's wagers.</p>
 <div id="betsNextGame"><p class="muted">Loading next matchup…</p></div>
 <div class="grid">
-<div><label for="betsCitizen">Citizen placing th
-e bet</label><select id="betsCitizen"><option value="">Loading citizens…</option></select></div>
+<div><label for="betsCitizen">Citizen placing the bet</label><select id="betsCitizen"><option value="">Loading citizens…</option></select></div>
 <div><label for="betsMarket">Bet type</label><select id="betsMarket"><option value="moneyline">Winner (Moneyline)</option><option value="spread">Point Spread</option><option value="total">Combined Game Total (Over/Under)</option></select></div>
 <div><label for="betsStake">Wager ($M)</label><input id="betsStake" min="1" step="0.01" type="number" value="1"/></div>
 </div>
@@ -7013,7 +6961,7 @@ games.forEach(function(game){
 if(!game||!Array.isArray(game.playerGameStats))return;
 var year=Number(game.year)||0;
 /* Older permanent game rows predate the explicit POTG marker. Reconstruct
-  their historical award using the same winning-team PTS/REB tiebreaker. */
+ their historical award using the same winning-team PTS/REB tiebreaker. */
 var legacyPotgName="";
 if(game.stage!=="Championship"&&game.winner){var legacyWinnerPlayers=game.playerGameStats.filter(function(x){return x&&x.team===game.winner;});legacyWinnerPlayers.sort(function(a,b){return (Number(b.points)||0)-(Number(a.points)||0)||(Number(b.rebounds)||0)-(Number(a.rebounds)||0);});if(legacyWinnerPlayers[0])legacyPotgName=String(legacyWinnerPlayers[0].name||"");}
 game.playerGameStats.forEach(function(p){
@@ -7381,7 +7329,7 @@ if(document.readyState!=="loading")bindTeamModal();
 </script>
 <script>
 /* v5.8.428 EARLY UI RESCUE — executes before IndexedDB/deferred app startup.
-  Read-only fallback: navigation remains usable if storage startup is delayed. */
+ Read-only fallback: navigation remains usable if storage startup is delayed. */
 /* v5.8.77 EARLY UI RESCUE
 Independent, read-only fallback. Does not save, clear, or reset game data.
 Allows screen navigation even if later app initialization fails after parsing. */
@@ -7636,8 +7584,7 @@ filter(g=>Number(g&&g.year||0)>28)
 ));
 let season29ResetBlockedByStaging=false;
 /* Persist a recovery copy before filtering live records. If staging fails, the
-reset below is blocked rather than ris
-king loss of the only available copy. */
+reset below is blocked rather than risking loss of the only available copy. */
 if(preResetSeason29GameRecords.length){
 try{
 const pendingRaw=localStorage.getItem(BETS_PENDING_IMPORT_KEY);
@@ -7695,8 +7642,7 @@ The legacy pre-import recovery item is a full nested backup from Season 29
 (28 permanent game records, 335 BETS games, 74 bets). The current saved state
 is Season 31 with more permanent records, and the current BETS database is
 larger (377 games, 217 bets). Only remove that stale nested snapshot when:
-- the current state and primary BETS database parse a
-nd validate;
+- the current state and primary BETS database parse and validate;
 - a separate, valid current-state Season 29 restore snapshot remains;
 - the nested old state and old BETS counts are strictly superseded.
 Otherwise leave every recovery item untouched. */
@@ -8194,8 +8140,7 @@ betsDatabase.sportsBetsCashTransactions.push({
  
 ...tx,companyBefore:sbRound(companyBefore),companyAfter:issuer.get(),counterpartyBefore:otherBefore==null?null:sbRound(otherBefore),counterpartyAfter:other?other.get():null,cashMovement:true});
 /* 5.8.114: In automatic-bet batch mode, defer disk writes until the run is
-ready to commit. Every wager still gets paired cash validation, li
-ve-balance
+ready to commit. Every wager still gets paired cash validation, live-balance
 verification, ledger rows, and a unique cash-transaction record. The run-level
 snapshot allows all in-memory changes to be rolled back if final persistence fails. */
 if(deferBatchPersistence){
@@ -8554,8 +8499,7 @@ ok:false,error:"Sports Bets Company cash account is unavailable."}
 scanned the full bet history for every citizen, including a settlement reconciliation
 during every pending-exposure check. This became progressively slower as history grew.
 Cash transfers, validation, transaction IDs, and verified saves still use the existing
-paired-transaction routine for eac
-h actual wager. */
+paired-transaction routine for each actual wager. */
 const manualCitizens=new Set(),automaticCitizens=new Set(),stakeUsedByCitizen=new Map();
 for(const b of betsDatabase.bets){
 if(!b||b.targetEventKey!==eventKey)continue;
@@ -9123,8 +9067,7 @@ return;
 }
 /* 5.8.134: Keep the confirmation visible until the game has actually been recorded.
 Previously the modal closed before playNextGame(); if that call returned early or
-threw, the catch wrote its error into a hidden modal status ele
-ment. */
+threw, the catch wrote its error into a hidden modal status element. */
 const gamesBefore=Array.isArray(state.gamesPlayed)?state.gamesPlayed.length:0;
 const phaseBefore=String(state.seasonPhase||"");
 const indexBefore=Number(state.regularGameIndex)||0;
@@ -9355,8 +9298,7 @@ teamA:a,scoreA:sa,teamB:b,scoreB:sb,margin:Math.abs(sa-sb),...extra}
 ;
 const key=g=>[g.teamA.toLowerCase(),g.scoreA,g.teamB.toLowerCase(),g.scoreB].join('|');
 const reverseKey=g=>[g.teamB.toLowerCase(),g.scoreB,g.teamA.toLowerCase(),g.scoreA].join('|');
-/* 5.8.138: Count normalized result ke
-ys as rows are appended. The previous
+/* 5.8.138: Count normalized result keys as rows are appended. The previous
 rows.filter(...) inside every source-row iteration repeatedly scanned the
 growing permanent archive and could make dropdown changes pause. */
 const rowCounts=new Map();
@@ -12205,8 +12147,7 @@ save();
 }
 /* 4.17.105: Permanently award championship titles and Championship MVPs.
 Every player on the championship-winning team receives one Ship. The
-best player in the Championship game receives on
-e MVP. These awards update
+best player in the Championship game receives one MVP. These awards update
 the live Citizen Ledger immediately, which also feeds Arena stats and the
 All-Time Records leaderboards. A season marker prevents duplicate awards
 if the completion flow is accidentally triggered more than once. */
@@ -14070,8 +14011,7 @@ const entry=tx.find(x=>String(x.id||"")===String(id));
 if(!entry){
 alert("Transaction not found. No change made.");return;}
 entry.approvalStatus=decision;entry.approvalAt=new Date().toISOString();entry.approvalNote=note;
-/* 4.29.9: A debt purchase is a paired Sports Bets/company cas
-h transaction. A citizen-only
+/* 4.29.9: A debt purchase is a paired Sports Bets/company cash transaction. A citizen-only
 reversal would corrupt the other side of the ledger, so rejection is held for paired review. */
 if(decision==="rejected" && /sports bets debt purchase/i.test(String(entry.type||""))){
 entry.approvalStatus="pending";entry.approvalNote=(note?note+" | ":"")+"Rejection requires a paired Sports Bets debt reversal; no cash was changed.";
@@ -14798,9 +14738,9 @@ if(target.id==="recordTabSeasonAwards"){
 e.preventDefault();
 const subtabs=document.getElementById("seasonAwardSubtabs");
 if(subtabs){
-  const opening=subtabs.style.display!=="flex";
-  subtabs.style.display=opening?"flex":"none";
-  target.classList.toggle("active",opening);
+ const opening=subtabs.style.display!=="flex";
+ subtabs.style.display=opening?"flex":"none";
+ target.classList.toggle("active",opening);
 }
 return;
 }
@@ -16340,8 +16280,8 @@ function requireLegacyTreasuryOpen(st){if(legacyTreasuryClosed(st))throw Error("
 function activeLegacyOfferings(f){return (Array.isArray(f&&f.treasuryOfferings)?f.treasuryOfferings:[]).filter(o=>o&&["open","approved","verified","prepared","draft"].includes(String(o.status||"").trim().toLowerCase()));}
 function getAccounts(st){
 /* v5.8.407: Seasonal taxes apply only to team and business cash.
-  Citizens, CalSims, the Federal Reserve, and CalBank are expressly excluded.
-  Team balances are sourced only from teamCash; company balances only from businessCash. */
+ Citizens, CalSims, the Federal Reserve, and CalBank are expressly excluded.
+ Team balances are sourced only from teamCash; company balances only from businessCash. */
 const out=[];
 const teamNames=new Set(["Lions","Rims","Dunks"]);
 const teams=st&&st.teamCash&&typeof st.teamCash==="object"?st.teamCash:{};
@@ -16441,7 +16381,7 @@ excluded:{citizens:true,calSims:true,federalReserve:true}
 plan.projectedTotal=Math.round((plan.accounts.reduce((sum,a)=>sum+Number(a.tax||0),0)+Number.EPSILON)*100)/100;
  
 /* Persist first. Do not unlock Step 2 until the live game state contains
-  the exact recommendation that was calculated. */
+ the exact recommendation that was calculated. */
 if(existingIndex>=0)plans[existingIndex]=plan;else plans.push(plan);
 const bridge=window.__calvinsCityBridge;
 if(!bridge||typeof bridge.save!=="function"){
@@ -16482,7 +16422,7 @@ setStatus("STEP 1 ERROR — "+String(e&&e.message||e)+". Verify remains locked; 
 }
 }function taxAccountsMatch(live,captured){
 /* Compare the account identity set and numeric balances explicitly. JSON string
-  equality was too brittle for values restored through different storage paths. */
+ equality was too brittle for values restored through different storage paths. */
 if(!Array.isArray(live)||!Array.isArray(captured)||live.length!==captured.length)return false;
 const key=a=>String(a.type||"")+"\u0000"+String(a.name||"");
 const left=new Map(live.map(a=>[key(a),Number(a.cash)]));
@@ -16504,7 +16444,7 @@ if(!taxAccountsMatch(live,captured)){setStatus("Verification failed: eligible te
 const plans=getSavedPlans(st),index=plans.findIndex(p=>p&&p.id===currentPlan.id);
 if(index<0){setStatus("Verification failed: saved recommendation not found. Generate a fresh recommendation.");return;}
 /* Persist a detached snapshot so later UI rendering cannot accidentally mutate
-  a shared plan object before the storage write completes. */
+ a shared plan object before the storage write completes. */
 const verified={...currentPlan,status:"verified",verifiedAt:new Date().toISOString(),accounts:currentPlan.accounts.map(a=>({...a}))};
 plans[index]=verified;
 const b=window.__calvinsCityBridge;
@@ -16604,8 +16544,8 @@ currentPlan=null;setStatus("Collection did not complete safely: "+String(e&&e.me
 }
 const gen=$("fedTaxGenerateRecommendation"),ver=$("fedTaxVerifyPlan"),app=$("fedTaxApprovePlan"),col=$("fedTaxCollectPlan");
 /* v5.8.448: bind each tax action directly to its own button. A direct
-  onclick property avoids capture-phase handlers elsewhere in the app
-  swallowing the tax workflow event before it reaches this control. */
+ onclick property avoids capture-phase handlers elsewhere in the app
+ swallowing the tax workflow event before it reaches this control. */
 const taxActions={
 fedTaxGenerateRecommendation:generate,
 fedTaxVerifyPlan:verify,
@@ -16677,7 +16617,7 @@ const season=Number(st.year);
 if(seasonEl)seasonEl.textContent=Number.isFinite(season)&&season>0?String(season):"Unavailable";
 const accounts=getAccounts(st);
 /* A saved assessment is an immutable snapshot. Do not replace its account
-  balances or projected tax with a live preview while it is in workflow. */
+ balances or projected tax with a live preview while it is in workflow. */
 if(currentPlan&&Number(currentPlan.season)===(Number(st.year)||0)){
 renderPlan(currentPlan);
 return;
@@ -16728,7 +16668,7 @@ cash:0}
 // transaction script. Keep its active-offering helper in this scope as well.
 function activeLegacyOfferings(f){
 return (Array.isArray(f&&f.treasuryOfferings)?f.treasuryOfferings:[]).filter(function(o){
- return o&&["open","approved","verified","prepared","draft"].includes(String(o.status||"").trim().toLowerCase());
+return o&&["open","approved","verified","prepared","draft"].includes(String(o.status||"").trim().toLowerCase());
 });
 }
 function getAccounts(st){
@@ -16813,8 +16753,8 @@ return matches.length===1?matches[0]:null;
 }
 /* CURRENT BUILD 5.8.377: one-tap legacy closeout routing plus complete Citizen/CalBank holder reconciliation. */
 /* 5.8.356: stable recipient identity for legacy citizens with missing IDs.
-  A missing ID must not collapse every unidentified citizen into the same "undefined" key.
-  Name fallback is safe here because resolveSecurityInvestor() only accepts a unique name match. */
+ A missing ID must not collapse every unidentified citizen into the same "undefined" key.
+ Name fallback is safe here because resolveSecurityInvestor() only accepts a unique name match. */
 function securityAccountKey(a){
 if(!a) return "";
 if(a.type==="Citizen"){
@@ -16859,8 +16799,8 @@ const account=resolveSecurityInvestor(st,sec);let control="";
 if(!account&&isOutstanding){
 unresolved++;
 const options=accounts.map(a=>{
- const payload=encodeURIComponent(JSON.stringify({type:a.type,name:a.name,id:a.id==null?null:String(a.id)}));
- return '<option value="'+esc(payload)+'">'+esc(a.type+": "+a.name+(a.id!=null?" · ID "+a.id:"")+" · Cash "+fmt(a.cash))+'</option>';
+const payload=encodeURIComponent(JSON.stringify({type:a.type,name:a.name,id:a.id==null?null:String(a.id)}));
+return '<option value="'+esc(payload)+'">'+esc(a.type+": "+a.name+(a.id!=null?" · ID "+a.id:"")+" · Cash "+fmt(a.cash))+'</option>';
 }).join("");
 control='<select data-legacy-holder-map="'+esc(sec.id)+'" style="min-width:260px"><option value="">Choose payment account…</option>'+options+'</select>';
 }
@@ -17149,16 +17089,16 @@ render();return {count:open.length,total,offeringsClosed:offeringsToClose.length
 }catch(err){
 try{
 if(oldState!==null){
- const restored=JSON.parse(oldState);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,restored);
- if(!save())throw Error("Rollback state could not be queued for saving.");
+const restored=JSON.parse(oldState);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,restored);
+if(!save())throw Error("Rollback state could not be queued for saving.");
 }
 if(bankSnapshotReady){
- if(oldBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");
+if(oldBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");
 }
 const rollbackStorage=window.__calvinsCityStorage;
 if(rollbackStorage&&typeof rollbackStorage.flush==="function"){
- const rollbackResult=await rollbackStorage.flush();
- if(!rollbackResult||rollbackResult.committed!==true||rollbackResult.verified!==true)throw Error("Rollback save was not durably verified.");
+const rollbackResult=await rollbackStorage.flush();
+if(!rollbackResult||rollbackResult.committed!==true||rollbackResult.verified!==true)throw Error("Rollback save was not durably verified.");
 }
 }catch(rollbackError){console.error("Legacy closeout rollback error",rollbackError);}
 throw err;
@@ -17167,9 +17107,9 @@ window.__ccLegacyTreasuryTransactionRunning=false;
 }
 }
 /* 5.8.364: fallback cancellation/refund path for legacy released offerings.
-  Refunds only the original principal actually paid by investors; no unearned
-  maturity interest is paid. Each outstanding security is refunded once, marked
-  refunded, and retained in history. The new Dealer Desk is never touched. */
+ Refunds only the original principal actually paid by investors; no unearned
+ maturity interest is paid. Each outstanding security is refunded once, marked
+ refunded, and retained in history. The new Dealer Desk is never touched. */
 async function cancelReleasedTreasuriesAndRefund(providedState){
 const st=providedState||getState();if(!st)throw Error("Game state unavailable; fallback refund cannot start.");
 if(window.__ccLegacyTreasuryTransactionRunning)throw Error("A legacy Treasury transaction is already running.");
@@ -17177,47 +17117,47 @@ if(window.legacyTreasuryClosed(st))throw Error("The legacy Treasury system is al
 window.__ccLegacyTreasuryTransactionRunning=true;
 let oldState=null,oldBankRaw=null;
 try{
- oldState=JSON.stringify(st);if(typeof oldState!=="string")throw Error("Could not snapshot game state before refund.");
- oldBankRaw=localStorage.getItem("calvins_city_calbank_v1");
- const f=fedState(st),open=f.treasurySecurities.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding"),offers=activeLegacyOfferings(f);
- if(!open.length&&!offers.length)throw Error("No outstanding legacy securities or active released offerings were found.");
- const resolved=new Map(),expected=new Map(),accounts=new Map(),seen=new Set();let total=0;
- for(const sec of open){
-  const id=String(sec.id||"");if(!id)throw Error("An outstanding security has no ID; no refunds were made.");
-  if(seen.has(id))throw Error("Duplicate security ID "+id+"; no refunds were made.");seen.add(id);
-  const amount=Number(sec.principal);if(!Number.isFinite(amount)||amount<=0)throw Error("Invalid original purchase principal for security "+id+"; no refunds were made.");
-  if(f.treasuryLedger.some(row=>row&&String(row.id)===id+"-refund"))throw Error("A refund ledger entry already exists for security "+id+"; no refunds were made.");
-  const account=resolveSecurityInvestor(st,sec);if(!account)throw Error("Investor could not be uniquely resolved for security "+id+". Select the correct account in the holder review table, then retry.");
-  const key=securityAccountKey(account);if(!key)throw Error("Could not identify investor account for security "+id+".");
-  if(!accounts.has(key)){accounts.set(key,account);const cash=getCash(st,account);if(!Number.isFinite(cash))throw Error("Investor cash balance is unavailable for "+account.name+".");expected.set(key,cash);}
-  expected.set(key,Math.round((expected.get(key)+amount+Number.EPSILON)*100)/100);resolved.set(id,account);total=Math.round((total+amount+Number.EPSILON)*100)/100;
- }
- if(!Number.isFinite(Number(f.cash)))throw Error("Federal Reserve cash balance is invalid.");
- const now=new Date().toISOString(),season=getSeason(st);
- for(const sec of open){
-  if(String(sec.status||"").trim().toLowerCase()!=="outstanding")throw Error("Security status changed during refund: "+sec.id);
-  const account=resolved.get(String(sec.id)),amount=Math.round((Number(sec.principal)+Number.EPSILON)*100)/100,before=getCash(st,account);
-  if(!account||!Number.isFinite(before))throw Error("Investor account changed during refund: "+sec.id);
-  setCash(st,account,Math.round((before+amount+Number.EPSILON)*100)/100);
-  f.cash=Math.round((Number(f.cash)-amount+Number.EPSILON)*100)/100;
-  sec.status="refunded";sec.refundedAt=now;sec.refundAmount=amount;sec.refundedSeason=season;
-  sec.refundedToType=account.type;sec.refundedToName=account.name;if(account.type==="Citizen"&&account.id!=null)sec.refundedToId=String(account.id);
-  f.treasuryLedger.push({id:String(sec.id)+"-refund",type:"security_refunded",securityId:sec.id,offeringId:sec.offeringId||null,season,principal:amount,refundAmount:amount,interestRefunded:0,investorType:sec.investorType,investorName:sec.investorName,paidAccountType:account.type,paidAccountName:account.name,paidAccountId:account.id||null,investorCashBefore:before,investorCashAfter:getCash(st,account),federalReserveCashAfter:f.cash,timestamp:now,fallbackCancellation:true});
- }
- for(const offering of offers){const priorStatus=String(offering.status||"").trim().toLowerCase();offering.status="cancelled";offering.cancelledAt=now;offering.cancelledByLegacyFallback=true;const ledgerId=String(offering.id||"offering")+"-legacy-refund-cancel";if(!f.treasuryLedger.some(row=>row&&String(row.id)===ledgerId))f.treasuryLedger.push({id:ledgerId,type:"legacy_offering_cancelled_refund",offeringId:offering.id||null,priorStatus,finalStatus:"cancelled",season,timestamp:now,refundedSecurityCount:open.filter(sec=>String(sec.offeringId||"")===String(offering.id||"")).length,fallbackCancellation:true});}
- f.legacyTreasuryFallbackRefund={completed:true,completedAt:now,season,securitiesRefunded:open.length,offeringsCancelled:offers.length,totalPrincipalRefunded:total};
- if(!save())throw Error("Game state save did not confirm success.");
- const storage=window.__calvinsCityStorage;if(!storage||typeof storage.flush!=="function")throw Error("Durable IndexedDB storage service is unavailable.");
- const committed=await storage.flush();if(!committed||committed.committed!==true||committed.verified!==true)throw Error("IndexedDB did not confirm a durable, verified refund save.");
- const saved=getState(),sf=saved&&saved.federalReserve;if(!sf)throw Error("Saved Federal Reserve state unavailable for verification.");
- for(const sec of open){const ss=(sf.treasurySecurities||[]).find(x=>x&&String(x.id)===String(sec.id));const rows=(sf.treasuryLedger||[]).filter(x=>x&&String(x.id)===String(sec.id)+"-refund");if(!ss||ss.status!=="refunded"||Math.abs(Number(ss.refundAmount)-Number(sec.refundAmount))>0.011||rows.length!==1)throw Error("Saved refund verification failed for security "+sec.id+".");}
- for(const offering of offers){const so=(sf.treasuryOfferings||[]).find(x=>x&&String(x.id)===String(offering.id));if(!so||so.status!=="cancelled"||!so.cancelledByLegacyFallback)throw Error("Saved offering cancellation verification failed for "+String(offering.id)+".");}
- if(Math.abs(Number(sf.cash)-Number(f.cash))>0.011)throw Error("Saved Federal Reserve cash does not match refund ledger.");
- for(const [key,value] of expected){const account=accounts.get(key);let savedAccount;if(account.type==="Citizen")savedAccount=resolveSecurityInvestor(saved,{investorType:"Citizen",investorName:account.name,investorId:account.id});else savedAccount=resolveSecurityInvestor(saved,{investorType:account.type,investorName:account.name});if(!savedAccount||Math.abs(getCash(saved,savedAccount)-value)>0.011)throw Error("Saved refund recipient balance verification failed for "+account.type+" "+account.name+".");}
- status("FALLBACK REFUND VERIFIED: "+open.length+" investor purchase(s) refunded; "+fmt(total)+" original principal returned; "+offers.length+" released offering(s) cancelled. No future interest was paid. New Dealer Desk untouched.");render();return {count:open.length,total,offeringsCancelled:offers.length};
+oldState=JSON.stringify(st);if(typeof oldState!=="string")throw Error("Could not snapshot game state before refund.");
+oldBankRaw=localStorage.getItem("calvins_city_calbank_v1");
+const f=fedState(st),open=f.treasurySecurities.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding"),offers=activeLegacyOfferings(f);
+if(!open.length&&!offers.length)throw Error("No outstanding legacy securities or active released offerings were found.");
+const resolved=new Map(),expected=new Map(),accounts=new Map(),seen=new Set();let total=0;
+for(const sec of open){
+ const id=String(sec.id||"");if(!id)throw Error("An outstanding security has no ID; no refunds were made.");
+ if(seen.has(id))throw Error("Duplicate security ID "+id+"; no refunds were made.");seen.add(id);
+ const amount=Number(sec.principal);if(!Number.isFinite(amount)||amount<=0)throw Error("Invalid original purchase principal for security "+id+"; no refunds were made.");
+ if(f.treasuryLedger.some(row=>row&&String(row.id)===id+"-refund"))throw Error("A refund ledger entry already exists for security "+id+"; no refunds were made.");
+ const account=resolveSecurityInvestor(st,sec);if(!account)throw Error("Investor could not be uniquely resolved for security "+id+". Select the correct account in the holder review table, then retry.");
+ const key=securityAccountKey(account);if(!key)throw Error("Could not identify investor account for security "+id+".");
+ if(!accounts.has(key)){accounts.set(key,account);const cash=getCash(st,account);if(!Number.isFinite(cash))throw Error("Investor cash balance is unavailable for "+account.name+".");expected.set(key,cash);}
+ expected.set(key,Math.round((expected.get(key)+amount+Number.EPSILON)*100)/100);resolved.set(id,account);total=Math.round((total+amount+Number.EPSILON)*100)/100;
+}
+if(!Number.isFinite(Number(f.cash)))throw Error("Federal Reserve cash balance is invalid.");
+const now=new Date().toISOString(),season=getSeason(st);
+for(const sec of open){
+ if(String(sec.status||"").trim().toLowerCase()!=="outstanding")throw Error("Security status changed during refund: "+sec.id);
+ const account=resolved.get(String(sec.id)),amount=Math.round((Number(sec.principal)+Number.EPSILON)*100)/100,before=getCash(st,account);
+ if(!account||!Number.isFinite(before))throw Error("Investor account changed during refund: "+sec.id);
+ setCash(st,account,Math.round((before+amount+Number.EPSILON)*100)/100);
+ f.cash=Math.round((Number(f.cash)-amount+Number.EPSILON)*100)/100;
+ sec.status="refunded";sec.refundedAt=now;sec.refundAmount=amount;sec.refundedSeason=season;
+ sec.refundedToType=account.type;sec.refundedToName=account.name;if(account.type==="Citizen"&&account.id!=null)sec.refundedToId=String(account.id);
+ f.treasuryLedger.push({id:String(sec.id)+"-refund",type:"security_refunded",securityId:sec.id,offeringId:sec.offeringId||null,season,principal:amount,refundAmount:amount,interestRefunded:0,investorType:sec.investorType,investorName:sec.investorName,paidAccountType:account.type,paidAccountName:account.name,paidAccountId:account.id||null,investorCashBefore:before,investorCashAfter:getCash(st,account),federalReserveCashAfter:f.cash,timestamp:now,fallbackCancellation:true});
+}
+for(const offering of offers){const priorStatus=String(offering.status||"").trim().toLowerCase();offering.status="cancelled";offering.cancelledAt=now;offering.cancelledByLegacyFallback=true;const ledgerId=String(offering.id||"offering")+"-legacy-refund-cancel";if(!f.treasuryLedger.some(row=>row&&String(row.id)===ledgerId))f.treasuryLedger.push({id:ledgerId,type:"legacy_offering_cancelled_refund",offeringId:offering.id||null,priorStatus,finalStatus:"cancelled",season,timestamp:now,refundedSecurityCount:open.filter(sec=>String(sec.offeringId||"")===String(offering.id||"")).length,fallbackCancellation:true});}
+f.legacyTreasuryFallbackRefund={completed:true,completedAt:now,season,securitiesRefunded:open.length,offeringsCancelled:offers.length,totalPrincipalRefunded:total};
+if(!save())throw Error("Game state save did not confirm success.");
+const storage=window.__calvinsCityStorage;if(!storage||typeof storage.flush!=="function")throw Error("Durable IndexedDB storage service is unavailable.");
+const committed=await storage.flush();if(!committed||committed.committed!==true||committed.verified!==true)throw Error("IndexedDB did not confirm a durable, verified refund save.");
+const saved=getState(),sf=saved&&saved.federalReserve;if(!sf)throw Error("Saved Federal Reserve state unavailable for verification.");
+for(const sec of open){const ss=(sf.treasurySecurities||[]).find(x=>x&&String(x.id)===String(sec.id));const rows=(sf.treasuryLedger||[]).filter(x=>x&&String(x.id)===String(sec.id)+"-refund");if(!ss||ss.status!=="refunded"||Math.abs(Number(ss.refundAmount)-Number(sec.refundAmount))>0.011||rows.length!==1)throw Error("Saved refund verification failed for security "+sec.id+".");}
+for(const offering of offers){const so=(sf.treasuryOfferings||[]).find(x=>x&&String(x.id)===String(offering.id));if(!so||so.status!=="cancelled"||!so.cancelledByLegacyFallback)throw Error("Saved offering cancellation verification failed for "+String(offering.id)+".");}
+if(Math.abs(Number(sf.cash)-Number(f.cash))>0.011)throw Error("Saved Federal Reserve cash does not match refund ledger.");
+for(const [key,value] of expected){const account=accounts.get(key);let savedAccount;if(account.type==="Citizen")savedAccount=resolveSecurityInvestor(saved,{investorType:"Citizen",investorName:account.name,investorId:account.id});else savedAccount=resolveSecurityInvestor(saved,{investorType:account.type,investorName:account.name});if(!savedAccount||Math.abs(getCash(saved,savedAccount)-value)>0.011)throw Error("Saved refund recipient balance verification failed for "+account.type+" "+account.name+".");}
+status("FALLBACK REFUND VERIFIED: "+open.length+" investor purchase(s) refunded; "+fmt(total)+" original principal returned; "+offers.length+" released offering(s) cancelled. No future interest was paid. New Dealer Desk untouched.");render();return {count:open.length,total,offeringsCancelled:offers.length};
 }catch(err){
- try{if(oldState!==null){const restored=JSON.parse(oldState);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,restored);if(!save())throw Error("Rollback state could not be queued.");}if(oldBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");const storage=window.__calvinsCityStorage;if(storage&&typeof storage.flush==="function"){const rr=await storage.flush();if(!rr||rr.committed!==true||rr.verified!==true)throw Error("Refund rollback was not durably verified.");}}catch(rollbackError){console.error("Legacy fallback refund rollback failed",rollbackError);}
- throw err;
+try{if(oldState!==null){const restored=JSON.parse(oldState);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,restored);if(!save())throw Error("Rollback state could not be queued.");}if(oldBankRaw!==null)localStorage.setItem("calvins_city_calbank_v1",oldBankRaw);else localStorage.removeItem("calvins_city_calbank_v1");const storage=window.__calvinsCityStorage;if(storage&&typeof storage.flush==="function"){const rr=await storage.flush();if(!rr||rr.committed!==true||rr.verified!==true)throw Error("Refund rollback was not durably verified.");}}catch(rollbackError){console.error("Legacy fallback refund rollback failed",rollbackError);}
+throw err;
 }finally{window.__ccLegacyTreasuryTransactionRunning=false;}
 }
 function processMaturities(securityId,forceCloseout){
@@ -17249,25 +17189,25 @@ if(investor.type==="Citizen"&&investor.id!=null)sec.reconciledInvestorId=String(
 f.treasuryLedger.push({id:sec.id+"-repayment",type:"security_repaid",securityId:sec.id,season,principal:Number(sec.principal),interest:Number(sec.interest),total:amount,investorType:sec.investorType,investorName:sec.investorName,paidAccountType:investor.type,paidAccountName:investor.name,paidAccountId:investor.id||null,investorCashBefore:investorBefore,investorCashAfter:getCash(st,investor),federalReserveCashAfter:f.cash,timestamp:now,closeout:!!forceCloseout});
 }
 /* v5.8.383: when the final old security is repaid, close every remaining
-  released legacy offering as well. Offerings and securities are separate
-  records; repaying a security alone does not change its offering status. */
+ released legacy offering as well. Offerings and securities are separate
+ records; repaying a security alone does not change its offering status. */
 const remainingLegacyOutstanding=f.treasurySecurities.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding");
 let legacyOfferingsClosed=[];
 let legacySystemClosed=false;
 if(remainingLegacyOutstanding.length===0){
 const candidates=activeLegacyOfferings(f);
 for(const offering of candidates){
- const priorStatus=String(offering.status||"").trim().toLowerCase();
- const offeringId=String(offering.id||"");
- offering.status="closed";
- offering.closedAt=now;
- offering.closedByFinalSecurityRepayment=true;
- offering.closeReason="All outstanding legacy Treasury securities have been repaid.";
- legacyOfferingsClosed.push({id:offeringId,priorStatus:priorStatus});
- const closeLedgerId=(offeringId||"legacy-offering")+"-final-repayment-close";
- if(!f.treasuryLedger.some(row=>row&&String(row.id)===closeLedgerId)){
-  f.treasuryLedger.push({id:closeLedgerId,type:"legacy_offering_closed_after_final_repayment",offeringId:offering.id||null,priorStatus:priorStatus,finalStatus:"closed",season:season,timestamp:now,closedAfterAllSecuritiesRepaid:true});
- }
+const priorStatus=String(offering.status||"").trim().toLowerCase();
+const offeringId=String(offering.id||"");
+offering.status="closed";
+offering.closedAt=now;
+offering.closedByFinalSecurityRepayment=true;
+offering.closeReason="All outstanding legacy Treasury securities have been repaid.";
+legacyOfferingsClosed.push({id:offeringId,priorStatus:priorStatus});
+const closeLedgerId=(offeringId||"legacy-offering")+"-final-repayment-close";
+if(!f.treasuryLedger.some(row=>row&&String(row.id)===closeLedgerId)){
+ f.treasuryLedger.push({id:closeLedgerId,type:"legacy_offering_closed_after_final_repayment",offeringId:offering.id||null,priorStatus:priorStatus,finalStatus:"closed",season:season,timestamp:now,closedAfterAllSecuritiesRepaid:true});
+}
 }
 f.legacyTreasuryCloseout={completed:true,completedAt:now,season:season,closureMethod:"individual-security-repayments",securitiesOutstanding:0,offeringsClosed:legacyOfferingsClosed.length,totalSecurityRepaymentAmount:total,principalAndInterestPaid:true};
 legacySystemClosed=true;
@@ -17300,23 +17240,23 @@ status("This Treasury step is locked. Complete the previous step and read the st
 action();return false;}
 ;});
 /* 5.8.380: direct per-row repayment entry point. Avoid relying on a late window-capture
-  listener that can be shadowed by the app's earlier global click handlers. */
+ listener that can be shadowed by the app's earlier global click handlers. */
 window.ccCityRepayLegacyTreasurySecurity=function(id){
 try{
- id=String(id||"");if(!id)throw Error("The selected Treasury security has no ID.");
- const st=getState(),f=st?fedState(st):null,sec=f&&Array.isArray(f.treasurySecurities)?f.treasurySecurities.find(x=>x&&String(x.id)===id):null;
- if(!sec)throw Error("Repayment blocked: security record "+id+" was not found in the live game state.");
- if(String(sec.status||"").trim().toLowerCase()!=="outstanding")throw Error("Repayment blocked: this security is marked "+String(sec.status||"unknown")+", not outstanding.");
- const amount=legacyPayoffAmount(sec),investor=String(sec.investorType||"Investor")+" "+String(sec.investorName||"Unknown");
- const message="Repay this old Treasury security?\n\nInvestor: "+investor+"\nSecurity: "+id+"\nPrincipal: "+fmt(sec.principal)+"\nSaved maturity total (principal + interest): "+fmt(amount)+"\n\nThe investor will receive the saved maturity total. Old Fed cash may become negative. Cancel makes no changes.";
- if(!window.confirm(message)){status("Repayment cancelled. No balances or records were changed.");return false;}
- status("Processing repayment for "+investor+"…");const completed=processMaturities(id,true);if(completed!==true){status("Repayment did not complete. Review the Treasury status message; no successful payment was verified.");return false;}return true;
+id=String(id||"");if(!id)throw Error("The selected Treasury security has no ID.");
+const st=getState(),f=st?fedState(st):null,sec=f&&Array.isArray(f.treasurySecurities)?f.treasurySecurities.find(x=>x&&String(x.id)===id):null;
+if(!sec)throw Error("Repayment blocked: security record "+id+" was not found in the live game state.");
+if(String(sec.status||"").trim().toLowerCase()!=="outstanding")throw Error("Repayment blocked: this security is marked "+String(sec.status||"unknown")+", not outstanding.");
+const amount=legacyPayoffAmount(sec),investor=String(sec.investorType||"Investor")+" "+String(sec.investorName||"Unknown");
+const message="Repay this old Treasury security?\n\nInvestor: "+investor+"\nSecurity: "+id+"\nPrincipal: "+fmt(sec.principal)+"\nSaved maturity total (principal + interest): "+fmt(amount)+"\n\nThe investor will receive the saved maturity total. Old Fed cash may become negative. Cancel makes no changes.";
+if(!window.confirm(message)){status("Repayment cancelled. No balances or records were changed.");return false;}
+status("Processing repayment for "+investor+"…");const completed=processMaturities(id,true);if(completed!==true){status("Repayment did not complete. Review the Treasury status message; no successful payment was verified.");return false;}return true;
 }catch(error){status("Repayment could not start: "+String(error&&error.message||error));console.error("Cal City legacy Treasury row repayment failed",error);return false;}
 };
 /* 5.8.358: one-tap, document-capture legacy Treasury closeout with strict payoff validation.
-  The prior two-tap window handler only opened a confirmation overlay on the first tap.
-  This route performs the validated closeout on the button tap itself, with explicit
-  status feedback, holder validation, single-flight protection, and transaction rollback. */
+ The prior two-tap window handler only opened a confirmation overlay on the first tap.
+ This route performs the validated closeout on the button tap itself, with explicit
+ status feedback, holder validation, single-flight protection, and transaction rollback. */
 if(!document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated){
 const legacyCloseoutClickHandler=async function(ev){
 let target=ev.target;
@@ -17327,13 +17267,13 @@ ev.preventDefault();
 ev.stopPropagation();
 ev.stopImmediatePropagation();
 if(window.__ccLegacyTreasuryCloseoutRunning){
- status("Legacy Treasury closeout is already running. Wait for save verification to finish.");
- return;
+status("Legacy Treasury closeout is already running. Wait for save verification to finish.");
+return;
 }
 /* v5.8.368: explicit, compact confirmation before any legacy closeout work begins. */
 if(!window.confirm("Do you want to close out all bills and bonds?")){
- status("Legacy Treasury closeout cancelled. No payments, refunds, or record changes were made.");
- return;
+status("Legacy Treasury closeout cancelled. No payments, refunds, or record changes were made.");
+return;
 }
 const current=getState(),currentFed=current?fedState(current):null;
 const all=currentFed&&Array.isArray(currentFed.treasurySecurities)?currentFed.treasurySecurities:[];
@@ -17341,106 +17281,106 @@ const open=all.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstan
 const activeOffers=currentFed?activeLegacyOfferings(currentFed):[];
 if(window.legacyTreasuryClosed(current)){status("The legacy Treasury system has already been permanently closed. Use the new Treasury Dealer Desk for future activity.");return;}
 if(!open.length&&!activeOffers.length){
- const counts={};
- all.forEach(x=>{const k=String(x&&x.status||"(missing status)").trim().toLowerCase();counts[k]=(counts[k]||0)+1;});
- const breakdown=Object.entries(counts).map(([k,v])=>k+": "+v).join(", ")||"no legacy security records";
- status("Closeout did not run: "+all.length+" legacy security record(s) were found, but none are marked outstanding. Status breakdown: "+breakdown+". No payments were made. Unrecognized statuses must be reviewed before safely including them.");
- console.warn("Legacy Treasury closeout status diagnostic",{total:all.length,statusCounts:counts,records:all.map(x=>({id:x&&x.id,status:x&&x.status,type:x&&x.investorType,name:x&&x.investorName,principal:x&&x.principal,interest:x&&x.interest,maturityTotal:x&&x.maturityTotal,term:x&&x.term,offeringId:x&&(x.offeringId||x.treasuryOfferingId)}))});
- return;
+const counts={};
+all.forEach(x=>{const k=String(x&&x.status||"(missing status)").trim().toLowerCase();counts[k]=(counts[k]||0)+1;});
+const breakdown=Object.entries(counts).map(([k,v])=>k+": "+v).join(", ")||"no legacy security records";
+status("Closeout did not run: "+all.length+" legacy security record(s) were found, but none are marked outstanding. Status breakdown: "+breakdown+". No payments were made. Unrecognized statuses must be reviewed before safely including them.");
+console.warn("Legacy Treasury closeout status diagnostic",{total:all.length,statusCounts:counts,records:all.map(x=>({id:x&&x.id,status:x&&x.status,type:x&&x.investorType,name:x&&x.investorName,principal:x&&x.principal,interest:x&&x.interest,maturityTotal:x&&x.maturityTotal,term:x&&x.term,offeringId:x&&(x.offeringId||x.treasuryOfferingId)}))});
+return;
 }
 const invalid=open.filter(x=>{try{legacyPayoffAmount(x);return false;}catch(_){return true;}});
 if(invalid.length){
- status("Closeout blocked safely: "+invalid.length+" outstanding security record(s) have a missing, blank, or invalid saved payoff amount. No payments were made.");
- return;
+status("Closeout blocked safely: "+invalid.length+" outstanding security record(s) have a missing, blank, or invalid saved payoff amount. No payments were made.");
+return;
 }
 /* Apply any visible manual holder selections before resolving payment recipients. */
 const holderSelections=Array.from(document.querySelectorAll("[data-legacy-holder-map]"));
 let unresolved=[];
 for(const sec of open){
- if(!resolveSecurityInvestor(current,sec)){
-  const picker=holderSelections.find(el=>String(el.getAttribute("data-legacy-holder-map"))===String(sec.id));
-  if(picker&&picker.value){
-   let selected=null;
-   try{selected=JSON.parse(decodeURIComponent(picker.value));}catch(_){selected=null;}
-   const chosen=selected?getAccounts(current).filter(a=>
-     a.type===selected.type&&String(a.name)===String(selected.name)&&
-     (a.type!=="Citizen"||String(a.id==null?"":a.id)===String(selected.id==null?"":selected.id))
-   ):[];
-   if(chosen.length===1){
-    sec.reconciledInvestorType=chosen[0].type;
-    sec.reconciledInvestorName=chosen[0].name;
-    if(chosen[0].type==="Citizen"&&chosen[0].id!=null)sec.reconciledInvestorId=String(chosen[0].id);
-    else delete sec.reconciledInvestorId;
-   }
+if(!resolveSecurityInvestor(current,sec)){
+ const picker=holderSelections.find(el=>String(el.getAttribute("data-legacy-holder-map"))===String(sec.id));
+ if(picker&&picker.value){
+  let selected=null;
+  try{selected=JSON.parse(decodeURIComponent(picker.value));}catch(_){selected=null;}
+  const chosen=selected?getAccounts(current).filter(a=>
+    a.type===selected.type&&String(a.name)===String(selected.name)&&
+    (a.type!=="Citizen"||String(a.id==null?"":a.id)===String(selected.id==null?"":selected.id))
+  ):[];
+  if(chosen.length===1){
+   sec.reconciledInvestorType=chosen[0].type;
+   sec.reconciledInvestorName=chosen[0].name;
+   if(chosen[0].type==="Citizen"&&chosen[0].id!=null)sec.reconciledInvestorId=String(chosen[0].id);
+   else delete sec.reconciledInvestorId;
   }
  }
- if(!resolveSecurityInvestor(current,sec))unresolved.push(sec);
+}
+if(!resolveSecurityInvestor(current,sec))unresolved.push(sec);
 }
 if(unresolved.length){
- status("Closeout is ready but blocked: "+unresolved.length+" holder account(s) need reconciliation. Choose the correct account in the holder review table, then tap Repay & Close Out again. No payments were made.");
- renderLegacyHolderReview(current,all);
- return;
+status("Closeout is ready but blocked: "+unresolved.length+" holder account(s) need reconciliation. Choose the correct account in the holder review table, then tap Repay & Close Out again. No payments were made.");
+renderLegacyHolderReview(current,all);
+return;
 }
 window.__ccLegacyTreasuryCloseoutRunning=true;
 button.disabled=true;
 button.setAttribute("aria-busy","true");
 try{
- status("Closeout tap received. Repaying "+open.length+" outstanding legacy bill(s)/bond(s), closing "+activeOffers.length+" active legacy offering(s), then verifying holder balances and the IndexedDB save…");
- const result=await closeoutLegacyTreasuries(current);
- console.info("Legacy Treasury closeout completed and verified",result);
+status("Closeout tap received. Repaying "+open.length+" outstanding legacy bill(s)/bond(s), closing "+activeOffers.length+" active legacy offering(s), then verifying holder balances and the IndexedDB save…");
+const result=await closeoutLegacyTreasuries(current);
+console.info("Legacy Treasury closeout completed and verified",result);
 }catch(err){
- status("Legacy Treasury closeout stopped: "+String(err&&err.message||err)+". Check the holder balances and Treasury ledger before retrying.");
- console.error("Legacy Treasury closeout click failed",err);
+status("Legacy Treasury closeout stopped: "+String(err&&err.message||err)+". Check the holder balances and Treasury ledger before retrying.");
+console.error("Legacy Treasury closeout click failed",err);
 }finally{
- window.__ccLegacyTreasuryCloseoutRunning=false;
- button.removeAttribute("aria-busy");
- const latest=getState(),latestFed=latest?fedState(latest):null;
- const latestOpen=latestFed&&Array.isArray(latestFed.treasurySecurities)?latestFed.treasurySecurities.some(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding"):false;
- const latestOffers=latestFed?activeLegacyOfferings(latestFed).length>0:false;
- button.disabled=window.legacyTreasuryClosed(latest)||(!latestOpen&&!latestOffers);
- try{render();}catch(renderError){console.error("Legacy closeout final render failed",renderError);}
+window.__ccLegacyTreasuryCloseoutRunning=false;
+button.removeAttribute("aria-busy");
+const latest=getState(),latestFed=latest?fedState(latest):null;
+const latestOpen=latestFed&&Array.isArray(latestFed.treasurySecurities)?latestFed.treasurySecurities.some(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding"):false;
+const latestOffers=latestFed?activeLegacyOfferings(latestFed).length>0:false;
+button.disabled=window.legacyTreasuryClosed(latest)||(!latestOpen&&!latestOffers);
+try{render();}catch(renderError){console.error("Legacy closeout final render failed",renderError);}
 }
 };
 /* Bind at WINDOW capture, before document/ancestor tab handlers can consume the tap.
-  A direct button bubble listener is too late when an earlier capture listener stops
-  propagation; this delegated route also survives button replacement/re-rendering. */
+ A direct button bubble listener is too late when an earlier capture listener stops
+ propagation; this delegated route also survives button replacement/re-rendering. */
 window.addEventListener("click",legacyCloseoutClickHandler,true);
 document.documentElement.dataset.ccLegacyTreasuryCloseoutDelegated="1";
 }
 /* 5.8.364: separate, explicit fallback button. It refunds original purchase principal only. */
 if(!document.documentElement.dataset.ccLegacyTreasuryRefundDelegated){
 const legacyRefundClickHandler=async function(ev){
- let target=ev.target;if(target&&target.nodeType!==1)target=target.parentElement;
- const button=target&&target.closest?target.closest("#fedTreasuryCancelReleasedRefund"):null;if(!button)return;
- ev.preventDefault();
- ev.stopPropagation();
- ev.stopImmediatePropagation();
- if(window.__ccLegacyTreasuryCloseoutRunning||window.__ccLegacyTreasuryTransactionRunning){status("A legacy Treasury transaction is already running. Wait for it to finish.");return;}
- const current=getState(),f=current?fedState(current):null;if(!current){status("Fallback refund blocked: game state unavailable.");return;}
- if(window.legacyTreasuryClosed(current)){status("Legacy Treasury is already permanently closed. No second refund is allowed.");return;}
- const open=f.treasurySecurities.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding"),offers=activeLegacyOfferings(f);
- if(!open.length&&!offers.length){status("No outstanding legacy purchases or active released offerings to cancel.");return;}
- /* Match primary closeout: apply explicit holder selections before refund preflight. */
- const holderSelections=Array.from(document.querySelectorAll("[data-legacy-holder-map]"));
- const unresolved=[];
- for(const sec of open){
-  if(!resolveSecurityInvestor(current,sec)){
-   const picker=holderSelections.find(el=>String(el.getAttribute("data-legacy-holder-map"))===String(sec.id));
-   if(picker&&picker.value){
-    let selected=null;try{selected=JSON.parse(decodeURIComponent(picker.value));}catch(_){selected=null;}
-    const chosen=selected?getAccounts(current).filter(a=>a.type===selected.type&&String(a.name)===String(selected.name)&&(a.type!=="Citizen"||String(a.id==null?"":a.id)===String(selected.id==null?"":selected.id))):[];
-    if(chosen.length===1){sec.reconciledInvestorType=chosen[0].type;sec.reconciledInvestorName=chosen[0].name;if(chosen[0].type==="Citizen"&&chosen[0].id!=null)sec.reconciledInvestorId=String(chosen[0].id);else delete sec.reconciledInvestorId;}
-   }
+let target=ev.target;if(target&&target.nodeType!==1)target=target.parentElement;
+const button=target&&target.closest?target.closest("#fedTreasuryCancelReleasedRefund"):null;if(!button)return;
+ev.preventDefault();
+ev.stopPropagation();
+ev.stopImmediatePropagation();
+if(window.__ccLegacyTreasuryCloseoutRunning||window.__ccLegacyTreasuryTransactionRunning){status("A legacy Treasury transaction is already running. Wait for it to finish.");return;}
+const current=getState(),f=current?fedState(current):null;if(!current){status("Fallback refund blocked: game state unavailable.");return;}
+if(window.legacyTreasuryClosed(current)){status("Legacy Treasury is already permanently closed. No second refund is allowed.");return;}
+const open=f.treasurySecurities.filter(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding"),offers=activeLegacyOfferings(f);
+if(!open.length&&!offers.length){status("No outstanding legacy purchases or active released offerings to cancel.");return;}
+/* Match primary closeout: apply explicit holder selections before refund preflight. */
+const holderSelections=Array.from(document.querySelectorAll("[data-legacy-holder-map]"));
+const unresolved=[];
+for(const sec of open){
+ if(!resolveSecurityInvestor(current,sec)){
+  const picker=holderSelections.find(el=>String(el.getAttribute("data-legacy-holder-map"))===String(sec.id));
+  if(picker&&picker.value){
+   let selected=null;try{selected=JSON.parse(decodeURIComponent(picker.value));}catch(_){selected=null;}
+   const chosen=selected?getAccounts(current).filter(a=>a.type===selected.type&&String(a.name)===String(selected.name)&&(a.type!=="Citizen"||String(a.id==null?"":a.id)===String(selected.id==null?"":selected.id))):[];
+   if(chosen.length===1){sec.reconciledInvestorType=chosen[0].type;sec.reconciledInvestorName=chosen[0].name;if(chosen[0].type==="Citizen"&&chosen[0].id!=null)sec.reconciledInvestorId=String(chosen[0].id);else delete sec.reconciledInvestorId;}
   }
-  if(!resolveSecurityInvestor(current,sec))unresolved.push(sec);
  }
- if(unresolved.length){status("Fallback refund blocked: "+unresolved.length+" investor account(s) need reconciliation. Choose the correct account in the holder review table, then tap the fallback button again. No refunds were made.");renderLegacyHolderReview(current,f.treasurySecurities);return;}
- const total=open.reduce((n,x)=>n+(Number(x.principal)||0),0);
- if(!window.confirm("FALLBACK: CANCEL LEGACY RELEASED TREASURIES\\n\\nThis returns original purchase principal only (no future interest) to the recorded investors.\\n\\nInvestors to refund: "+open.length+"\\nTotal principal to return: "+fmt(total)+"\\nActive offerings to cancel: "+offers.length+"\\n\\nThe old Fed cash may become negative. Historical records are retained. New Dealer Desk records are excluded.\\n\\nProceed?"))return;
- button.disabled=true;button.setAttribute("aria-busy","true");
- try{status("Fallback refund started. Returning original principal to each investor and verifying the save…");const result=await cancelReleasedTreasuriesAndRefund(current);console.info("Legacy Treasury fallback refund completed",result);}
- catch(err){status("Fallback refund stopped: "+String(err&&err.message||err)+". Check balances and ledger before retrying.");console.error("Legacy Treasury fallback refund failed",err);}
- finally{button.removeAttribute("aria-busy");const latest=getState(),lf=latest?fedState(latest):null;const pending=lf&&((lf.treasurySecurities||[]).some(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding")||activeLegacyOfferings(lf).length);button.disabled=window.legacyTreasuryClosed(latest)||!pending;try{render();}catch(e){console.error("Fallback refund render failed",e);}}
+ if(!resolveSecurityInvestor(current,sec))unresolved.push(sec);
+}
+if(unresolved.length){status("Fallback refund blocked: "+unresolved.length+" investor account(s) need reconciliation. Choose the correct account in the holder review table, then tap the fallback button again. No refunds were made.");renderLegacyHolderReview(current,f.treasurySecurities);return;}
+const total=open.reduce((n,x)=>n+(Number(x.principal)||0),0);
+if(!window.confirm("FALLBACK: CANCEL LEGACY RELEASED TREASURIES\\n\\nThis returns original purchase principal only (no future interest) to the recorded investors.\\n\\nInvestors to refund: "+open.length+"\\nTotal principal to return: "+fmt(total)+"\\nActive offerings to cancel: "+offers.length+"\\n\\nThe old Fed cash may become negative. Historical records are retained. New Dealer Desk records are excluded.\\n\\nProceed?"))return;
+button.disabled=true;button.setAttribute("aria-busy","true");
+try{status("Fallback refund started. Returning original principal to each investor and verifying the save…");const result=await cancelReleasedTreasuriesAndRefund(current);console.info("Legacy Treasury fallback refund completed",result);}
+catch(err){status("Fallback refund stopped: "+String(err&&err.message||err)+". Check balances and ledger before retrying.");console.error("Legacy Treasury fallback refund failed",err);}
+finally{button.removeAttribute("aria-busy");const latest=getState(),lf=latest?fedState(latest):null;const pending=lf&&((lf.treasurySecurities||[]).some(x=>x&&String(x.status||"").trim().toLowerCase()==="outstanding")||activeLegacyOfferings(lf).length);button.disabled=window.legacyTreasuryClosed(latest)||!pending;try{render();}catch(e){console.error("Fallback refund render failed",e);}}
 };
 /* Use the same earliest capture route for the fallback button. */
 window.addEventListener("click",legacyRefundClickHandler,true);
@@ -20431,7 +20371,7 @@ if(k&&relevantKey(k))entries[k]=localStorage.getItem(k);
 }
 if(!Object.keys(entries).length)throw new Error("No Calvin’s City saved data was found in IndexedDB.");
 /* v5.8.391: include an explicit, independently verifiable Federal Reserve
-  snapshot in addition to the complete main-game-state entry. */
+ snapshot in addition to the complete main-game-state entry. */
 const mainRaw=entries["calvins_city_v24"];
 if(typeof mainRaw!=="string")throw new Error("Export is missing the main game-state record; no backup was created.");
 const main=JSON.parse(mainRaw),fed=main&&main.federalReserve;
@@ -20442,15 +20382,15 @@ const treasuryBackup={
 schemaVersion:1,
 federalReserve:fed,
 recordCounts:{
- legacyOfferings:list(fed.treasuryOfferings).length,
- legacySecurities:list(fed.treasurySecurities).length,
- legacyLedger:list(fed.treasuryLedger).length,
- dealerLots:list(dealer.lots).length,
- dealerSales:list(dealer.sales).length,
- dealerLedger:list(dealer.ledger).length,
- debtOfferings:list(fed.debtOfferings).length,
- debtHoldings:list(fed.debtHoldings).length,
- debtLedger:list(fed.debtLedger).length
+legacyOfferings:list(fed.treasuryOfferings).length,
+legacySecurities:list(fed.treasurySecurities).length,
+legacyLedger:list(fed.treasuryLedger).length,
+dealerLots:list(dealer.lots).length,
+dealerSales:list(dealer.sales).length,
+dealerLedger:list(dealer.ledger).length,
+debtOfferings:list(fed.debtOfferings).length,
+debtHoldings:list(fed.debtHoldings).length,
+debtLedger:list(fed.debtLedger).length
 }
 };
 return {
@@ -20498,11 +20438,11 @@ const incomingMainRaw=restoreEntries["calvins_city_v24"];
 if(typeof incomingMainRaw!=="string")throw new Error("Backup is missing the main game state. Existing saved data was not changed.");
 const incomingMain=JSON.parse(incomingMainRaw);
 /* v5.8.391: restore the explicit Fed snapshot into the main state before
-  other import-time repairs, keeping all Treasury generations together. */
+ other import-time repairs, keeping all Treasury generations together. */
 if(parsed.treasuryBackup!==undefined){
 const tb=parsed.treasuryBackup;
 if(!tb||tb.schemaVersion!==1||!tb.federalReserve||typeof tb.federalReserve!=="object"||Array.isArray(tb.federalReserve))
- throw new Error("Federal Reserve backup snapshot failed validation. Existing saved data was not changed.");
+throw new Error("Federal Reserve backup snapshot failed validation. Existing saved data was not changed.");
 const snap=tb.federalReserve;
 const arrays=["treasuryOfferings","treasurySecurities","treasuryLedger","debtOfferings","debtHoldings","debtLedger"];
 for(const key of arrays){if(snap[key]!==undefined&&!Array.isArray(snap[key]))throw new Error("Federal Reserve backup collection is invalid: "+key+". Existing saved data was not changed.");}
@@ -24694,7 +24634,7 @@ async function start(){
 try{
 await bootStorage();
 /* v5.8.428: now that the IndexedDB compatibility adapter is active,
-  read the authoritative game state and populate the season chip before UI startup. */
+ read the authoritative game state and populate the season chip before UI startup. */
 try{if(window.__calvinsCityEarlyUIRescue&&typeof window.__calvinsCityEarlyUIRescue.restoreSeasonLabel==="function")window.__calvinsCityEarlyUIRescue.restoreSeasonLabel();}catch(seasonRestoreError){console.warn("[Cal City] Post-IndexedDB season label recovery failed.",seasonRestoreError);}
 say("IndexedDB connected. Starting Cal City…",false);
 installDeferredScripts();
@@ -24758,84 +24698,18 @@ start();
 })();
 </script>
 <script id="cc-business-slideup-interactions-v581220">
-/* Swipe-down dismissal is attached only to the grab handle, never to business controls. */
-(function(){
-"use strict";
-var selectors=[
-"#shoeCompanyModal .modalbox",
-"#shoeStoreModal .modalbox",
-"#businessOwnershipMarketplaceModal .modalbox",
-"#tvCompanyDetailModal #tvCompanyDetailModalBox"
-];
-function closeSheet(el){
-if(!el)return;
-if(el.id==="cityCalBankPanel"||el.closest("#cityCalBankPanel")){
-if(typeof window.closeCalBankPopup==="function")window.closeCalBankPopup();
-return;
-}
-var modal=el.closest(".modal")||el.closest("#tvCompanyDetailModal");
-if(!modal)return;
-if(modal.id==="shoeCompanyModal"){
-var b=document.getElementById("shoeCompanyClose");if(b)b.click();else modal.classList.remove("show");
-}
-else if(modal.id==="shoeStoreModal"){
-var b=document.getElementById("shoeStoreClose");if(b)b.click();else modal.classList.remove("show");
-}
-else if(modal.id==="businessOwnershipMarketplaceModal"){
-var b=document.getElementById("ownershipMarketplaceClose");if(b)b.click();else modal.classList.remove("show");
-}
-else if(modal.id==="tvCompanyDetailModal"){
-if(typeof window.closeTVCompanyModal==="function")window.closeTVCompanyModal();
-else {
-modal.style.display="none";modal.setAttribute("aria-hidden","true");}
-}
-}
-function bindHandle(handle,owner){
-if(handle.dataset.ccSwipeBound==="1")return;
-handle.dataset.ccSwipeBound="1";
-var startY=null,startX=null;
-handle.addEventListener("touchstart",function(e){
-if(!e.touches||e.touches.length!==1)return;
-startY=e.touches[0].clientY;startX=e.touches[0].clientX;
-},{
-passive:true});
-handle.addEventListener("touchend",function(e){
-if(startY===null||!e.changedTouches||!e.changedTouches.length)return;
-var dy=e.changedTouches[0].clientY-startY,dx=e.changedTouches[0].clientX-startX;
-if(dy>85&&Math.abs(dy)>Math.abs(dx)*1.25)closeSheet(owner);
-startY=null;startX=null;
-},{
-passive:true});
-handle.addEventListener("pointerdown",function(e){
-if(e.pointerType==="mouse")return;startY=e.clientY;startX=e.clientX;},{
-passive:true});
-handle.addEventListener("pointerup",function(e){
-if(startY===null)return;
-var dy=e.clientY-startY,dx=e.clientX-startX;
-if(dy>85&&Math.abs(dy)>Math.abs(dx)*1.25)closeSheet(owner);
-startY=null;startX=null;
-},{
-passive:true});
-}
-function setup(){
-selectors.forEach(function(sel){
-document.querySelectorAll(sel).forEach(function(box){
-var handle=box.querySelector(":scope > .cc-business-sheet-handle");
-if(!handle){
-handle=document.createElement("div");handle.className="cc-business-sheet-handle";handle.setAttribute("aria-label","Swipe down to close");handle.setAttribute("role","button");handle.setAttribute("tabindex","0");box.insertBefore(handle,box.firstChild);}
-bindHandle(handle,box);
-});
-});
-var cal=document.getElementById("cityCalBankPanel");
-if(cal){
-var head=cal.querySelector(".calbank-popup-header");
-if(head)bindHandle(head,cal);
-}
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup,{
-once:true});else setup();
-window.addEventListener("load",setup);
-})();
+/* Business detail sheets: one accessible handle; pointer gestures on the handle only. */
+(function(){"use strict";var selectors=["#shoeCompanyModal .modalbox","#shoeStoreModal .modalbox","#businessOwnershipMarketplaceModal .modalbox","#tvCompanyDetailModal #tvCompanyDetailModalBox"];
+function closeSheet(owner){if(!owner)return;if(owner.id==="cityCalBankPanel"||owner.closest("#cityCalBankPanel")){if(typeof window.closeCalBankPopup==="function")window.closeCalBankPopup();return;}
+var modal=owner.closest(".modal")||owner.closest("#tvCompanyDetailModal");if(!modal)return;var closeId=modal.id==="shoeCompanyModal"?"shoeCompanyClose":modal.id==="shoeStoreModal"?"shoeStoreClose":modal.id==="businessOwnershipMarketplaceModal"?"ownershipMarketplaceClose":null;
+if(closeId){var b=document.getElementById(closeId);if(b)b.click();else{modal.classList.remove("show");if(modal.id==="shoeStoreModal"&&typeof window.unlockBusinessPageScroll==="function")window.unlockBusinessPageScroll();}return;}
+if(modal.id==="tvCompanyDetailModal"){if(typeof window.closeTVCompanyModal==="function")window.closeTVCompanyModal();else{modal.style.display="none";modal.setAttribute("aria-hidden","true");}}}
+function bindHandle(h,owner){if(h.dataset.ccSwipeBound==="1")return;h.dataset.ccSwipeBound="1";var sx=null,sy=null,active=false;
+h.addEventListener("click",function(e){e.preventDefault();closeSheet(owner);});h.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();closeSheet(owner);}});
+if(window.PointerEvent){h.addEventListener("pointerdown",function(e){if(e.isPrimary===false)return;active=true;sx=e.clientX;sy=e.clientY;try{h.setPointerCapture(e.pointerId);}catch(_){}});h.addEventListener("pointerup",function(e){if(!active)return;var dx=e.clientX-sx,dy=e.clientY-sy;active=false;sx=sy=null;if(dy>35&&dy>Math.abs(dx)*1.15)closeSheet(owner);});h.addEventListener("pointercancel",function(){active=false;sx=sy=null;});}
+else{h.addEventListener("touchstart",function(e){if(!e.touches||e.touches.length!==1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});h.addEventListener("touchend",function(e){if(sy===null||!e.changedTouches||!e.changedTouches.length)return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=sy=null;if(dy>35&&dy>Math.abs(dx)*1.15)closeSheet(owner);},{passive:true});}}
+function setup(){selectors.forEach(function(sel){document.querySelectorAll(sel).forEach(function(box){var h=box.querySelector(":scope > .cc-business-sheet-handle");if(!h){h=document.createElement("button");h.type="button";h.className="cc-business-sheet-handle";h.setAttribute("aria-label","Close window. Swipe down or tap to dismiss.");h.setAttribute("title","Swipe down or tap to close");box.insertBefore(h,box.firstChild);}bindHandle(h,box);});});var cal=document.getElementById("cityCalBankPanel");if(cal){var head=cal.querySelector(".calbank-popup-header");if(head)bindHandle(head,cal);}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup,{once:true});else setup();window.addEventListener("load",setup);})();
 </script>
 <style id="cc-2d-arena-v2-styles">
 #ccArenaOpenButton{
@@ -25520,9 +25394,9 @@ return String(img.getAttribute("alt")||"").replace(/\s+team\s+logo$/i,"").trim()
 ctx.save();
 ctx.globalAlpha=.96;
 /* Championship-only Finals center mark: a gold championship trophy
-  illustration replaces the plain FINALS wordmark. The home team's crest is
-  layered over the trophy cup, as on an NBA Finals-style center-court mark.
-  Regular-season and playoff center-court branding remains unchanged. */
+ illustration replaces the plain FINALS wordmark. The home team's crest is
+ layered over the trophy cup, as on an NBA Finals-style center-court mark.
+ Regular-season and playoff center-court branding remains unchanged. */
 if(matchup&&String(matchup.stage||"")==="Championship"){
 ctx.save();
 ctx.lineJoin="round";ctx.lineCap="round";
@@ -25564,7 +25438,7 @@ ctx.fillText(String(homeName||"HOME").toUpperCase(),600,397,92);
 ctx.restore();
 }
 /* v5.8.420: shoe artwork loads from the standalone repository folder shoes/.
-  Sprite sheet order: Nike, Adidas, Puma, Reebok, New Balance, default. */
+ Sprite sheet order: Nike, Adidas, Puma, Reebok, New Balance, default. */
 var calCityShoeSheet=window.__calCityShoeSheet||null;
 var calCityShoeSheetRequested=!!window.__calCityShoeSheetRequested;
 function calCityShoeFrame(company){
@@ -25595,8 +25469,8 @@ Dunks:{jersey:"#f0c928",trim:"#fff2a6",dark:"#8b6b0d",number:"#17191f"}
 var palette=jerseyPalette[team]||{jersey:colors[team]||"#8793a2",trim:"#f1e7d5",dark:"#172131",number:"#ffffff"};
 var jersey=palette.jersey,trim=palette.trim,dark=palette.dark,numberColor=palette.number;
 /* Stable visual identity: use a permanent player/citizen ID when available,
-  otherwise the player's immutable name. Team and position are deliberately
-  excluded so trades and role changes never alter the player's appearance. */
+ otherwise the player's immutable name. Team and position are deliberately
+ excluded so trades and role changes never alter the player's appearance. */
 var identity=String(p.visualId||p.citizenId||p.id||p.name||("player-"+String(p.index||0)));
 var hash=2166136261;for(var hi=0;hi<identity.length;hi++){hash^=identity.charCodeAt(hi);hash=Math.imul(hash,16777619);}
 var seed=(hash>>>0)/4294967295*1000;
@@ -25604,8 +25478,8 @@ var appearance=p.visualAppearance||{};
 var phase=frame/500+seed,gait=Math.sin(phase*2.1);
 var stride=gait*(active?7:5),bob=Math.abs(Math.sin(phase*1.05))*1.2;
 /* v5.8.426: give the original procedural athletes a clearer opposing arm
-  swing during movement; action-specific pass, shot, rebound and dribble
-  poses below still take priority. */
+ swing during movement; action-specific pass, shot, rebound and dribble
+ poses below still take priority. */
 var armSwing=gait*(active?5.2:2.8);
 var dir=facing||1;
 var skinOptions=["#704735","#87563f","#9b6249","#b87959","#c58a68","#d49a76","#e0ad83","#efc49b"];
@@ -25620,13 +25494,13 @@ var heightScale=heightInches?Math.max(.91,Math.min(1.17,1+(heightInches-76)*.012
 var kind=action||"",shooting=["three","jumper","layup","dunk","freeThrow"].indexOf(kind)>=0;
 var rawPhase=Math.max(0,Math.min(1,Number(actionPhase)||0));
 /* v5.8.433 — Procedural animation variants. Variants are stable per player
-  identity, so the same athlete keeps a recognizable movement style. */
+ identity, so the same athlete keeps a recognizable movement style. */
 var animationVariant=(Math.floor(seed*997)+Math.floor(rawPhase*4))%2;
 var shotStyleVariant=Math.floor(seed*991)%2; /* 0 = jump shot, 1 = quicker set shot */
 var layupHandVariant=Math.floor(seed*983)%2; /* 0 = right-hand, 1 = left-hand */
 var dribbleVariant=Math.floor(seed*977)%2; /* 0 = control dribble, 1 = crossover */
 /* Ball flight begins at .69 in drawFrame; keep the shooting motion
-  synchronized with that exact release boundary. */
+ synchronized with that exact release boundary. */
 var shotStart=kind==="freeThrow"?.50:.69;
 var shotPhase=shooting?Math.max(0,Math.min(1,(rawPhase-shotStart)/(1-shotStart))):0;
 var shotJumpHeight=(kind==="layup"||kind==="dunk")?19:(shotStyleVariant===1?5:13);
@@ -25698,7 +25572,7 @@ if(kind==="screen"){leftEl={x:x-23,y:y-31};leftHand={x:x-29,y:y-31};rightEl={x:x
 else if(kind==="receive"){
 directionalArmPose=true;
 /* Receiver presents both hands, tracks the incoming pass, then closes
-  the arms around the ball as it reaches the target. */
+ the arms around the ball as it reaches the target. */
 var receivePhase=Math.max(0,Math.min(1,(rawPhase-.43)/.21));
 if(receivePhase<.72){
 rightEl={x:x+dir*17,y:y-29};rightHand={x:x+dir*27,y:y-23};
@@ -25719,7 +25593,7 @@ else{rightEl={x:x+dir*25,y:y-34};rightHand={x:x+dir*39,y:y-37};leftEl={x:x-dir*1
 else if(kind==="jumpBall"){
 directionalArmPose=true;
 /* v5.8.436 — Set position: arms relaxed at the sides before the toss.
-  As the ball rises, only the lead hand reaches up to contest it. */
+ As the ball rises, only the lead hand reaches up to contest it. */
 var tipReach=Math.max(0,Math.min(1,(rawPhase-.18)/.42));
 if(tipReach<=0){
 rightEl={x:x+dir*18,y:y-13};rightHand={x:x+dir*19,y:y+2};
@@ -25733,7 +25607,7 @@ leftEl={x:x-dir*18,y:y-13};leftHand={x:x-dir*19,y:y+2};
 else if(kind==="tipBall"){
 directionalArmPose=true;
 /* One-hand tip: the reaching arm attacks the ball while the opposite
-  arm stays lowered beside the body for balance. */
+ arm stays lowered beside the body for balance. */
 rightEl={x:x+dir*20,y:y-48};rightHand={x:x+dir*25,y:y-75};
 leftEl={x:x-dir*18,y:y-13};leftHand={x:x-dir*19,y:y+2};
 }
@@ -25744,7 +25618,7 @@ rightEl={x:x+dir*19,y:y-27};rightHand={x:x+dir*27,y:y-16};
 else if(kind==="layup"){
 directionalArmPose=true;
 /* Two distinct finishes from the same procedural model: right-hand and
-  left-hand. The off arm counterbalances the drive in each variation. */
+ left-hand. The off arm counterbalances the drive in each variation. */
 var lp=shotPhase,finishDir=layupHandVariant===0?1:-1;
 if(lp<.22){
 rightEl={x:x+dir*finishDir*15,y:y-29};rightHand={x:x+dir*finishDir*7,y:y-22};
@@ -25762,7 +25636,7 @@ leftEl={x:x-dir*finishDir*21,y:y-30};leftHand={x:x-dir*finishDir*34,y:y-22};
 else if(shooting){
 directionalArmPose=true;
 /* Two player-specific shot styles share the existing release clock:
-  classic elevated jumper, or compact quick set shot. */
+ classic elevated jumper, or compact quick set shot. */
 if(shotStyleVariant===1){
 if(shotPhase<.24){rightEl={x:x+dir*12,y:y-29};rightHand={x:x+dir*5,y:y-23};leftEl={x:x-dir*12,y:y-29};leftHand={x:x-dir*5,y:y-23};}
 else if(shotPhase<.62){var quickRise=(shotPhase-.24)/.38;rightEl={x:x+dir*12,y:y-31-quickRise*7};rightHand={x:x+dir*7,y:y-29-quickRise*18};leftEl={x:x-dir*14,y:y-30-quickRise*3};leftHand={x:x-dir*8,y:y-25-quickRise*8};}
@@ -25794,8 +25668,8 @@ rightEl={x:x+dir*18,y:y-14};rightHand={x:x+dir*24,y:y+5+Math.abs(gait)*5};
 leftEl={x:x-dir*18,y:y-19};leftHand={x:x-dir*25,y:y-9};
 }else{
 /* v5.8.435 — Controlled crossover without crossed forearms.
-   The ball hand changes sides through the low bounce; the off hand stays
-   high and outside the torso as a protective balance arm. */
+  The ball hand changes sides through the low bounce; the off hand stays
+  high and outside the torso as a protective balance arm. */
 var cross=Math.sin(rawPhase*Math.PI*2);
 var ballSide=cross>=0?1:-1;
 var ballDrop=3+Math.abs(cross)*5;
@@ -25806,8 +25680,8 @@ leftHand={x:x-dir*ballSide*25,y:y-15};
 }
 }
 /* Facing left mirrors the action pose in screen space. Swap the complete
-  elbow/hand chains back onto their anatomical shoulders before drawing.
-  This prevents forearms crossing over the torso during passes and shots. */
+ elbow/hand chains back onto their anatomical shoulders before drawing.
+ This prevents forearms crossing over the torso during passes and shots. */
 if(directionalArmPose&&dir<0){
 var swapEl=leftEl,swapHand=leftHand;
 leftEl=rightEl;leftHand=rightHand;
@@ -25830,7 +25704,7 @@ legR=x+7+dir*layupDrive*7-stride*.25;
 kneeBend=Math.sin(layupDrive*Math.PI)*7;
 }
 /* Give the players shaped, athletic pixel-art legs instead of single stick lines.
-  Each leg has a thicker thigh, visible knee, tapered calf and short sock. */
+ Each leg has a thicker thigh, visible knee, tapered calf and short sock. */
 var kneeLX=legL-2,kneeRX=legR+2;
 var ankleLX=legL-3,ankleRX=legR+3;
 var ankleY=y+28-kneeBend;
@@ -25854,7 +25728,7 @@ var shoeImage=calCityGetShoeSheet();
 var shoeFrame=calCityShoeFrame(shoeCompany);
 if(shoeImage&&shoeImage.complete&&shoeImage.naturalWidth){
 /* External 3x2 shoe sheet. Anchor each shoe to its own ankle/foot endpoint.
-  The source shoe points left; mirror the right-foot shoe to make a matched pair. */
+ The source shoe points left; mirror the right-foot shoe to make a matched pair. */
 var shoeSX=(shoeFrame%3)*128,shoeSY=Math.floor(shoeFrame/3)*64;
 var shoeW=36,shoeH=20;
 var leftFootX=legL-3, rightFootX=legR+3;
@@ -26133,19 +26007,19 @@ var topX=rimX-teamDir*430,screenX=rimX-teamDir*390,rollX=rimX-teamDir*105;
 var playType=play.playType||"pickAndRoll";
 var spotX,spotY;
 /* v5.8.437 — A regular half-court possession has three visible stages:
-  advance from the backcourt, establish the half-court set, then execute
-  the selected play. Fast breaks keep their existing continuous timing. */
+ advance from the backcourt, establish the half-court set, then execute
+ the selected play. Fast breaks keep their existing continuous timing. */
 var possessionPhase=playType==="fastBreak"?phase:Math.max(0,Math.min(1,(phase-.22)/.78));
 if(play.shot!=="freeThrow"&&playType!=="fastBreak"&&phase<.22){
 var bringProgress=ease(phase/.22);
 var backcourtX=teamDir>0?180:1020;
 var entryX=topX;
 if(i===handler){
- x=mix(backcourtX,entryX,bringProgress);y=337;
+x=mix(backcourtX,entryX,bringProgress);y=337;
 }else{
- var laneOffset=i===screener?-92:92;
- x=mix(backcourtX-teamDir*laneOffset, i===screener?rimX-teamDir*520:rimX-teamDir*115,bringProgress);
- y=i===screener?244:430;
+var laneOffset=i===screener?-92:92;
+x=mix(backcourtX-teamDir*laneOffset, i===screener?rimX-teamDir*520:rimX-teamDir*115,bringProgress);
+y=i===screener?244:430;
 }
 }else if(play.shot==="freeThrow"){
 var lineX=teamDir>0?800:400;
@@ -26153,10 +26027,10 @@ x=i===shooter?lineX:(i===handler?lineX-teamDir*105:lineX-teamDir*165);
 y=i===shooter?337:(i===handler?285:389);
 }else if(playType==="fastBreak"){
 /* Fast break: handler advances first, teammates fill separate lanes,
- then attack the rim in a staggered sequence that remains easy to follow. */
+then attack the rim in a staggered sequence that remains easy to follow. */
 /* v5.8.435 — Start the follow-on fast break near the rebound's
-  advancing positions. This removes the visible retreat/reset toward
-  half court between securing the board and attacking. */
+ advancing positions. This removes the visible retreat/reset toward
+ half court between securing the board and attacking. */
 var fbStartX=rimX-teamDir*310,fbLaneX=rimX-teamDir*205,fbFinishX=rimX-teamDir*72;
 var fbLaneY=i===handler?337:(i===screener?244:430);
 if(possessionPhase<.58){
@@ -26170,7 +26044,7 @@ else{x=mix(fbLaneX-teamDir*(i===screener?100:155),rimX-teamDir*(i===screener?125
 }
 }else if(playType==="isoDrive"){
 /* Isolation: the scorer controls the top, teammates clear to opposite
- corners and keep the driving lane open instead of following the ball. */
+corners and keep the driving lane open instead of following the ball. */
 var isoStartX=rimX-teamDir*445,isoDriveX=rimX-teamDir*92;
 if(i===shooter){
 if(possessionPhase<.24){x=isoStartX;y=337;}
@@ -26188,7 +26062,7 @@ y=i===screener?505:169;
 }
 }else if(playType==="pickAndRoll"){
 /* HIGH PICK-AND-ROLL: the screener arrives above the arc, makes contact,
- rolls hard down the lane, and the third player lifts as a kick-out outlet. */
+rolls hard down the lane, and the third player lifts as a kick-out outlet. */
 var pnrCornerX=rimX-teamDir*115,pnrSlotX=rimX-teamDir*355;
 if(possessionPhase<.20){
 var pnrSet=ease(possessionPhase/.20);
@@ -26235,7 +26109,7 @@ y=i===shooter?wingY:(i===screener?wingY+18:nearCornerY);
 }
 }else if(playType==="giveAndGo"){
 /* MOTION / GIVE-AND-GO: pass to the wing, make a sharp basket cut,
- receive the return in stride; weak-side teammate drifts to a passing window. */
+receive the return in stride; weak-side teammate drifts to a passing window. */
 var giveWingX=rimX-teamDir*405,giveReturnX=rimX-teamDir*95;
 if(possessionPhase<.27){
 var giveEntry=ease(possessionPhase/.27);
@@ -26255,7 +26129,7 @@ else{x=rimX-teamDir*185;y=farCornerY===505?455:219;}
 }
 }else if(playType==="hornsMotion"){
 /* HORNS: handler starts high with the screener at an elbow. The elbow
- action flows into a handoff/drive while the third player holds weak-side width. */
+action flows into a handoff/drive while the third player holds weak-side width. */
 var hornsElbowX=rimX-teamDir*350,hornsElbowY=farCornerY===505?405:269;
 if(possessionPhase<.30){
 var hornsSet=ease(possessionPhase/.30);
@@ -26345,8 +26219,8 @@ x=ftLine+baseDir*(role===0?52:role===1?88:125);
 y=role===0?278:(role===1?396:337);
 }else if(["pickAndRoll","hornsMotion","giveAndGo"].indexOf(play.playType)>=0){
 /* Set-aware man defense: defenders stay attached to their assigned
- offensive player, navigate the screen/cut, and help only when the
- action requires it. This changes positioning/animation only. */
+offensive player, navigate the screen/cut, and help only when the
+action requires it. This changes positioning/animation only. */
 var setType=play.playType;
 var assignedIndex=matchupIndex;
 var assignedActor=result.find(function(a){return a.ti===play.team&&a.index===assignedIndex;});
@@ -26363,23 +26237,23 @@ x=mix(x,goalSideX,phaseEase);y=mix(y,assignedY,phaseEase);
 }else if(phase<.42){
 var pnrScreen=ease((phase-.20)/.22);
 if(handlerDef){
- /* On-ball defender goes over the high screen and trails the guard. */
- x=mix(goalSideX,assignedX-teamDir*48,pnrScreen);
- y=mix(assignedY,assignedY+(assignedY<337?22:-22),pnrScreen);
+/* On-ball defender goes over the high screen and trails the guard. */
+x=mix(goalSideX,assignedX-teamDir*48,pnrScreen);
+y=mix(assignedY,assignedY+(assignedY<337?22:-22),pnrScreen);
 }else if(screenerDef){
- /* Screen defender steps up to contain the drive before recovering. */
- x=mix(goalSideX,assignedX-teamDir*68,pnrScreen);
- y=mix(assignedY,337,pnrScreen);
+/* Screen defender steps up to contain the drive before recovering. */
+x=mix(goalSideX,assignedX-teamDir*68,pnrScreen);
+y=mix(assignedY,337,pnrScreen);
 }else{x=mix(x,goalSideX,pnrScreen);y=mix(y,assignedY,pnrScreen);}
 }else if(phase<.70){
 var pnrRecover=ease((phase-.42)/.28);
 if(screenerDef){
- /* Recover with the rolling screener toward the paint. */
- x=mix(assignedX-teamDir*68,goalSideX,pnrRecover);
- y=mix(337,assignedY,pnrRecover);
+/* Recover with the rolling screener toward the paint. */
+x=mix(assignedX-teamDir*68,goalSideX,pnrRecover);
+y=mix(337,assignedY,pnrRecover);
 }else if(handlerDef){
- x=mix(assignedX-teamDir*48,goalSideX,pnrRecover);
- y=mix(assignedY+(assignedY<337?22:-22),assignedY,pnrRecover);
+x=mix(assignedX-teamDir*48,goalSideX,pnrRecover);
+y=mix(assignedY+(assignedY<337?22:-22),assignedY,pnrRecover);
 }else{x=mix(x,goalSideX,pnrRecover);y=mix(y,assignedY,pnrRecover);}
 }else{
 var pnrClose=ease((phase-.70)/.30);
@@ -26401,16 +26275,16 @@ if(assignedIndex===play.player&&phase>.80){x=mix(x,assignedX-teamDir*18,ease((ph
 }
 }else{
 /* Give-and-go: deny the return lane, then turn and chase the cutter;
-  the wing defender stays connected to the passer. */
+ the wing defender stays connected to the passer. */
 if(phase<.27){
 x=mix(x,goalSideX,ease(phase/.27));y=mix(y,assignedY,ease(phase/.27));
 }else if(phase<.64){
 var giveDefense=ease((phase-.27)/.37);
 if(handlerDef){
- x=mix(goalSideX,assignedX-teamDir*22,giveDefense);
- y=mix(assignedY,assignedY+(assignedY<337?12:-12),giveDefense);
+x=mix(goalSideX,assignedX-teamDir*22,giveDefense);
+y=mix(assignedY,assignedY+(assignedY<337?12:-12),giveDefense);
 }else if(screenerDef){
- x=mix(goalSideX,assignedX-teamDir*42,giveDefense);y=mix(assignedY,assignedY,giveDefense);
+x=mix(goalSideX,assignedX-teamDir*42,giveDefense);y=mix(assignedY,assignedY,giveDefense);
 }else{x=mix(x,goalSideX,giveDefense);y=mix(y,assignedY,giveDefense);}
 }else{
 var giveChase=ease((phase-.64)/.36);
@@ -26815,8 +26689,8 @@ far-left end of his horizontal line; when play is on the right, the
 lower black official yields toward the far-right end of his line.
 The blend keeps the adjustment gradual rather than snapping. */
 var focusX=active&&isFinite(active.x)?active.x:
-      (handler&&isFinite(handler.x)?handler.x:
-      (shooter&&isFinite(shooter.x)?shooter.x:600));
+     (handler&&isFinite(handler.x)?handler.x:
+     (shooter&&isFinite(shooter.x)?shooter.x:600));
 var leftBias=Math.max(0,Math.min(1,(600-focusX)/170));
 var rightBias=Math.max(0,Math.min(1,(focusX-600)/170));
 /* Coordinated pair spacing:
@@ -26999,12 +26873,12 @@ bx=hoopX-teamDir*2;
 by=hoopY+drop*34;
 }else{
 /* Misses visibly strike a varied part of the rim, then carom away.
-  The variation is deterministic per recorded play and never changes
-  the official made/missed result or rebound credit. */
+ The variation is deterministic per recorded play and never changes
+ the official made/missed result or rebound credit. */
 var missStyle=(Number(play.sequence||0)+Number(play.q||0)*3+Number(play.team||0))%4;
 /* The ball's outside edge meets the photographed ring, rather than
-  passing through its center. Four deterministic impact points create
-  front/back/side caroms while preserving the official miss result. */
+ passing through its center. Four deterministic impact points create
+ front/back/side caroms while preserving the official miss result. */
 var rimSide=missStyle===0?-5:(missStyle===1?5:(missStyle===2?-1:1));
 var rimDepth=missStyle===2?7:(missStyle===3?-7:0);
 var contactX=hoopX-teamDir*(missStyle===0?20:(missStyle===1?15:(missStyle===2?24:17)));
@@ -27222,7 +27096,7 @@ status.textContent=gameData.winner+" game complete. Final statistics and player 
 center-court opening jump-ball formation exactly once for the next game. */
 setTimeout(function(){
 /* v5.8.437 — The game loop is finished; make the between-game center-court
-  formation the persistent arena view before enabling the next matchup. */
+ formation the persistent arena view before enabling the next matchup. */
 if(animationId){cancelAnimationFrame(animationId);animationId=0;}
 drawReadyForTipoff(gameData);
 play.disabled=false;play.textContent="▶ PLAY NEXT SCHEDULED GAME";
@@ -27593,8 +27467,8 @@ function acquire(){var st=state();if(!st){status("Game state unavailable; no pur
 function sell(){var st=state();if(!st){status("Game state unavailable; no sale made.");return;}var before=JSON.stringify(st),oldBank=localStorage.getItem(KEY);try{var x=getFed(st),f=x.f,d=x.d,lot=d.lots.find(l=>l&&l.id===$("fedDealerLot").value),iv=String($("fedDealerInvestor").value||"");if(!lot)throw Error("Select an available Fed inventory lot.");if(!iv)throw Error("Select an investor.");var selected;try{selected=JSON.parse(iv);}catch(_){throw Error("Investor selection is invalid. Refresh the Dealer Desk and select the investor again.");}var type=String(selected.type||""),name=String(selected.name||""),investorId=selected.id==null?null:String(selected.id),acc=findAccount(st,type,name,investorId);if(!acc)throw Error(type==="Citizen"&&investorId==null?"This citizen has no unique ID and shares a name with another account. The sale was stopped to protect both accounts.":"The selected investor could not be resolved to the same unique account. No sale was made.");var face=round(Number($("fedDealerSellFace").value)),rate=Number($("fedDealerSellRate").value),low=clamp(Number(lot.acquisitionRate)-2,MIN_RATE,MAX_RATE),high=clamp(Number(lot.acquisitionRate)+1,MIN_RATE,MAX_RATE);if(!Number.isFinite(face)||face<=0)throw Error("Sale amount must be greater than zero.");if(face>Number(lot.availableFace)+.000001)throw Error("Sale exceeds the unsold Fed inventory. Available: "+money(lot.availableFace)+".");if(!Number.isFinite(rate)||rate<low-.000001||rate>high+.000001||rate<MIN_RATE||rate>MAX_RATE)throw Error("Resale yield must be within the allowed range of "+low.toFixed(2)+"% to "+high.toFixed(2)+"%.");var investorCash=cash(st,acc);if(!Number.isFinite(investorCash)||investorCash+0.000001<face)throw Error("Investor has insufficient cash. Available: "+money(investorCash)+".");var oldFed=Number(f.cash),now=new Date().toISOString(),seq=d.sales.reduce((m,s)=>Math.max(m,Number(s.sequence)||0),0)+1,id="fed-dealer-sale-"+(Number(st.year)||1)+"-"+seq;var interest=round(face*rate/100),total=round(face+interest);setCash(st,acc,investorCash-face);f.cash=round(oldFed+face);lot.availableFace=round(Number(lot.availableFace)-face);if(lot.availableFace<.000001)lot.availableFace=0;var sale={id:id,sequence:seq,lotId:lot.id,securityCode:lot.securityCode,term:lot.term,face:face,acquisitionRate:Number(lot.acquisitionRate),acquisitionCost:face,rate:rate,interest:interest,maturityTotal:total,investorType:type,investorName:name,investorId:acc.id==null?null:String(acc.id),issuedSeason:Number(st.year)||1,maturitySeason:lot.maturitySeason,status:"outstanding",soldAt:now,repaidAt:null};d.sales.push(sale);var realized=round(face-face);d.realizedPnL=round(Number(d.realizedPnL)+realized);d.ledger.push({id:id+"-sale",type:"dealer_inventory_sale",saleId:id,lotId:lot.id,face:face,cash:face,rate:rate,investorType:type,investorName:name,investorId:acc.id==null?null:String(acc.id),fedCashBefore:oldFed,fedCashAfter:f.cash,investorCashBefore:investorCash,investorCashAfter:cash(st,acc),timestamp:now});ensureIndex(f,st,sale);if(!save())throw Error("Save was not confirmed.");var saved=state(),sf=saved&&saved.federalReserve,sd=sf&&sf.dealer,ss=sd&&sd.sales.find(z=>z.id===id),sa=findAccount(saved,type,name,acc.id);if(!ss||ss.status!=="outstanding"||Math.abs(Number(sf.cash)-f.cash)>.011||!sa||Math.abs(cash(saved,sa)-(investorCash-face))>.011)throw Error("Post-save ownership or cash verification failed.");status("Sold "+money(face)+" of "+lot.term+"-Year Treasury inventory to "+type+" "+name+". Ownership and cash balances saved and verified; the sale was added to the Rate Index.");render();}catch(e){try{var old=JSON.parse(before);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,old);if(oldBank!==null)localStorage.setItem(KEY,oldBank);save();}catch(_){}status("Sale stopped: "+e.message);}}
 function mature(){var st=state();if(!st)return;var before=JSON.stringify(st),oldBank=localStorage.getItem(KEY);try{var x=getFed(st),f=x.f,d=x.d,season=Number(st.year)||1,due=d.sales.filter(s=>s&&s.status==="outstanding"&&Number(s.maturitySeason)<=season);if(!due.length){status("No new dealer securities are due for maturity.");return;}var total=due.reduce((n,s)=>n+Number(s.maturityTotal||0),0);var treasuryReceipts=due.reduce(function(n,s){var lot=d.lots.find(function(l){return l&&l.id===s.lotId;});if(!lot)throw Error("Original Fed acquisition lot is missing for "+s.id+".");return n+Number(s.face)*(1+Number(lot.acquisitionRate)/100);},0);d.lots.forEach(function(l){if(l&&Number(l.maturitySeason)<=season&&Number(l.availableFace)>0)treasuryReceipts+=Number(l.availableFace)*(1+Number(l.acquisitionRate)/100);});if(Number(f.cash)+treasuryReceipts+.000001<total)throw Error("Fed cash plus Treasury maturity receipts is insufficient. Investor payments require "+money(total)+"; available cash and maturing asset proceeds total "+money(Number(f.cash)+treasuryReceipts)+".");var expected={};due.forEach(function(s){var k=s.investorType+"|"+s.investorName,acc=findAccount(st,s.investorType,s.investorName,s.investorId);if(!acc)throw Error("Current recorded owner not found: "+k);expected[k]=(expected[k]||cash(st,acc))+Number(s.maturityTotal);});var now=new Date().toISOString();var dueLotIds={};due.forEach(function(s){dueLotIds[s.lotId]=true;var lot=d.lots.find(function(l){return l&&l.id===s.lotId;});if(!lot)throw Error("Original Fed acquisition lot is missing for "+s.id+".");var treasuryReceipt=round(Number(s.face)*(1+Number(lot.acquisitionRate)/100));f.cash=round(Number(f.cash)+treasuryReceipt);var acc=findAccount(st,s.investorType,s.investorName,s.investorId);var beforeCash=cash(st,acc),amt=Number(s.maturityTotal);setCash(st,acc,beforeCash+amt);f.cash=round(Number(f.cash)-amt);s.status="repaid";s.repaidAt=now;s.repaymentAmount=amt;var pnl=round(treasuryReceipt-amt);d.realizedPnL=round(Number(d.realizedPnL)+pnl);d.ledger.push({id:s.id+"-maturity",type:"dealer_security_maturity",saleId:s.id,investorType:s.investorType,investorName:s.investorName,investorId:s.investorId==null?null:String(s.investorId),treasuryMaturityReceipt:treasuryReceipt,investorPayment:amt,realizedPnL:pnl,fedCashAfter:f.cash,timestamp:now});});d.lots.forEach(function(l){if(l&&Number(l.maturitySeason)<=season&&Number(l.availableFace)>0){var unsold=Number(l.availableFace),receipt=round(unsold*(1+Number(l.acquisitionRate)/100));f.cash=round(Number(f.cash)+receipt);l.availableFace=0;l.status="matured";d.realizedPnL=round(Number(d.realizedPnL)+receipt-unsold);d.ledger.push({id:l.id+"-unsold-maturity",type:"dealer_unsold_inventory_maturity",lotId:l.id,face:unsold,treasuryMaturityReceipt:receipt,realizedPnL:round(receipt-unsold),fedCashAfter:f.cash,timestamp:now});}});if(!save())throw Error("Save was not confirmed.");var saved=state(),sf=saved&&saved.federalReserve,sd=sf&&sf.dealer;if(!sd||due.some(s=>{var q=sd.sales.find(z=>z.id===s.id);return !q||q.status!=="repaid";}))throw Error("Maturity post-save verification failed.");status("Paid "+due.length+" dealer security maturities to their recorded current owners. Total paid: "+money(total)+".");render();}catch(e){try{var old=JSON.parse(before);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,old);if(oldBank!==null)localStorage.setItem(KEY,oldBank);save();}catch(_){}status("Maturity processing stopped: "+e.message);}}
 function bind(){["fedTreasuryRecommend","fedTreasuryVerify","fedTreasuryApprove","fedTreasuryIssue","fedTreasuryBuy"].forEach(function(id){var b=$(id);if(b){b.disabled=true;b.style.display="none";}});["fedTreasuryTarget","fedTreasuryRate","fedTreasuryReleaseType","fedTreasuryInvestor","fedTreasurySecurity","fedTreasuryPurchaseAmount"].forEach(function(id){var e=$(id);if(e)e.disabled=true;});var legacyNote=document.createElement("p");legacyNote.className="tiny";legacyNote.textContent="Legacy issuance and direct-purchase controls are retired for new transactions. Existing legacy securities and their original maturity obligations remain preserved and can still be repaid below.";var oldCard=$("fedTreasuryCard");if(oldCard&&!oldCard.querySelector(".legacy-dealer-note")){legacyNote.className+=" legacy-dealer-note";oldCard.insertBefore(legacyNote,oldCard.firstChild);}/* v5.8.388: expose one guarded transaction entry point to the head-level
-  capture handler. Validation, accounting, save verification and rollback
-  remain inside acquire(). */
+ capture handler. Validation, accounting, save verification and rollback
+ remain inside acquire(). */
 window.ccCityAcquireTreasuryMarket=function(){
 if(window.__ccDealerAcquireRunning){status("Treasury market purchase is already processing. Please wait.");return;}
 window.__ccDealerAcquireRunning=true;
