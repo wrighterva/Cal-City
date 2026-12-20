@@ -109,7 +109,7 @@ service();
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta content="5.8.476" name="calvins-city-build"/>
+<meta content="5.8.477" name="calvins-city-build"/>
 <meta content="5.8.447" name="cal-city-arena-revision"/>
 <script id="cc-app-health-diagnostics">
 /* v5.8.430 APP HEALTH DIAGNOSTICS.
@@ -2653,7 +2653,7 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
 </style>
 </head>
 <body>
-<header><h1>🏙️ Cal City — 5.8.476</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
+<header><h1>🏙️ Cal City — 5.8.477</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
 <main>
 <section class="screen active" id="home">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
@@ -7271,7 +7271,7 @@ const teamRecordsModalContent='<h3 style="text-align:center;margin:0 0 4px">'+t.
 document.getElementById("teamPageBody").innerHTML=
 '<div class="team-head"><div class="team-stat"><small>Cash</small><strong>$'+getLiveTeamCash(t.key)+'M</strong></div><div class="team-stat"><small>Arena</small><strong>'+t.arena+'</strong></div><div class="team-stat"><small>Record</small><strong>'+standings.w+'-'+standings.l+'</strong></div><div class="team-stat"><small>Points For</small><strong>'+(standings.ptsFor||0)+'</strong></div><div class="team-stat"><small>Points Against</small><strong>'+(standings.ptsAgainst||0)+'</strong></div><div class="team-stat"><small>🏆 Champs</small><strong>'+((({
 Lions:12,Rims:9,Dunks:7})[t.key]||0)+(Array.isArray(pageState.championshipAwards)?pageState.championshipAwards.filter(a=>Number(a&&a.season||0)>28&&a.champion===t.key).length:0))+'</strong></div></div>'+teamRecordsPanel+stakePanel+rosterTable;
-const teamRecordsToggle=document.getElementById('teamRecordsToggle'),teamRecordsModal=document.getElementById('teamRecordsModal'),teamRecordsModalBody=document.getElementById('teamRecordsModalBody');if(teamRecordsToggle&&teamRecordsModal&&teamRecordsModalBody)teamRecordsToggle.onclick=()=>{teamRecordsModalBody.innerHTML=teamRecordsModalContent;teamRecordsModal.classList.add('show');const categoryGrid=document.getElementById('teamRecordCategoryGrid'),detail=document.getElementById('teamRecordDetail');if(categoryGrid&&detail){categoryGrid.onclick=function(e){const btn=e.target.closest('[data-team-record-index]');if(!btn)return;const idx=Number(btn.getAttribute('data-team-record-index')),record=allTeamRecordCategories[idx];if(!record)return;categoryGrid.querySelectorAll('button').forEach(b=>{b.classList.remove('goodbtn');b.classList.add('secondary');});btn.classList.remove('secondary');btn.classList.add('goodbtn');const rows=record[1],field=record[2],unit=record[3],top=rows.slice(0,3);const table=(items)=>'<div class="team-table-wrap"><table class="team-table"><tr><th>#</th><th>Player</th><th>'+unit+'</th></tr>'+(field==='titles'?(items.length?items.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+p.titles+'</td></tr>').join(''):'<tr><td colspan="3">No recorded leaders yet</td></tr>'):teamRecordTableRows(items,field,unit))+'</table></div>';detail.innerHTML='<h4 style="margin:0 0 8px">'+record[0]+'</h4><p class="team-note" style="margin:0 0 8px">Top 3 leaders</p>'+table(top)+(rows.length>3?'<button type="button" id="teamRecordExpandAll" class="secondary" style="margin-top:9px">Show All 3P% Leaders ('+rows.length+')</button><div id="teamRecordAllLeaders" hidden style="margin-top:10px"><h4>Full Leaderboard</h4>'+table(rows)+'</div>':'<p class="team-note" style="margin-top:9px">'+(rows.length?'All recorded leaders are shown above.':'No qualifying records have been recorded yet.')+'</p>');const expand=document.getElementById('teamRecordExpandAll'),all=document.getElementById('teamRecordAllLeaders');if(expand&&all)expand.onclick=()=>{const opening=all.hidden;all.hidden=!opening;expand.textContent=opening?'Show Top 3 Only':(unit==='3P%'?'Show All 3P% Leaders ('+rows.length+')':'View All Leaders ('+rows.length+')');};};};};
+const teamRecordsToggle=document.getElementById('teamRecordsToggle'),teamRecordsModal=document.getElementById('teamRecordsModal'),teamRecordsModalBody=document.getElementById('teamRecordsModalBody');if(teamRecordsToggle&&teamRecordsModal&&teamRecordsModalBody)teamRecordsToggle.onclick=()=>{teamRecordsModalBody.innerHTML=teamRecordsModalContent;/* Team Records is a sibling modal. Move it to the end of body and raise it above the active team page before showing it. */if(teamRecordsModal.parentNode!==document.body)document.body.appendChild(teamRecordsModal);else document.body.appendChild(teamRecordsModal);teamRecordsModal.style.setProperty('z-index','1450','important');teamRecordsModal.classList.add('show');const categoryGrid=document.getElementById('teamRecordCategoryGrid'),detail=document.getElementById('teamRecordDetail');if(categoryGrid&&detail){categoryGrid.onclick=function(e){const btn=e.target.closest('[data-team-record-index]');if(!btn)return;const idx=Number(btn.getAttribute('data-team-record-index')),record=allTeamRecordCategories[idx];if(!record)return;categoryGrid.querySelectorAll('button').forEach(b=>{b.classList.remove('goodbtn');b.classList.add('secondary');});btn.classList.remove('secondary');btn.classList.add('goodbtn');const rows=record[1],field=record[2],unit=record[3],top=rows.slice(0,3);const table=(items)=>'<div class="team-table-wrap"><table class="team-table"><tr><th>#</th><th>Player</th><th>'+unit+'</th></tr>'+(field==='titles'?(items.length?items.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td><td>'+p.titles+'</td></tr>').join(''):'<tr><td colspan="3">No recorded leaders yet</td></tr>'):teamRecordTableRows(items,field,unit))+'</table></div>';detail.innerHTML='<h4 style="margin:0 0 8px">'+record[0]+'</h4><p class="team-note" style="margin:0 0 8px">Top 3 leaders</p>'+table(top)+(rows.length>3?'<button type="button" id="teamRecordExpandAll" class="secondary" style="margin-top:9px">Show All 3P% Leaders ('+rows.length+')</button><div id="teamRecordAllLeaders" hidden style="margin-top:10px"><h4>Full Leaderboard</h4>'+table(rows)+'</div>':'<p class="team-note" style="margin-top:9px">'+(rows.length?'All recorded leaders are shown above.':'No qualifying records have been recorded yet.')+'</p>');const expand=document.getElementById('teamRecordExpandAll'),all=document.getElementById('teamRecordAllLeaders');if(expand&&all)expand.onclick=()=>{const opening=all.hidden;all.hidden=!opening;expand.textContent=opening?'Show Top 3 Only':(unit==='3P%'?'Show All 3P% Leaders ('+rows.length+')':'View All Leaders ('+rows.length+')');};};};};
 lockTeamPageScroll();
 document.getElementById("teamPageModal").classList.add("show");
 const franchiseSave=document.getElementById("saveTeamFranchise");
@@ -27203,5 +27203,22 @@ if(dock)ro.observe(dock);
 window.__ccCityViewportScrollManager={refresh:measure,version:"5.8.476"};
 })();
 </script>
+\n<style id="cc-team-records-modal-front-v58477">
+/* Team Records must sit above the team page that launched it for all franchises. */
+body > #teamRecordsModal.modal,
+body > #teamRecordsModal.modal.show{
+ position:fixed!important;
+ z-index:1450!important;
+ pointer-events:auto!important;
+}
+body > #teamRecordsModal.modal.show{
+ display:flex!important;
+}
+body > #teamRecordsModal.modal.show > .modalbox{
+ position:relative!important;
+ z-index:1451!important;
+ pointer-events:auto!important;
+}
+</style>
 </body>
 </html>
