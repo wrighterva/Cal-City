@@ -25840,19 +25840,50 @@ leftEl={x:x-dir*finishDir*21,y:y-30};leftHand={x:x-dir*finishDir*34,y:y-22};
 }
 else if(shooting){
 directionalArmPose=true;
-/* Two player-specific shot styles share the existing release clock:
- classic elevated jumper, or compact quick set shot. */
-if(shotStyleVariant===1){
-if(shotPhase<.24){rightEl={x:x+dir*12,y:y-29};rightHand={x:x+dir*5,y:y-23};leftEl={x:x-dir*12,y:y-29};leftHand={x:x-dir*5,y:y-23};}
-else if(shotPhase<.62){var quickRise=(shotPhase-.24)/.38;rightEl={x:x+dir*12,y:y-31-quickRise*7};rightHand={x:x+dir*7,y:y-29-quickRise*18};leftEl={x:x-dir*14,y:y-30-quickRise*3};leftHand={x:x-dir*8,y:y-25-quickRise*8};}
-else{rightEl={x:x+dir*11,y:y-52};rightHand={x:x+dir*8,y:y-77};leftEl={x:x-dir*14,y:y-39};leftHand={x:x-dir*9,y:y-53};}
+/* v5.8.479 — Unified two-hand jump-shot motion.
+  Every non-layup jump/set shot now uses one connected shooting sequence:
+  both hands gather the ball at the chest, dip together, rise together,
+  then the shooting hand releases while the guide hand stays up beside it.
+  The two player-specific styles change the arc/compactness, never the
+  fundamental two-hand preparation and upward motion. Layups are handled
+  by their separate branch above and are intentionally unchanged. */
+var sp=shotPhase;
+var compact=shotStyleVariant===1;
+var riseEnd=compact?.64:.68;
+var shootHand,shootElbow,guideHand,guideElbow;
+if(sp<.18){
+ /* Two-hand gather: hands meet in front of the upper chest. */
+ shootElbow={x:x+dir*13,y:y-30};
+ shootHand={x:x+dir*5,y:y-22};
+ guideElbow={x:x-dir*13,y:y-30};
+ guideHand={x:x-dir*5,y:y-22};
+}else if(sp<.32){
+ /* Both arms dip together before the upward drive. */
+ var dip2=(sp-.18)/.14;
+ shootElbow={x:x+dir*(13+dip2*1),y:y-30+dip2*7};
+ shootHand={x:x+dir*5,y:y-22+dip2*8};
+ guideElbow={x:x-dir*(13+dip2*1),y:y-30+dip2*7};
+ guideHand={x:x-dir*5,y:y-22+dip2*8};
+}else if(sp<riseEnd){
+ /* Coordinated lift: both elbows and both hands travel upward together. */
+ var lift2=(sp-.32)/(riseEnd-.32);
+ var liftEase=lift2*lift2*(3-2*lift2);
+ var liftHeight=compact?29:38;
+ shootElbow={x:x+dir*(14-liftEase*2),y:y-23-liftEase*liftHeight};
+ shootHand={x:x+dir*(5+liftEase*3),y:y-14-liftEase*(compact?48:57)};
+ guideElbow={x:x-dir*(14-liftEase*2),y:y-23-liftEase*(liftHeight-3)};
+ guideHand={x:x-dir*(5-liftEase*1),y:y-14-liftEase*(compact?39:46)};
 }else{
-/* Classic jump shot: gather, dip, rise, release, follow-through and land. */
-if(shotPhase<.18){rightEl={x:x+dir*13,y:y-31};rightHand={x:x+dir*5,y:y-24};leftEl={x:x-dir*13,y:y-31};leftHand={x:x-dir*5,y:y-24};}
-else if(shotPhase<.38){var dip=(shotPhase-.18)/.20;rightEl={x:x+dir*(14-dip*2),y:y-24};rightHand={x:x+dir*5,y:y-18};leftEl={x:x-dir*14,y:y-24};leftHand={x:x-dir*5,y:y-18};}
-else if(shotPhase<.68){var rise=(shotPhase-.38)/.30;rightEl={x:x+dir*(14-rise*2),y:y-30-rise*12};rightHand={x:x+dir*(5+rise*5),y:y-28-rise*34};leftEl={x:x-dir*15,y:y-31-rise*5};leftHand={x:x-dir*9,y:y-25-rise*13};}
-else{rightEl={x:x+dir*12,y:y-53};rightHand={x:x+dir*9,y:y-78};leftEl={x:x-dir*15,y:y-40};leftHand={x:x-dir*10,y:y-54};}
+ /* Release/follow-through: shooting arm extends; guide hand remains high
+    near the ball rather than dropping or hanging halfway out to the side. */
+ var release2=Math.max(0,Math.min(1,(sp-riseEnd)/(1-riseEnd)));
+ shootElbow={x:x+dir*12,y:y-(compact?51:54)-release2*2};
+ shootHand={x:x+dir*9,y:y-(compact?75:82)-release2*3};
+ guideElbow={x:x-dir*13,y:y-(compact?46:49)};
+ guideHand={x:x-dir*8,y:y-(compact?62:68)};
 }
+rightEl=shootElbow;rightHand=shootHand;
+leftEl=guideElbow;leftHand=guideHand;
 }
 else if(kind==="rebound"||kind==="reboundCatch"){
 directionalArmPose=true;
@@ -25884,7 +25915,7 @@ leftEl={x:x-dir*ballSide*18,y:y-27};
 leftHand={x:x-dir*ballSide*25,y:y-15};
 }
 }
-/* v5.8.478 — Arm-chain anti-crossing correction.
+/* v5.8.479 — Arm-chain anti-crossing correction.
   Action coordinates are first mirrored for court direction. Normalize the
   finished chains to their actual screen-side shoulders before drawing:
   left arm must remain on the left half of the torso, right arm on the right.
