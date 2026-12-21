@@ -109,7 +109,7 @@ service();
 window.__ccDealerSellEarlyCaptureBound=true;
 })();
 </script>
-<meta content="5.8.477" name="calvins-city-build"/>
+<meta content="5.8.478" name="calvins-city-build"/>
 <meta content="5.8.447" name="cal-city-arena-revision"/>
 <script id="cc-app-health-diagnostics">
 /* v5.8.430 APP HEALTH DIAGNOSTICS.
@@ -2653,7 +2653,7 @@ box-shadow:inset 0 1px 0 rgba(255,226,192,.12),0 3px 12px rgba(0,0,0,.18)!import
 </style>
 </head>
 <body>
-<header><h1>🏙️ Cal City — 5.8.477</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
+<header><h1>🏙️ Cal City — 5.8.478</h1><p>Personal Paper City → Digital City</p><div class="status">PERMANENT BETS LEDGER — SEASON-INDEPENDENT</div></header>
 <main>
 <section class="screen active" id="home">
 <div class="card"><div class="basketball-card-head"><h2>🏀 Basketball</h2><div class="basketball-season-chip"><small>Current Season</small><strong id="homeSeason">Season —</strong></div></div><p>Basketball games are played and saved one at a time.</p><div class="grid"><div class="metric"><small>Teams</small><strong>3</strong></div><div class="metric"><small>Players / Team</small><strong>3</strong></div><div class="metric"><small>Regular Games</small><strong>3</strong></div><div class="metric"><small>Championship</small><strong>$100M</strong></div></div><button data-navjump="basketball">Open Basketball</button></div>
@@ -25884,13 +25884,31 @@ leftEl={x:x-dir*ballSide*18,y:y-27};
 leftHand={x:x-dir*ballSide*25,y:y-15};
 }
 }
-/* Facing left mirrors the action pose in screen space. Swap the complete
- elbow/hand chains back onto their anatomical shoulders before drawing.
- This prevents forearms crossing over the torso during passes and shots. */
+/* v5.8.478 — Arm-chain anti-crossing correction.
+  Action coordinates are first mirrored for court direction. Normalize the
+  finished chains to their actual screen-side shoulders before drawing:
+  left arm must remain on the left half of the torso, right arm on the right.
+  This is applied after every directional pose (including jump/set shots,
+  passes, layups, rebounds and crossovers), preventing elbow/hand chains
+  from cutting across the chest during transitions and follow-through. */
 if(directionalArmPose&&dir<0){
 var swapEl=leftEl,swapHand=leftHand;
 leftEl=rightEl;leftHand=rightHand;
 rightEl=swapEl;rightHand=swapHand;
+}
+if(directionalArmPose){
+var torsoHalf=3.5,elbowClearance=5.5,handClearance=3.5;
+leftEl.x=Math.min(leftEl.x,x-elbowClearance);
+leftHand.x=Math.min(leftHand.x,x-handClearance);
+rightEl.x=Math.max(rightEl.x,x+elbowClearance);
+rightHand.x=Math.max(rightHand.x,x+handClearance);
+/* Keep each forearm on its own side even when a pose interpolates through
+   the gather/release boundary. The elbow-to-hand segment cannot cross the
+   body's centerline after these constraints are applied. */
+leftEl.x=Math.min(leftEl.x,x-torsoHalf);
+leftHand.x=Math.min(leftHand.x,leftEl.x+2);
+rightEl.x=Math.max(rightEl.x,x+torsoHalf);
+rightHand.x=Math.max(rightHand.x,rightEl.x-2);
 }
 limb(x-14,y-27,leftEl.x,leftEl.y,skin,5);
 limb(leftEl.x,leftEl.y,leftHand.x,leftHand.y,skin,4);
