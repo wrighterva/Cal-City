@@ -14051,7 +14051,7 @@ console.error("Season 29 final cash reconciliation save failed:",e);}
 }
 const rows=Array.from(ledgerSeen.values()).sort((a,b)=>String(a.name).localeCompare(String(b.name
 )));
-let h='<p class="tiny">Each person has one permanent Citizen ID connecting basketball, cash, businesses and future financial systems.</p><div class="citizen-ledger-search" style="margin:10px 0 14px"><label for="citizenLedgerSearch" style="display:block;font-weight:800;margin-bottom:5px">Search Player / Citizen Ledger</label><input id="citizenLedgerSearch" type="search" placeholder="Search name, Citizen ID, team, status, or details..." autocomplete="off" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--line,#ccc);border-radius:10px"><p id="citizenLedgerSearchCount" class="tiny" style="margin:5px 0 0">Showing all citizens</p></div>';
+let h='<p class="tiny">Each person has one permanent Citizen ID connecting basketball, cash, businesses and future financial systems.</p><div class="citizen-ledger-search" style="width:min(100%,340px);margin:12px auto 16px;text-align:center"><label for="citizenLedgerSearch" style="display:block;font-weight:800;text-align:center;margin:0 0 7px">Search Player / Citizen Ledger</label><input id="citizenLedgerSearch" type="search" placeholder="Search name, Citizen ID, team, status, or details..." autocomplete="off" style="display:block;width:min(100%,300px);box-sizing:border-box;margin:0 auto;padding:10px 12px;text-align:center;border:1px solid var(--line,#ccc);border-radius:10px"><p id="citizenLedgerSearchCount" class="tiny" style="margin:6px 0 0;text-align:center">Showing all citizens</p></div>';
 if(!rows.length)h+='<p class="muted">No citizens recorded yet.</p>';
 rows.forEach(c=>{
 const biz=(c.businesses||[]).map(x=>x.business+' '+Number(x.ownership).toFixed(Number(x.ownership%1?1:0))+'%').join(' • '
@@ -14737,7 +14737,7 @@ const hof=retiredAll.filter(p=>(Number(p.careerPts)||0)>=500||(Number(p.careerRe
 const retiredNoHof=retiredAll.filter(p=>(Number(p.careerPts)||0)<500&&(Number(p.careerRebs)||0)<500)
 .sort((a,b)=>(Number(b.careerPts)||0)-(Number(a.careerPts)||0)||(Number(b.careerRebs)||0)-(Number(a.careerRebs)||0));
 let h='<div id="recordHOF" class="record-panel">';
-h+='<div style="display:flex;align-items:center;justify-content:flex-start;gap:14px;flex-wrap:nowrap;margin:0 0 10px"><h3 style="margin:0;flex:0 1 auto;white-space:nowrap">Hall of Fame</h3><input id="hallOfFameSearch" type="search" placeholder="Type a name, press Enter…" aria-label="Find Hall of Fame player" autocomplete="off" style="flex:0 1 210px;min-width:115px;max-width:52%;box-sizing:border-box;margin:0;padding:8px 10px;font-size:14px!important"></div><p id="hallOfFameSearchFeedback" class="tiny" role="status" aria-live="polite" style="display:none;margin:0 0 8px"></p>';
+h+='<div style="display:flex;align-items:center;justify-content:flex-start;gap:14px;flex-wrap:nowrap;margin:0 0 10px"><h3 style="margin:0;flex:0 1 auto;white-space:nowrap">Hall of Fame</h3><div style="position:relative;flex:0 1 240px;min-width:115px;max-width:58%"><input id="hallOfFameSearch" type="search" placeholder="Search player names…" aria-label="Find Hall of Fame player" autocomplete="off" aria-autocomplete="list" aria-controls="hallOfFameSuggestions" aria-expanded="false" style="width:100%;box-sizing:border-box;margin:0;padding:8px 10px;font-size:14px!important"><div id="hallOfFameSuggestions" role="listbox" aria-label="Matching Hall of Fame players" style="display:none;position:absolute;z-index:10050;left:0;right:0;top:calc(100% + 4px);max-height:220px;overflow-y:auto;background:var(--panel,#20242b);border:1px solid var(--line,#666);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.35)"></div></div></div><p id="hallOfFameSearchFeedback" class="tiny" role="status" aria-live="polite" style="display:none;margin:0 0 8px"></p>';
 h+='<p class="tiny">Eligibility: <b>500 career PTS OR 500 career REB</b>. Hall of Fame membership is permanent once a player qualifies after retirement.</p>';
 if(!hof.length)h+='<p class="muted">No Hall of Fame players recorded yet.</p>';
 else{
@@ -14762,16 +14762,108 @@ h+='</table>';
 return h+'</div>';
 }
 if(!window.__ccHallOfFameSearchBound){
-function clearHofHighlight(){const panel=document.getElementById("recordHOF");if(!panel)return;panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]").forEach(row=>{row.style.backgroundColor="";row.style.boxShadow="";row.style.transition="background-color .25s ease";});}
-document.addEventListener("keydown",function(ev){
-const input=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSearch"):null;if(!input||ev.key!=="Enter")return;
-ev.preventDefault();const query=String(input.value||"").trim().toLocaleLowerCase();const panel=input.closest("#recordHOF");const feedback=panel&&panel.querySelector("#hallOfFameSearchFeedback");if(!panel||!query){if(feedback){feedback.textContent="Enter a player's name, then press Enter.";feedback.style.display="block";}return;}
-const rows=Array.from(panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]"));const matches=rows.filter(row=>String(row.cells&&row.cells[0]?row.cells[0].textContent:"").trim().toLocaleLowerCase().includes(query));clearHofHighlight();
-if(!matches.length){if(feedback){feedback.textContent="No Hall of Fame player found matching ‘"+input.value.trim()+"’.";feedback.style.display="block";}return;}
-const row=matches[0];row.style.backgroundColor="rgba(245,190,75,.20)";row.style.boxShadow="inset 0 0 0 2px rgba(245,190,75,.85)";row.style.transition="background-color .25s ease";row.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"});
-if(feedback){feedback.textContent=matches.length>1?"Highlighted "+row.cells[0].textContent.trim()+" (first of "+matches.length+" matches).":"Found "+row.cells[0].textContent.trim()+" — highlighted below.";feedback.style.display="block";}
+function getHofSearchParts(input){
+const panel=input&&input.closest?input.closest("#recordHOF"):null;
+return {panel:panel,feedback:panel&&panel.querySelector("#hallOfFameSearchFeedback"),list:panel&&panel.querySelector("#hallOfFameSuggestions")};
+}
+function clearHofHighlight(panel){
+if(!panel)return;
+panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]").forEach(row=>{
+row.style.backgroundColor="";row.style.boxShadow="";row.style.transition="background-color .25s ease";
 });
-document.addEventListener("input",function(ev){const input=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSearch"):null;if(!input)return;const panel=input.closest("#recordHOF"),feedback=panel&&panel.querySelector("#hallOfFameSearchFeedback");if(feedback){feedback.style.display="none";}if(panel)panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]").forEach(row=>{row.style.backgroundColor="";row.style.boxShadow="";});});
+}
+function hideHofSuggestions(input){
+const parts=getHofSearchParts(input);
+if(parts.list){parts.list.innerHTML="";parts.list.style.display="none";}
+if(input)input.setAttribute("aria-expanded","false");
+}
+function selectHofSuggestion(input,row){
+if(!input||!row)return;
+const parts=getHofSearchParts(input);
+hideHofSuggestions(input);
+clearHofHighlight(parts.panel);
+row.style.backgroundColor="rgba(245,190,75,.20)";
+row.style.boxShadow="inset 0 0 0 2px rgba(245,190,75,.85)";
+row.style.transition="background-color .25s ease";
+row.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"});
+if(parts.feedback){
+parts.feedback.textContent="Found "+String(row.cells&&row.cells[0]?row.cells[0].textContent:"").trim()+" — highlighted below.";
+parts.feedback.style.display="block";
+}
+}
+document.addEventListener("input",function(ev){
+const input=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSearch"):null;
+if(!input)return;
+const parts=getHofSearchParts(input),query=String(input.value||"").trim().toLocaleLowerCase();
+clearHofHighlight(parts.panel);
+if(parts.feedback){parts.feedback.style.display="none";parts.feedback.textContent="";}
+if(!parts.list)return;
+parts.list.innerHTML="";
+if(!query){hideHofSuggestions(input);return;}
+const rows=Array.from(parts.panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]"));
+const matches=rows.filter(row=>String(row.cells&&row.cells[0]?row.cells[0].textContent:"").trim().toLocaleLowerCase().includes(query));
+if(!matches.length){
+hideHofSuggestions(input);
+if(parts.feedback){parts.feedback.textContent="No Hall of Fame players match that name.";parts.feedback.style.display="block";}
+return;
+}
+matches.slice(0,12).forEach((row,index)=>{
+const name=String(row.cells&&row.cells[0]?row.cells[0].textContent:"").trim();
+const option=document.createElement("button");
+option.type="button";
+option.setAttribute("role","option");
+option.setAttribute("aria-selected","false");
+option.dataset.hofSuggestionIndex=String(index);
+option.textContent=name;
+option.style.cssText="display:block;width:100%;text-align:left;padding:9px 11px;border:0;border-bottom:1px solid var(--line,#555);background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:36px";
+parts.list.appendChild(option);
+});
+parts.list.style.display="block";
+input.setAttribute("aria-expanded","true");
+});
+document.addEventListener("click",function(ev){
+const option=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSuggestions [data-hof-suggestion-index]"):null;
+if(option){
+const panel=option.closest("#recordHOF"),input=panel&&panel.querySelector("#hallOfFameSearch");
+const rows=panel?Array.from(panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]")):[];
+const query=String(input&&input.value||"").trim().toLocaleLowerCase();
+const matches=rows.filter(row=>String(row.cells&&row.cells[0]?row.cells[0].textContent:"").trim().toLocaleLowerCase().includes(query));
+selectHofSuggestion(input,matches[Number(option.dataset.hofSuggestionIndex)]);
+return;
+}
+if(ev.target&&ev.target.closest&&!ev.target.closest("#hallOfFameSearch")){
+document.querySelectorAll("#hallOfFameSearch").forEach(hideHofSuggestions);
+}
+});
+document.addEventListener("keydown",function(ev){
+const input=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSearch"):null;
+if(!input)return;
+const parts=getHofSearchParts(input),options=parts.list?Array.from(parts.list.querySelectorAll("[data-hof-suggestion-index]")):[];
+if(ev.key==="Escape"){hideHofSuggestions(input);return;}
+if(ev.key==="ArrowDown"&&options.length){ev.preventDefault();options[0].focus();return;}
+if(ev.key==="Enter"){
+const query=String(input.value||"").trim().toLocaleLowerCase();
+if(!query)return;
+const rows=parts.panel?Array.from(parts.panel.querySelectorAll("#hallOfFameTable [data-hof-player-row]")):[];
+const match=rows.find(row=>String(row.cells&&row.cells[0]?row.cells[0].textContent:"").trim().toLocaleLowerCase().includes(query));
+if(match){ev.preventDefault();selectHofSuggestion(input,match);}
+}
+});
+document.addEventListener("keydown",function(ev){
+const option=ev.target&&ev.target.closest?ev.target.closest("#hallOfFameSuggestions [data-hof-suggestion-index]"):null;
+if(!option)return;
+if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){
+ev.preventDefault();
+const list=option.parentElement,items=Array.from(list.querySelectorAll("[data-hof-suggestion-index]"));
+const at=items.indexOf(option),next=items[Math.max(0,Math.min(items.length-1,at+(ev.key==="ArrowDown"?1:-1)))];
+if(next)next.focus();
+}else if(ev.key==="Enter"){
+ev.preventDefault();option.click();
+}else if(ev.key==="Escape"){
+const input=option.closest("#recordHOF")?.querySelector("#hallOfFameSearch");
+hideHofSuggestions(input);if(input)input.focus();
+}
+});
 window.__ccHallOfFameSearchBound=true;
 }
  
@@ -25410,9 +25502,19 @@ return {
 function openArena(){
 modal.classList.add("cc-arena-open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";drawIdle();}
 function closeArena(){
+/* v5.8.482 — Closing from expanded view must also leave native fullscreen.
+  The arena modal itself is the fullscreen element; hiding its open class
+  without exiting fullscreen can leave the browser displaying the fullscreen
+  surface and make the Close Arena control appear unresponsive. */
 if(waitingForResult||(!finished&&gameData)){
 status.textContent=waitingForResult?"The game is being prepared. Please keep the arena open until the replay starts.":"Game replay is still in progress. You can return after the final whistle.";return;}
-modal.classList.remove("cc-arena-open");modal.setAttribute("aria-hidden","true");document.body.style.overflow="";}
+if(immersive)setImmersive(false);
+modal.classList.remove("cc-arena-immersive","cc-arena-open");
+immersive=false;
+if(expandButton)expandButton.textContent="⛶ Expand";
+modal.setAttribute("aria-hidden","true");
+document.body.style.overflow="";
+}
 document.getElementById("ccArenaOpenButton").addEventListener("click",openArena);
 document.getElementById("ccArenaClose").addEventListener("click",closeArena);
 document.getElementById("ccArenaBack").addEventListener("click",closeArena);
@@ -25840,7 +25942,7 @@ leftEl={x:x-dir*finishDir*21,y:y-30};leftHand={x:x-dir*finishDir*34,y:y-22};
 }
 else if(shooting){
 directionalArmPose=true;
-/* v5.8.479 — Unified two-hand jump-shot motion.
+/* v5.8.482 — Unified two-hand jump-shot motion.
   Every non-layup jump/set shot now uses one connected shooting sequence:
   both hands gather the ball at the chest, dip together, rise together,
   then the shooting hand releases while the guide hand stays up beside it.
@@ -25915,7 +26017,7 @@ leftEl={x:x-dir*ballSide*18,y:y-27};
 leftHand={x:x-dir*ballSide*25,y:y-15};
 }
 }
-/* v5.8.479 — Arm-chain anti-crossing correction.
+/* v5.8.482 — Arm-chain anti-crossing correction.
   Action coordinates are first mirrored for court direction. Normalize the
   finished chains to their actual screen-side shoulders before drawing:
   left arm must remain on the left half of the torso, right arm on the right.
