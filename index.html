@@ -21267,6 +21267,7 @@ value=NaN;}
 }
 return Number.isFinite(value)&&Math.abs(value-Number(expected))<=0.001;
 }
+/* v5.8.486 — Declare inBank correctly; the previous missing space created an unresolved constinBank identifier during purchase verification. */
 function legacyCommit(st,bankCtx,txId,modelId,expectedOwner,paidSeason,expectedBalances=[],expectedLedgerIds=[],expectedModelState){
 if(bankCtx&&bankCtx.dirty){
 const raw=JSON.stringify(bankCtx.db);localStorage.setItem(CALBANK_STORAGE_KEY,raw);const check=JSON.parse(localStorage.getItem(CALBANK_STORAGE_KEY)||"null");if(!check||Math.abs(Number(check.bankCash)-Number(bankCtx.db.bankCash))>0.001||bankCtx.ledgerIds.some(id=>!(Array.isArray(check.ledger)&&check.ledger.some(x=>x&&String(x.id)===String(id)))))throw Error("CalBank cash/ledger save could not be verified.");}
@@ -21277,7 +21278,7 @@ for(const item of expectedBalances){
 if(!legacySavedCashMatches(item.account,item.cash))throw Error("Saved cash balance could not be verified for "+item.account.name+".");}
 const mainLedgers=[...(saved.playerLedgerTransactions||[]),...(saved.businessCashLedger||[]),...((saved.federalReserve&&saved.federalReserve.legacyShoeLedger)||[])];
 for(const id of expectedLedgerIds){
-const inMain=mainLedgers.some(x=>x&&String(x.id)===String(id));constinBank=bankCtx&&bankCtx.dirty&&bankCtx.db&&Array.isArray(bankCtx.db.ledger)&&bankCtx.db.ledger.some(x=>x&&String(x.id)===String(id));if(!inMain&&!inBank)throw Error("Account ledger entry could not be verified: "+id);}
+const inMain=mainLedgers.some(x=>x&&String(x.id)===String(id));const inBank=!!(bankCtx&&bankCtx.dirty&&bankCtx.db&&Array.isArray(bankCtx.db.ledger)&&bankCtx.db.ledger.some(x=>x&&String(x.id)===String(id)));if(!inMain&&!inBank)throw Error("Account ledger entry could not be verified: "+id);}
 }
 function legacyRollback(st,priorState,bankCtx){
 try{
