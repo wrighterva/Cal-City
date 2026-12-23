@@ -2235,14 +2235,13 @@ margin-top:-7px}
 transition:none!important}
 }
  
-/* v5.8.484 — Retail Stores modal isolation and persistent grab header. */
+/* v5.8.485 — Retail Stores modal portal and independent scrolling. */
 #shoeStoreModal{
  position:fixed!important;
  inset:0!important;
  z-index:2147482500!important;
  isolation:isolate!important;
  overscroll-behavior:contain!important;
- touch-action:auto!important;
  pointer-events:none!important;
 }
 #shoeStoreModal.show{
@@ -2252,15 +2251,16 @@ transition:none!important}
 #shoeStoreModal .modalbox{
  position:relative!important;
  display:block!important;
+ box-sizing:border-box!important;
  flex:0 1 auto!important;
- height:auto!important;
+ width:min(100%,900px)!important;
  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ min-height:0!important;
  overflow-x:hidden!important;
  overflow-y:auto!important;
- overscroll-behavior:contain!important;
+ overscroll-behavior-y:contain!important;
  -webkit-overflow-scrolling:touch!important;
  touch-action:pan-y!important;
- contain:layout paint!important;
 }
 #shoeStoreModal .modalbox>.cc-business-sheet-handle{
  position:sticky!important;
@@ -2276,10 +2276,6 @@ transition:none!important}
  background:#1e293b!important;
  opacity:1!important;
  transform:translateZ(0);
-}
-#shoeStoreModal .modalbox>.cc-business-sheet-handle:before{
- position:relative;
- z-index:1;
 }
 @supports not (height:100dvh){
  #shoeStoreModal .modalbox{max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;}
@@ -21047,19 +21043,15 @@ if(hint)hint.textContent=players.length?"Choose a player currently signed to "+c
 function open(){
 const modal=el("shoeStoreModal");if(!modal)return;
 refreshPlayerAssociationOptions();render();
+/* v5.8.485 — Move the retail dialog to body level instead of inerting
+  body children. The previous inert pass could disable the app shell that
+  contains the dialog itself, freezing the store and the navigation tabs. */
+if(modal.parentElement!==document.body){
+modal.__ccRetailOriginalParent=modal.parentElement;
+modal.__ccRetailOriginalNext=modal.nextSibling;
+document.body.appendChild(modal);
+}
 lockBusinessPageScroll();
-/* Keep every other page surface inert while the retail dialog is open.
-  The dialog remains interactive because it is excluded from the inert set. */
-if(!modal.__ccRetailInertSnapshot){
-modal.__ccRetailInertSnapshot=[];
-Array.from(document.body.children).forEach(node=>{
-if(node!==modal&&node.nodeType===1){
-modal.__ccRetailInertSnapshot.push({node:node,inert:!!node.inert,ariaHidden:node.getAttribute("aria-hidden")});
-node.inert=true;
-node.setAttribute("aria-hidden","true");
-}
-});
-}
 modal.setAttribute("aria-modal","true");
 modal.setAttribute("aria-hidden","false");
 modal.classList.add("show");
@@ -21071,15 +21063,12 @@ const modal=el("shoeStoreModal");
 if(modal){
 modal.classList.remove("show");
 modal.setAttribute("aria-hidden","true");
-if(modal.__ccRetailInertSnapshot){
-modal.__ccRetailInertSnapshot.forEach(item=>{
-if(!item.node||!item.node.isConnected)return;
-item.node.inert=item.inert;
-if(item.ariaHidden===null)item.node.removeAttribute("aria-hidden");
-else item.node.setAttribute("aria-hidden",item.ariaHidden);
-});
-modal.__ccRetailInertSnapshot=null;
+if(modal.__ccRetailOriginalParent&&modal.__ccRetailOriginalParent.isConnected){
+modal.__ccRetailOriginalParent.insertBefore(modal,
+modal.__ccRetailOriginalNext&&modal.__ccRetailOriginalNext.parentNode===modal.__ccRetailOriginalParent?modal.__ccRetailOriginalNext:null);
 }
+modal.__ccRetailOriginalParent=null;
+modal.__ccRetailOriginalNext=null;
 }
 unlockBusinessPageScroll();
 }
@@ -25584,7 +25573,7 @@ return {
 function openArena(){
 modal.classList.add("cc-arena-open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";drawIdle();}
 function closeArena(){
-/* v5.8.484 — Closing from expanded view must also leave native fullscreen.
+/* v5.8.485 — Closing from expanded view must also leave native fullscreen.
   The arena modal itself is the fullscreen element; hiding its open class
   without exiting fullscreen can leave the browser displaying the fullscreen
   surface and make the Close Arena control appear unresponsive. */
@@ -26024,7 +26013,7 @@ leftEl={x:x-dir*finishDir*21,y:y-30};leftHand={x:x-dir*finishDir*34,y:y-22};
 }
 else if(shooting){
 directionalArmPose=true;
-/* v5.8.484 — Unified two-hand jump-shot motion.
+/* v5.8.485 — Unified two-hand jump-shot motion.
   Every non-layup jump/set shot now uses one connected shooting sequence:
   both hands gather the ball at the chest, dip together, rise together,
   then the shooting hand releases while the guide hand stays up beside it.
@@ -26099,7 +26088,7 @@ leftEl={x:x-dir*ballSide*18,y:y-27};
 leftHand={x:x-dir*ballSide*25,y:y-15};
 }
 }
-/* v5.8.484 — Arm-chain anti-crossing correction.
+/* v5.8.485 — Arm-chain anti-crossing correction.
   Action coordinates are first mirrored for court direction. Normalize the
   finished chains to their actual screen-side shoulders before drawing:
   left arm must remain on the left half of the torso, right arm on the right.
