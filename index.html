@@ -2234,6 +2234,56 @@ margin-top:-7px}
 #tvCompanyDetailModal #tvCompanyDetailModalBox{
 transition:none!important}
 }
+ 
+/* v5.8.484 — Retail Stores modal isolation and persistent grab header. */
+#shoeStoreModal{
+ position:fixed!important;
+ inset:0!important;
+ z-index:2147482500!important;
+ isolation:isolate!important;
+ overscroll-behavior:contain!important;
+ touch-action:auto!important;
+ pointer-events:none!important;
+}
+#shoeStoreModal.show{
+ display:flex!important;
+ pointer-events:auto!important;
+}
+#shoeStoreModal .modalbox{
+ position:relative!important;
+ display:block!important;
+ flex:0 1 auto!important;
+ height:auto!important;
+ max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain!important;
+ -webkit-overflow-scrolling:touch!important;
+ touch-action:pan-y!important;
+ contain:layout paint!important;
+}
+#shoeStoreModal .modalbox>.cc-business-sheet-handle{
+ position:sticky!important;
+ top:0!important;
+ z-index:2147482501!important;
+ display:flex!important;
+ flex:0 0 30px!important;
+ width:100%!important;
+ min-height:30px!important;
+ height:30px!important;
+ margin:-7px 0 8px!important;
+ padding:4px 0 0!important;
+ background:#1e293b!important;
+ opacity:1!important;
+ transform:translateZ(0);
+}
+#shoeStoreModal .modalbox>.cc-business-sheet-handle:before{
+ position:relative;
+ z-index:1;
+}
+@supports not (height:100dvh){
+ #shoeStoreModal .modalbox{max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;}
+}
 </style>
 <style id="cc-shoe-past-contracts-toggle-v58225">
 #shoeCompanyPastContracts .shoe-past-contracts-toggle{
@@ -20995,12 +21045,44 @@ if(players.includes(previous))playerSelect.value=previous;
 if(hint)hint.textContent=players.length?"Choose a player currently signed to "+company+". Only active shoe-deal players are listed.":"No active players are currently signed to "+company+". You can release a model without a player association.";
 }
 function open(){
-const modal=el("shoeStoreModal");if(!modal)return;refreshPlayerAssociationOptions();render();lockBusinessPageScroll();modal.classList.add("show");}
+const modal=el("shoeStoreModal");if(!modal)return;
+refreshPlayerAssociationOptions();render();
+lockBusinessPageScroll();
+/* Keep every other page surface inert while the retail dialog is open.
+  The dialog remains interactive because it is excluded from the inert set. */
+if(!modal.__ccRetailInertSnapshot){
+modal.__ccRetailInertSnapshot=[];
+Array.from(document.body.children).forEach(node=>{
+if(node!==modal&&node.nodeType===1){
+modal.__ccRetailInertSnapshot.push({node:node,inert:!!node.inert,ariaHidden:node.getAttribute("aria-hidden")});
+node.inert=true;
+node.setAttribute("aria-hidden","true");
+}
+});
+}
+modal.setAttribute("aria-modal","true");
+modal.setAttribute("aria-hidden","false");
+modal.classList.add("show");
+}
 window.openShoeStore=open;
 function closeShoeStore(event){
-if(event){
-event.preventDefault();event.stopPropagation();}
-const modal=el("shoeStoreModal");if(modal)modal.classList.remove("show");unlockBusinessPageScroll();}
+if(event){event.preventDefault();event.stopPropagation();}
+const modal=el("shoeStoreModal");
+if(modal){
+modal.classList.remove("show");
+modal.setAttribute("aria-hidden","true");
+if(modal.__ccRetailInertSnapshot){
+modal.__ccRetailInertSnapshot.forEach(item=>{
+if(!item.node||!item.node.isConnected)return;
+item.node.inert=item.inert;
+if(item.ariaHidden===null)item.node.removeAttribute("aria-hidden");
+else item.node.setAttribute("aria-hidden",item.ariaHidden);
+});
+modal.__ccRetailInertSnapshot=null;
+}
+}
+unlockBusinessPageScroll();
+}
 function retiredPlayer(st,name){
 if(!name)return false;
 const citizen=(Array.isArray(st&&st.citizens)?st.citizens:[]).find(c=>c&&String(c.name)===String(name));
@@ -25502,7 +25584,7 @@ return {
 function openArena(){
 modal.classList.add("cc-arena-open");modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";drawIdle();}
 function closeArena(){
-/* v5.8.482 — Closing from expanded view must also leave native fullscreen.
+/* v5.8.484 — Closing from expanded view must also leave native fullscreen.
   The arena modal itself is the fullscreen element; hiding its open class
   without exiting fullscreen can leave the browser displaying the fullscreen
   surface and make the Close Arena control appear unresponsive. */
@@ -25942,7 +26024,7 @@ leftEl={x:x-dir*finishDir*21,y:y-30};leftHand={x:x-dir*finishDir*34,y:y-22};
 }
 else if(shooting){
 directionalArmPose=true;
-/* v5.8.482 — Unified two-hand jump-shot motion.
+/* v5.8.484 — Unified two-hand jump-shot motion.
   Every non-layup jump/set shot now uses one connected shooting sequence:
   both hands gather the ball at the chest, dip together, rise together,
   then the shooting hand releases while the guide hand stays up beside it.
@@ -26017,7 +26099,7 @@ leftEl={x:x-dir*ballSide*18,y:y-27};
 leftHand={x:x-dir*ballSide*25,y:y-15};
 }
 }
-/* v5.8.482 — Arm-chain anti-crossing correction.
+/* v5.8.484 — Arm-chain anti-crossing correction.
   Action coordinates are first mirrored for court direction. Normalize the
   finished chains to their actual screen-side shoulders before drawing:
   left arm must remain on the left half of the torso, right arm on the right.
@@ -26184,7 +26266,7 @@ ctx.restore();
 text(String(sa),518,59,24,"#ffffff","right");
 text(String(sb),682,59,24,"#ffffff","left");
 rect(548,27,104,64,"#101923");
-text(periodLabel,600,42,14,"#f3d39e","center");
+text(periodLabel,600,42,16,"#f3d39e","center");
 rect(565,53,70,2,"#8d9bad");
 var quarterIndex=Math.max(0,Math.min(3,Math.floor(progress*4)));
 var quarterProgress=progress>=1?1:(progress*4-quarterIndex);
@@ -26195,7 +26277,7 @@ var clockTenths=Math.floor((quarterSeconds-Math.floor(quarterSeconds))*10);
 var clockText=(clockMinutes<10?"0":"")+clockMinutes+":"+
 (clockWholeSeconds<10?"0":"")+clockWholeSeconds+"."+clockTenths;
 if(progress>=1)clockText="00:00.0";
-text(clockText,600,72,14,"#ffffff","center");
+text(clockText,600,72,16,"#ffffff","center");
 }
  
  
