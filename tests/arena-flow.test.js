@@ -60,11 +60,11 @@ test("help defense creates a visible gap between the helper and the original on-
 });
 test("arena renderer shows a catch and planted set before starting the shooting animation",()=>{
  const html=fs.readFileSync("index.html","utf8");
- assert.match(html,/stage>=\\.64&&stage<\\.70\\)actorAction="receive"/);
- assert.match(html,/stage>=\\.70&&stage<\\.78\\)actorAction="setShot"/);
- assert.match(html,/stage>=\\.78\\)actorAction=play\\.shot/);
+ assert.match(html,/stage>=\.64&&stage<\.70\)actorAction="receive"/);
+ assert.match(html,/stage>=\.70&&stage<\.78\)actorAction="setShot"/);
+ assert.match(html,/stage>=\.78\)actorAction=play\.shot/);
  assert.match(html,/kind==="receive"/);
  assert.match(html,/kind==="setShot"/);
- assert.match(html,/shotStart=kind==="freeThrow"\\?\\.50:\\.78/);
+ assert.match(html,/shotStart=kind==="freeThrow"\?\.50:\.78/);
  assert.match(html,/a===active&&actorAction!=="setShot"/);
 });
