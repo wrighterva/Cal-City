@@ -51,13 +51,14 @@ test("arena passing play uses the official assist recipient as its handler",()=>
 
 test("drive-and-kick threes credit the handler, while drive finishes do not create a kick-out assist",()=>{
  const filler=()=>({type:"fieldGoal",shot:"jumper",made:false,points:0});
- const events=Array.from({length:6},filler);
+ const prefix=Array.from({length:6},filler);
  const driveFinish={type:"fieldGoal",shot:"layup",made:true,points:2};
- const kickOutThree={type:"fieldGoal",shot:"three",made:true,points:3};
- events.push(driveFinish,kickOutThree);
- const A={players:[player("A1",events),player("A2"),player("A3")]};
- vm.runInNewContext(assistSource+"\\nassignGameAssists(A,0);",{A});
+ const driveGame={players:[player("A1",prefix.concat([driveFinish])),player("A2"),player("A3")]};
+ vm.runInNewContext(assistSource+"\\nassignGameAssists(A,0);",{A:driveGame});
  assert.equal(driveFinish.assistByIndex,undefined,"a self-driven rim finish should not be credited as a kick-out assist");
+ const kickOutThree={type:"fieldGoal",shot:"three",made:true,points:3};
+ const kickGame={players:[player("A1",prefix.concat([kickOutThree])),player("A2"),player("A3")]};
+ vm.runInNewContext(assistSource+"\\nassignGameAssists(A,0);",{A:kickGame});
  assert.equal(kickOutThree.assistByIndex,2,"a made drive-and-kick three should credit its passing teammate");
- assert.equal(A.players[2].assists,1);
+ assert.equal(kickGame.players[2].assists,1);
 });
