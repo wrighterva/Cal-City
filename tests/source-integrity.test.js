@@ -46,15 +46,17 @@ test("every inline classic JavaScript block parses without syntax errors", () =>
 });
 
 test("generated game periods include explicit ball-handling defense opportunities", () => {
-  const generator = html.match(/function rollPlayer\\([\\s\\S]*?\\nfunction playTeam\\(/);
-  assert.ok(generator, "rollPlayer generator must exist");
-  assert.match(generator[0], /defensiveEvents=\\[\\{type:"ballHandling"\\},\\{type:"ballHandling"\\}\\]/);
-  assert.match(generator[0], /defensiveEvents:defensiveEvents/);
+  const generatorStart = html.indexOf("function rollPlayer(");
+  const generatorEnd = html.indexOf("\nfunction playTeam(", generatorStart);
+  assert.ok(generatorStart >= 0 && generatorEnd > generatorStart, "rollPlayer generator must exist");
+  const generator = html.slice(generatorStart, generatorEnd);
+  assert.ok(generator.includes('defensiveEvents=[{type:"ballHandling"},{type:"ballHandling"}]'));
+  assert.ok(generator.includes("defensiveEvents:defensiveEvents"));
 });
 
 test("overtime periods preserve generated defensive opportunities", () => {
-  assert.match(html, /A\\.players\\[i\\]\\.overtime=.*?defensiveEvents:oa\\.quarters\\.reduce/s);
-  assert.match(html, /B\\.players\\[i\\]\\.overtime=.*?defensiveEvents:ob\\.quarters\\.reduce/s);
+  assert.ok(html.includes("defensiveEvents:oa.quarters.reduce((all,x)=>all.concat(x.defensiveEvents||[]),[])"));
+  assert.ok(html.includes("defensiveEvents:ob.quarters.reduce((all,x)=>all.concat(x.defensiveEvents||[]),[])"));
 });
 
 test("standalone game engines parse independently", () => {
