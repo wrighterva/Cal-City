@@ -7,7 +7,7 @@
 function buildPlays(data){
 var plays=[];
 for(var q=0;q<4;q++){
-var queues=[[],[]],rebounds=[[],[]];
+var queues=[[],[]],reboundLookup=[new Map(),new Map()];
 data.teams.forEach(function(team,ti){
 (team.players||[]).forEach(function(p,pi){
 var quarter=(p.quarters||[])[q]||{},events=Array.isArray(quarter.scoringEvents)?quarter.scoringEvents:[];
@@ -17,7 +17,7 @@ scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
 andOne:!!ev.andOne,andOneId:ev.andOneId||null,
 location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
 });
-var reb=Number(quarter.rebs)||0;for(var r=0;r<reb;r++)rebounds[ti].push(pi);
+(Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup[ti].set(String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
 });
 });
 var nextTeam=q%2,quarterEvents=[],guard=0;
@@ -41,68 +41,27 @@ defenseType:((basket.sequence+q+ti)%3===0?"twoOneZone":"manToMan")});
 var nextBasket=queues[ti][0];
 if(basket.andOne&&basket.scoringType==="fieldGoal"){nextTeam=ti;}else{nextTeam=(basket.scoringType==="freeThrow"&&nextBasket&&nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip)?ti:1-ti;}
 }
-/* Randomize the rebound-credit order while preventing one team from
-appearing as the rebound winner more than four times consecutively.
-Player credits still come from their original recorded quarter totals. */
-var reboundQueues=[rebounds[0].slice(),rebounds[1].slice()];
-function shuffleReboundCredits(list){
-for(var si=list.length-1;si>0;si--){
-var sj=Math.floor(Math.random()*(si+1)),tmp=list[si];list[si]=list[sj];list[sj]=tmp;
-}
-}
-shuffleReboundCredits(reboundQueues[0]);
-shuffleReboundCredits(reboundQueues[1]);
-/* If the dice totals are too imbalanced to interleave every credit under
-the four-in-a-row limit, omit excess visual credits only. Official box-score
-totals remain untouched and are still recorded from the dice engine. */
-var maxVisible0=4*(reboundQueues[1].length+1);
-var maxVisible1=4*(reboundQueues[0].length+1);
-if(reboundQueues[0].length>maxVisible0)reboundQueues[0]=reboundQueues[0].slice(0,maxVisible0);
-if(reboundQueues[1].length>maxVisible1)reboundQueues[1]=reboundQueues[1].slice(0,maxVisible1);
-var reboundPool=[],lastReboundTeam=-1,reboundRun=0;
-while(reboundQueues[0].length||reboundQueues[1].length){
-var available=[0,1].filter(function(teamIndex){return reboundQueues[teamIndex].length>0;});
-var validChoices=available.filter(function(candidate){
-var left0=reboundQueues[0].length-(candidate===0?1:0);
-var left1=reboundQueues[1].length-(candidate===1?1:0);
-return left0<=4*(left1+1)&&left1<=4*(left0+1);
-});
-var forcedOther=lastReboundTeam!==-1&&reboundRun>=4&&available.indexOf(1-lastReboundTeam)>=0;
-var chosenTeam;
-if(forcedOther)chosenTeam=1-lastReboundTeam;
-else if(validChoices.length===1)chosenTeam=validChoices[0];
-else if(validChoices.length>1){
-var totalLeft=reboundQueues[0].length+reboundQueues[1].length;
-chosenTeam=Math.random()<reboundQueues[0].length/totalLeft?0:1;
-if(validChoices.indexOf(chosenTeam)<0)chosenTeam=validChoices[0];
-}else chosenTeam=available[0];
-var creditPlayer=reboundQueues[chosenTeam].shift();
-reboundPool.push({team:chosenTeam,player:creditPlayer});
-if(chosenTeam===lastReboundTeam)reboundRun++;else{lastReboundTeam=chosenTeam;reboundRun=1;}
-}
-/* A missed attempt can produce one rebound event. Never stack extra rebound
-animations after the final miss; that was the source of artificial rebound
-piles. Official dice-based box-score totals remain unchanged. */
+/* Link each animated rebound to the exact missed shot and official rebounder.
+   No shuffled synthetic credits, omitted credits, or invented shot/rebound pairings. */
 var spacedEvents=[],missedAttempts=[];
 quarterEvents.forEach(function(ev){
 spacedEvents.push(ev);
 var isMiss=!ev.made&&(ev.scoringType!=="freeThrow"||Number(ev.attempt)>=2||!ev.trip);
 if(isMiss)missedAttempts.push(ev);
 });
-var creditIndex=0;
 missedAttempts.forEach(function(miss){
-var credit=reboundPool[creditIndex++];
-if(!credit)return;
+var record=reboundLookup[miss.team].get(String(miss.player)+":"+String(miss.sequence));
+if(!record)return;
+var credit={team:Number(record.team),player:Number(record.player)};
+if(!data.teams[credit.team]||!data.teams[credit.team].players||!data.teams[credit.team].players[credit.player])return;
 var reboundEvent={team:credit.team,player:credit.player,kind:"rebound",points:0,
-reboundPlayers:[credit],shotTeam:miss.team,shotSequence:miss.sequence,
+reboundPlayers:[credit],shotTeam:miss.team,shotSequence:miss.sequence,shotPlayer:miss.player,
 shotStyle:miss.shot,shotLocation:miss.location,shotQ:q,
 outletTarget:(credit.player+1+(Number(miss.sequence)||0)%2)%Math.max(1,(data.teams[credit.team].players||[]).length),
-/* Offensive boards always use a visible outlet pass. Defensive boards
-  are secured by the rebounder, who advances the ball up court. */
 outletMode:credit.team===miss.team?"pass":"dribble",
 reboundDefender:(Number(miss.sequence||0)+q+miss.team)%Math.max(1,(data.teams[1-miss.team].players||[]).length)};
 var at=spacedEvents.indexOf(miss);
-spacedEvents.splice(at+1,0,reboundEvent);
+if(at>=0)spacedEvents.splice(at+1,0,reboundEvent);
 });
 /* A defensive rebound can launch a fast break on the next possession.
 Only the team that secured the rebound receives the transition label. */
