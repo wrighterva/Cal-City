@@ -107,5 +107,9 @@ test("overtime missed shots also receive rebound records", () => {
   context.Math.random = seeded(321);
   vm.runInNewContext(resolverSource + "\nresolveGameRebounds(A,B);", { ...context, A, B });
   assert.equal(allPlayers({A,B}).reduce((n,p)=>n+((p.overtime[0]||{}).rebs||0),0), 1);
-  const total = allPlayers({A,B}).reduce((n,p)=>n+p.rebs,0);\n  const otTotal = allPlayers({A,B}).reduce((n,p)=>n+p.overtime[0].rebs,0);\n  assert.equal(total, 1);\n  assert.equal(otTotal, 1);\n  assert.equal(A.rebs + B.rebs, 1);
+  const total = allPlayers({A,B}).reduce((n,p)=>n+p.rebs,0);
+  const otTotal = allPlayers({A,B}).reduce((n,p)=>n+p.overtime[0].rebs,0);
+  assert.equal(total, 1);
+  assert.equal(otTotal, 1);
+  assert.equal(A.rebs + B.rebs, 1);
 });
