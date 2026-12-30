@@ -26074,7 +26074,7 @@ img.src="shoes/shoes.png";
 }
 return calCityShoeSheet||window.__calCityShoeSheet||null;
 }
-function sprite(p,x,y,team,frame,active,action,facing,actionPhase){
+function sprite(p,x,y,team,frame,active,action,facing,actionPhase,backFacing){
 var jerseyPalette={
 Lions:{jersey:"#17191f",trim:"#d8b66f",dark:"#080a0e",number:"#ffffff"},
 Rims:{jersey:"#c62828",trim:"#fff1e7",dark:"#791b20",number:"#ffffff"},
@@ -26160,11 +26160,18 @@ else if(hairStyle===4){px(-10,-62,20,6,hair);px(-12,-56,5,12,hair);px(7,-56,5,12
 else if(hairStyle===5){px(-10,-61,20,5,hair);px(-8,-66,16,5,hair);px(-5,-69,10,3,hair);}
 else if(hairStyle===6){px(-10,-60,20,5,hair);for(var curl=-9;curl<=7;curl+=4)px(curl,-65,4,5,hair);}
 else{px(-10,-59,20,3,hair);px(-12,-55,4,8,hair);px(8,-55,4,8,hair);for(var braid=-9;braid<=8;braid+=6)px(braid,-48,3,10,hair);}
+/* Lower-court shooters turn toward the hoop, so show the back
+   of the head rather than facial features facing the camera. */
+if(backFacing){
+px(-10,-55,20,12,hair);px(-8,-59,16,5,hair);
+if(hairStyle===7){px(-11,-48,4,11,hair);px(7,-48,4,11,hair);}
+}else{
 /* Pixel face: brows, eyes, nose and mouth. */
 px(-6,-48,4,2,"#171820");px(3,-48,4,2,"#171820");
 px(-5,-45,2,2,"#f5e9d8");px(4,-45,2,2,"#f5e9d8");
 px(-1,-43,3,4,"#875844");px(-3,-38,7,2,"#5d3433");
 px(-7,-37,14,3,skin);
+}
  
 /* Neck, broad shoulders and shaped jersey. */
 outlined(-4,-35,8,8,skin,"#101722");
@@ -26888,7 +26895,8 @@ else if(play.outletMode==="pass"&&a.index===play.outletTarget&&actionPhase>=.43)
 else if(a===active&&play){
 actorAction=play.kind==="rebound"?"rebound":play.kind;}
 /* Simulation coordinates are mapped onto the perspective-correct court footprint. */
-sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,elapsed,a===active&&actorAction!=="setShot",actorAction,a.dir,actionPhase);
+var backToCamera=["three","jumper","layup","dunk"].indexOf(actorAction)>=0&&a.y>337;
+sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,elapsed,a===active&&actorAction!=="setShot",actorAction,a.dir,actionPhase,backToCamera);
 });
 /* Quick center-court And-1 celebration: appear on the made basket's finish
 and remain briefly into its one-shot free throw, then clear automatically. */
