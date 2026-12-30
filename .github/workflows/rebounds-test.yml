@@ -1,27 +1,27 @@
 name: Cal City game regression tests
+
 on:
+  # Run the full suite on every push so new app files cannot bypass regression checks.
   push:
-    paths:
-      - "index.html"
-      - "defense.js"
-      - "plays.js"
-      - "tests/**"
-      - ".github/workflows/rebounds-test.yml"
   pull_request:
-    paths:
-      - "index.html"
-      - "defense.js"
-      - "plays.js"
-      - "tests/**"
-      - ".github/workflows/rebounds-test.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   rebounds:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v7
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
         with:
+          # Keep the test runtime pinned while the actions themselves use Node 24.
           node-version: 20
+
       - name: Run game regression tests
         run: node --test tests/*.test.js
