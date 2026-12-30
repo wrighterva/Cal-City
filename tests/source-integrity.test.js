@@ -8,17 +8,17 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 
 test("all local external script references resolve to repository files", () => {
-  const scriptTag = /<script\\b([^>]*)>/gi;
+  const scriptTag = /<script\b([^>]*)>/gi;
   let match;
   const checked = [];
   while ((match = scriptTag.exec(html))) {
     const attrs = match[1];
-    const src = attrs.match(/\\bsrc\\s*=\\s*["']([^"']+)["']/i);
+    const src = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
     if (!src) continue;
     const value = src[1];
-    if (/^(?:https?:)?\\/\\//i.test(value) || /^(?:data:|blob:)/i.test(value)) continue;
+    if (/^(?:https?:)?\/\//i.test(value) || /^(?:data:|blob:)/i.test(value)) continue;
     const localPath = decodeURIComponent(value.split(/[?#]/)[0]);
-    const resolved = path.resolve(__dirname, "..", localPath.replace(/^\\//, ""));
+    const resolved = path.resolve(__dirname, "..", localPath.replace(/^\//, ""));
     assert.ok(fs.existsSync(resolved), "Missing local script dependency: " + value);
     checked.push(value);
   }
@@ -26,15 +26,15 @@ test("all local external script references resolve to repository files", () => {
 });
 
 test("every inline classic JavaScript block parses without syntax errors", () => {
-  const scriptTag = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+  const scriptTag = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
   let match;
   let count = 0;
   while ((match = scriptTag.exec(html))) {
     const attrs = match[1];
-    if (/\\bsrc\\s*=/i.test(attrs)) continue;
-    const type = (attrs.match(/\\btype\\s*=\\s*["']([^"']+)["']/i) || [,""])[1].toLowerCase();
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    const type = (attrs.match(/\btype\s*=\s*["']([^"']+)["']/i) || [,""])[1].toLowerCase();
     if (type && !/(?:javascript|ecmascript)/i.test(type)) continue;
-    const source = match[2].replace(/^\\s*<!--/, "/*").replace(/-->\\s*$/, "*/");
+    const source = match[2].replace(/^\s*<!--/, "/*").replace(/-->\s*$/, "*/");
     if (!source.trim()) continue;
     count++;
     assert.doesNotThrow(
