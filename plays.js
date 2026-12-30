@@ -47,13 +47,13 @@ sequence:events.length+defenseSequence,location:"topKey"});
 (Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup.set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
 });
 });
+var teamTargets=[0,1].map(function(ti){var totals=[0,0,0];queues[ti].forEach(function(item){if(item.player>=0&&item.player<3)totals[item.player]+=Math.max(0,Number(item.points)||0);});return totals;});
 var nextTeam=q%2,quarterEvents=[],guard=0;
 while((queues[0].length||queues[1].length)&&guard++<600){
 if(!queues[nextTeam].length)nextTeam=1-nextTeam;
 if(!queues[nextTeam].length)break;
 var ti=nextTeam,team=data.teams[ti],count=Math.max(1,(team.players||[]).length);
-var targetPoints=[0,0,0],scoredPoints=[0,0,0];
-queues[ti].forEach(function(item){if(item.player>=0&&item.player<3)targetPoints[item.player]+=Math.max(0,Number(item.points)||0);});
+var targetPoints=teamTargets[ti],scoredPoints=[0,0,0];
 quarterEvents.filter(function(item){return item.team===ti;}).forEach(function(item){if(item.player>=0&&item.player<3&&item.made)scoredPoints[item.player]+=Math.max(0,Number(item.points)||0);});
 /* Preserve each player's original event order, but choose the next player's
    pending event by progress toward that player's generated quarter target. */
