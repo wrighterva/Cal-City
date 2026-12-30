@@ -11665,7 +11665,7 @@ function recordHistoryGame(g,stage){
 const mvp=g.winner.players.slice().sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0)||(Number(b.rebs)||0)-(Number(a.rebs)||0))[0];
 const potgPlayer=stage!=="Championship"?g.winner.players.slice().sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0)||(Number(b.rebs)||0)-(Number(a.rebs)||0))[0]:null;
 /* 5.8.392: Permanent game rows retain the POTG award alongside official box-score totals. */
-const playerGameStats=[g.A,g.B].flatMap(teamGame=>(teamGame.players||[]).map(p=>({name:p.name,team:teamGame.team,opponent:teamGame===g.A?g.B.team:g.A.team,points:Number(p.pts)||0,rebounds:Number(p.rebs)||0,steals:Number(p.steals)||0,blocks:Number(p.blocks)||0,turnovers:Number(p.turnovers)||0,potg:!!(potgPlayer&&teamGame===g.winner&&p.name===potgPlayer.name),fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
+const playerGameStats=[g.A,g.B].flatMap(teamGame=>(teamGame.players||[]).map(p=>({name:p.name,team:teamGame.team,opponent:teamGame===g.A?g.B.team:g.A.team,points:Number(p.pts)||0,rebounds:Number(p.rebs)||0,steals:Number(p.steals)||0,blocks:Number(p.blocks)||0,turnovers:Number(p.turnovers)||0,assists:Number(p.assists)||0,potg:!!(potgPlayer&&teamGame===g.winner&&p.name===potgPlayer.name),fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
 state.records.gameRecords.push({year:state.year,stage,a:g.A.team,b:g.B.team,winner:g.winner.team,loser:g.loser.team,scoreA:g.A.score,scoreB:g.B.score,championMvp:stage==="Championship"?mvp.name:null,mvpPts:stage==="Championship"?mvp.pts:null,mvpRebs:stage==="Championship"?mvp.rebs:null,potg:potgPlayer?potgPlayer.name:null,playerGameStats,overtime:Number(g.ot)||0,spread:null,spreadWinner:null,moneylineA:null,moneylineB:null,winningMoneyline:null,bettingResult:null});
 }
 /* 4.18.0:
@@ -12107,6 +12107,38 @@ if(event&&event.type==="fieldGoal")event.defenderIndex=defenderIndex;
 });
 });
 }
+/* Assist attribution is an official-stat layer over the existing dice results.
+   Passing play types can earn one assist on a made field goal; isolation plays,
+   missed shots, free throws, and putbacks do not receive an assist. */
+function assignGameAssists(teamGame,teamIndex){
+const players=teamGame&&Array.isArray(teamGame.players)?teamGame.players:[];
+const playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];
+players.forEach(player=>{
+ player.assists=0;
+ ["quarters","overtime"].forEach(bucket=>(player[bucket]||[]).forEach(period=>{period.assists=0;}));
+});
+players.forEach((shooter,shooterIndex)=>{
+ ["quarters","overtime"].forEach(bucket=>{
+  (shooter[bucket]||[]).forEach((period,periodIndex)=>{
+   (period.scoringEvents||[]).forEach((event,sequence)=>{
+    if(!event||event.type!=="fieldGoal"||event.made!==true||event.syntheticSecondChance)return;
+    const playIndex=sequence+periodIndex+teamIndex;
+    const playType=(event.shot==="layup"&&playIndex%4===0)?"isoDrive":playTypes[playIndex%playTypes.length];
+    if(playType==="isoDrive")return;
+    const candidates=players.map((p,i)=>i).filter(i=>i!==shooterIndex);
+    if(!candidates.length)return;
+    const passerIndex=candidates[Math.floor(Math.random()*candidates.length)];
+    const passer=players[passerIndex];
+    if(!passer)return;
+    event.assistByIndex=passerIndex;
+    event.assistBy=String(passer.name||"");
+    passer.assists=(Number(passer.assists)||0)+1;
+    period.assists=(Number(period.assists)||0)+1;
+   });
+  });
+ });
+});
+}
 function playGame(a,b){
 let A=playTeam(a),B=playTeam(b),ot=0;while(A.score===B.score){
 ot++;POSITIONS.forEach((p,i)=>{
@@ -12120,13 +12152,14 @@ maybeAddTeamGameAndOne(A);maybeAddTeamGameAndOne(B);
 assignGameMatchups(A,B);assignGameMatchups(B,A);
 if(window.CalCityDefense&&typeof window.CalCityDefense.resolveGameDefense==="function")window.CalCityDefense.resolveGameDefense(A,B,{awards:state.individualSeasonAwards||[]});
 resolveGameRebounds(A,B);
+assignGameAssists(A,0);assignGameAssists(B,1);
 A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);
 const winner=A.score>B.score?A:B,loser=A.score>B.score?B:A;const tvEligible=tvBroadcastingEligibleForSeason(state.year);return{
 A,B,winner,loser,ot,ticket:ticketRevenue(),shoeByCompany:Object.fromEntries(SHOES.map(s=>[s,shoeCompanyHasActivePlayerDeal(s)?shoeRevenue():0])),tvBroadcastingEligible:tvEligible,tvBaseRevenue:tvEligible?(die()+die())*10:0}
 }
 function gameText(g){
 const shoeTotal=SHOES.reduce((sum,company)=>sum+(Number(g.shoeByCompany&&g.shoeByCompany[company])||0),0);const tvEligible=(typeof g.tvBroadcastingEligible==="boolean")?g.tvBroadcastingEligible:true;const tvShare=tvEligible?Math.round(shoeTotal*10)/100:0;const tvBase=tvEligible?(Number(g.tvBaseRevenue)||0):0;let h='<p class="gold"><b>'+g.winner.team+' wins '+g.winner.score+'-'+g.loser.score+'</b>'+(g.ot?' after '+g.ot+' OT':'')+'</p><p>🎟️ Ticket revenue: <b>'+money(g.ticket)+'</b> — '+g.winner.team+' '+money(g.ticket*.7)+' / '+g.loser.team+' '+money(g.ticket*.3)+'</p><p>👟 Shoe revenue: '+SHOES.map(s=>s+' '+money(g.shoeByCompany[s])).join(" • ")+'</p>'+(tvEligible?'<p>📺 TV Company revenue: <b>'+money(tvBase)+'</b> from its two dice + <b>'+money(tvShare)+'</b> (10% of total shoe revenue) = <b>'+money(tvBase+tvShare)+'</b>. This requires at least two active team broadcasting deals. The shoe-revenue share is additional and does not reduce shoe-company earnings.</p>':'<p>📺 TV Company revenue: <b>$0M</b >. At least two teams must have active broadcasting deals before the season to qualify.</p>');[g.A,g.B].forEach(t=>{
-h+='<div class="team"><h3>🏀 '+t.team+' — Player Stats</h3><table><tr><th>Player</th><th>PTS</th><th>REB</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>3PT</th><th>FT</th></tr>';t.players.forEach(p=>h+='<tr><td>'+p.name+' ('+p.pos+')</td><td>'+p.pts+'</td><td>'+p.rebs+'</td><td>'+(p.steals||0)+'</td><td>'+(p.blocks||0)+'</td><td>'+(p.turnovers||0)+'</td><td>'+(p.fgm||0)+'/'+(p.fga||0)+'</td><td>'+(p.tpm||0)+'/'+(p.tpa||0)+'</td><td>'+(p.ftm||0)+'/'+(p.fta||0)+'</td></tr>');h+='</table><p><b>Game Total:</b> '+t.score+' PTS • '+t.rebs+' REB • STL '+t.players.reduce((n,p)=>n+(p.steals||0),0)+' • BLK '+t.players.reduce((n,p)=>n+(p.blocks||0),0)+' • TO '+t.players.reduce((n,p)=>n+(p.turnovers||0),0)+' • FG '+t.players.reduce((n,p)=>n+(p.fgm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fga||0),0)+' • 3PT '+t.players.reduce((n,p)=>n+(p.tpm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.tpa||0),0)+' • FT '+t.players.reduce((n,p)=>n+(p.ftm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fta||0),0)+'</p></div>'});return h}
+h+='<div class="team"><h3>🏀 '+t.team+' — Player Stats</h3><table><tr><th>Player</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>3PT</th><th>FT</th></tr>';t.players.forEach(p=>h+='<tr><td>'+p.name+' ('+p.pos+')</td><td>'+p.pts+'</td><td>'+p.rebs+'</td><td>'+(p.assists||0)+'</td><td>'+(p.steals||0)+'</td><td>'+(p.blocks||0)+'</td><td>'+(p.turnovers||0)+'</td><td>'+(p.fgm||0)+'/'+(p.fga||0)+'</td><td>'+(p.tpm||0)+'/'+(p.tpa||0)+'</td><td>'+(p.ftm||0)+'/'+(p.fta||0)+'</td></tr>');h+='</table><p><b>Game Total:</b> '+t.score+' PTS • '+t.rebs+' REB • AST '+t.players.reduce((n,p)=>n+(p.assists||0),0)+' • STL '+t.players.reduce((n,p)=>n+(p.steals||0),0)+' • BLK '+t.players.reduce((n,p)=>n+(p.blocks||0),0)+' • TO '+t.players.reduce((n,p)=>n+(p.turnovers||0),0)+' • FG '+t.players.reduce((n,p)=>n+(p.fgm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fga||0),0)+' • 3PT '+t.players.reduce((n,p)=>n+(p.tpm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.tpa||0),0)+' • FT '+t.players.reduce((n,p)=>n+(p.ftm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fta||0),0)+'</p></div>'});return h}
 function recordGameCareerStats(g,stage){
 /* 4.17.105: Every completed game immediately adds the player's game
 PTS/REB to the Citizen career totals. Overtime is already included in
@@ -12141,8 +12174,8 @@ status:"Active Player",position:p.pos,currentTeam:p.team});
 if(!citizen)return;
 citizen.careerPts=(Number(citizen.careerPts)||0)+(Number(p.pts)||0);
 citizen.careerRebs=(Number(citizen.careerRebs)||0)+(Number(p.rebs)||0);
-citizen.careerSteals=(Number(citizen.careerSteals)||0)+(Number(p.steals)||0);citizen.careerBlocks=(Number(citizen.careerBlocks)||0)+(Number(p.blocks)||0);citizen.careerTurnovers=(Number(citizen.careerTurnovers)||0)+(Number(p.turnovers)||0);
-citizen.lastGameSteals=Number(p.steals)||0;citizen.lastGameBlocks=Number(p.blocks)||0;citizen.lastGameTurnovers=Number(p.turnovers)||0;
+citizen.careerSteals=(Number(citizen.careerSteals)||0)+(Number(p.steals)||0);citizen.careerBlocks=(Number(citizen.careerBlocks)||0)+(Number(p.blocks)||0);citizen.careerTurnovers=(Number(citizen.careerTurnovers)||0)+(Number(p.turnovers)||0);citizen.careerAssists=(Number(citizen.careerAssists)||0)+(Number(p.assists)||0);
+citizen.lastGameSteals=Number(p.steals)||0;citizen.lastGameBlocks=Number(p.blocks)||0;citizen.lastGameTurnovers=Number(p.turnovers)||0;citizen.lastGameAssists=Number(p.assists)||0;
 /* Career shooting totals are accumulated from official completed-game stats.
 Attempts and makes are stored as counts; percentages are always derived. */
 ["fgm","fga","tpm","tpa","ftm","fta"].forEach(key=>{
