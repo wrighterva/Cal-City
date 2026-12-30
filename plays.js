@@ -53,7 +53,7 @@ if(basket.andOne&&basket.scoringType==="fieldGoal"){nextTeam=ti;}else{nextTeam=(
 var spacedEvents=[],missedAttempts=[];
 quarterEvents.forEach(function(ev){
 spacedEvents.push(ev);
-var isMiss=!ev.made&&(ev.scoringType!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip);
+var isMiss=!ev.cancelled&&!ev.made&&(ev.scoringType!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip);
 if(isMiss)missedAttempts.push(ev);
 });
 function appendReboundChain(miss,depth,anchorEvent){
