@@ -11957,7 +11957,7 @@ return added>0;
    and a missed And-1 FT are live. Team chance is 75% defense / 25% offense. */
 function resolveGameRebounds(teamA,teamB){
 const teams=[teamA,teamB];
-function weight(player){const bonus=globalThis.CalCityDefense&&typeof globalThis.CalCityDefense.awardBonus==="function"?globalThis.CalCityDefense.awardBonus(state.individualSeasonAwards||[],"Rebound Title",player&&player.name):0;return 1+bonus;}
+function weight(player){const bonus=(Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[]).reduce(function(total,a){if(!a||String(a.category||"")!=="Rebound Title"||String(a.player||"").trim().toLowerCase()!==String(player&&player.name||"").trim().toLowerCase())return total;const credit=Number(a.credit);return total+(Number.isFinite(credit)&&credit>0?credit:1);},0);return 1+Math.min(4,bonus);}
 function choosePlayer(team){
 const players=team.players||[],weights=players.map(weight),total=weights.reduce(function(a,b){return a+b;},0);
 if(!players.length)return null;
