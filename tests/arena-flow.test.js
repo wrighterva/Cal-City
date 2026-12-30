@@ -146,6 +146,20 @@ test("curl jumpers settle at mid-range while screens remain in the play",()=>{
  assert.ok(dist(shooterAtSet,shooterAtRelease)<0.001,"mid-range shooter must stay planted through release");
  assert.ok(screener&&Math.abs(1075-screener.x)<700,"screen action must remain active during the curl");
 });
+test("drive-and-kick and post-up kick choose the teammate with the clearest defender separation",()=>{
+ const api=engine();
+ for(const playType of ["driveAndKick","postUpKick"]){
+  const p=play({playType,shot:"three",handler:0,player:1});
+  const actors=api.formations(game(),1000,.5,p,.50);
+  const offense=actors.filter(a=>a.ti===0);
+  const defense=actors.filter(a=>a.ti===1);
+  const candidates=offense.filter(a=>a.index!==p.handler);
+  const openness=a=>Math.min(...defense.map(d=>dist(a,d)));
+  const expected=candidates.slice().sort((a,b)=>openness(b)-openness(a))[0];
+  assert.equal(p.player,expected.index,"kick-out should select the receiver with the greatest nearest-defender separation");
+  assert.equal(p.kickoutTargetSelected,true);
+ }
+});
 test("drive and cut actions remain available for rim finishes",()=>{
  const api=engine();
  const drive=play({shot:"layup",playType:"backdoorCut",handler:1,screener:2});
