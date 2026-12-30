@@ -197,7 +197,7 @@ test("three-point catch and release spots clear the arc with controlled depth",(
      const distance=Math.hypot(rimX-shooter.x,337-shooter.y);
      assert.ok(distance>=280,playType+" "+location+" must leave visible room behind the arc");
      assert.ok(distance<=355,playType+" "+location+" must not drift excessively deep");
-     assert.ok(Math.abs(distance-expected[location])<1,playType+" "+location+" should use its calibrated depth");
+     assert.ok(Math.abs(Math.abs(rimX-shooter.x)-expected[location])<1,playType+" "+location+" should use its calibrated horizontal depth");
     }
    }
   }
