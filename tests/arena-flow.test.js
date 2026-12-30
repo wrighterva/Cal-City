@@ -105,10 +105,10 @@ test("screen-curve three catches the pass at the three-point line and never in t
     assert.ok(Math.hypot(rimX-receiver.x,337-receiver.y)>=270,
      "screen-curve receiver must stay outside the arc at "+location+" phase "+phase);
     if(phase>=.64){
-     const targetX=location==="leftCorner"?rimX-(team===0?1:-1)*275:
-      location==="rightCorner"?rimX-(team===0?1:-1)*275:
-      location==="leftWing"?rimX-(team===0?1:-1)*315:
-      location==="rightWing"?rimX-(team===0?1:-1)*315:rimX-(team===0?1:-1)*390;
+     const targetX=location==="leftCorner"?rimX-(team===0?1:-1)*288:
+      location==="rightCorner"?rimX-(team===0?1:-1)*288:
+      location==="leftWing"?rimX-(team===0?1:-1)*320:
+      location==="rightWing"?rimX-(team===0?1:-1)*320:rimX-(team===0?1:-1)*350;
      const targetY=location==="leftCorner"?465:location==="rightCorner"?209:
       location==="leftWing"?430:location==="rightWing"?244:337;
      assert.ok(Math.hypot(receiver.x-targetX,receiver.y-targetY)<1,
@@ -181,5 +181,25 @@ test("drive-and-kick catches and releases a mid-range jumper, while pick-and-rol
   const three=api.formations(game(),1000,.5,perimeter,.94).find(a=>a.ti===team&&a.index===0);
   assert.ok(Math.abs(rimX-three.x)>=270,
    "pick-and-roll perimeter three should remain outside the arc");
+ }
+});
+
+test("three-point catch and release spots clear the arc with controlled depth",()=>{
+ const api=engine();
+ const expected={leftCorner:288,rightCorner:288,leftWing:320,rightWing:320,topKey:350};
+ for(const team of [0,1]){
+  const rimX=team===0?1075:125;
+  for(const location of Object.keys(expected)){
+   for(const playType of ["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"]){
+    const p=play({team,shot:"three",location,playType,handler:1,screener:2,q:0});
+    for(const phase of [.64,.70,.78,.94]){
+     const shooter=api.formations(game(),1000,.5,p,phase).find(a=>a.ti===team&&a.index===0);
+     const distance=Math.hypot(rimX-shooter.x,337-shooter.y);
+     assert.ok(distance>=280,playType+" "+location+" must leave visible room behind the arc");
+     assert.ok(distance<=355,playType+" "+location+" must not drift excessively deep");
+     assert.ok(Math.abs(distance-expected[location])<1,playType+" "+location+" should use its calibrated depth");
+    }
+   }
+  }
  }
 });
