@@ -7,7 +7,7 @@
 function buildPlays(data){
 var plays=[];
 for(var q=0;q<4;q++){
-var queues=[[],[]],reboundLookup=[new Map(),new Map()];
+var queues=[[],[]],reboundLookup=new Map();
 data.teams.forEach(function(team,ti){
 (team.players||[]).forEach(function(p,pi){
 var quarter=(p.quarters||[])[q]||{},events=Array.isArray(quarter.scoringEvents)?quarter.scoringEvents:[];
@@ -18,7 +18,7 @@ scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
 andOne:!!ev.andOne,andOneId:ev.andOneId||null,
 location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
 });
-(Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup[ti].set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
+(Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup.set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
 });
 });
 var nextTeam=q%2,quarterEvents=[],guard=0;
@@ -52,7 +52,7 @@ if(isMiss)missedAttempts.push(ev);
 });
 function appendReboundChain(miss,depth){
 if(depth>10000)return;
-var record=reboundLookup[miss.team].get(String(miss.team)+":"+String(miss.player)+":"+String(miss.sequence));
+var record=reboundLookup.get(String(miss.team)+":"+String(miss.player)+":"+String(miss.sequence));
 if(!record)return;
 var credit={team:Number(record.team),player:Number(record.player)};
 if(!data.teams[credit.team]||!data.teams[credit.team].players||!data.teams[credit.team].players[credit.player])return;
@@ -107,18 +107,18 @@ if(matching)matching.localTime=ev.localTime;
 /* Overtime events use the same exact-shot rebound mapping as regulation. */
 var maxOvertimePeriods=Math.max.apply(null,data.teams.map(function(team){return Math.max(0,...(team.players||[]).map(function(player){return (player.overtime||[]).length;}));}));
 for(var oi=0;oi<maxOvertimePeriods;oi++){
-var otReboundLookup=[new Map(),new Map()];
+var otReboundLookup=new Map();
 data.teams.forEach(function(team,ti){
 (team.players||[]).forEach(function(player){
 var period=(player.overtime||[])[oi];
 (Array.isArray(period&&period.reboundEvents)?period.reboundEvents:[]).forEach(function(reb){
-otReboundLookup[ti].set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);
+otReboundLookup.set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);
 });
 });
 });
 function appendOTRebound(miss,depth,baseTime){
 if(depth>10000)return;
-var record=otReboundLookup[miss.team].get(String(miss.team)+":"+String(miss.player)+":"+String(miss.sequence));
+var record=otReboundLookup.get(String(miss.team)+":"+String(miss.player)+":"+String(miss.sequence));
 if(!record)return;
 var rt=Number(record.team),rp=Number(record.player);
 if(!data.teams[rt]||!data.teams[rt].players||!data.teams[rt].players[rp])return;
