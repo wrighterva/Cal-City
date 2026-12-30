@@ -176,6 +176,17 @@ if(ev&&!ev.made&&(ev.type!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev
 appendOTRebound({team:ti,player:pi,sequence:ei,shot:ev.shot,location:ev.location},0,baseTime);
 }
 });
+(ot&&Array.isArray(ot.defensiveEvents)?ot.defensiveEvents:[]).forEach(function(ev,defenseSequence){
+if(!ev||(!ev.stolen&&!ev.turnover))return;
+plays.push({q:3,localTime:Math.min(.999,.91+(oi*.03)+(defenseSequence*.002)),
+team:ti,player:pi,kind:"turnover",shot:"layup",points:0,made:false,cancelled:true,
+stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,
+stolenByIndex:Number.isInteger(ev.stolenByIndex)?ev.stolenByIndex:null,
+turnoverBy:ev.turnoverBy||null,
+turnoverByIndex:Number.isInteger(ev.turnoverByIndex)?ev.turnoverByIndex:null,
+scoringType:"ballHandling",defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
+overtime:true,overtimePeriod:oi+1});
+});
 });
 });
 }
