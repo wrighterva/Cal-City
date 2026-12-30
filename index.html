@@ -12107,13 +12107,14 @@ const defenders=defense&&Array.isArray(defense.players)?defense.players:[];
 if(!defenders.length)return;
 (offense.players||[]).forEach((shooter,shooterIndex)=>{
 const defenderIndex=shooterIndex%defenders.length;
+const helpDefenderIndex=defenders.length>1?(defenderIndex+1)%defenders.length:defenderIndex;
 ["quarters","overtime"].forEach(bucket=>{
 (shooter[bucket]||[]).forEach(period=>{
-(period.scoringEvents||[]).forEach(event=>{
-if(event&&event.type==="fieldGoal")event.defenderIndex=defenderIndex;
+(period.scoringEvents||[]).forEach((event,eventIndex)=>{
+if(event&&event.type==="fieldGoal"){event.defenderIndex=defenderIndex;event.helpDefenderIndex=helpDefenderIndex;event.doubleTeam=eventIndex%4===0;}
 });
-(period.defensiveEvents||[]).forEach(event=>{
-if(event&&event.type==="ballHandling")event.defenderIndex=defenderIndex;
+(period.defensiveEvents||[]).forEach((event,eventIndex)=>{
+if(event&&event.type==="ballHandling"){event.defenderIndex=defenderIndex;event.helpDefenderIndex=helpDefenderIndex;event.doubleTeam=eventIndex%3===0;}
 });
 });
 });
