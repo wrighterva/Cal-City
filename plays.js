@@ -170,9 +170,15 @@ ev.playType="fastBreak";
 pendingFastBreakTeam=null;
 }
 ev.q=q;ev.localTime=(i+1)/(spacedEvents.length+1);plays.push(ev);
-if(ev.scoringType){
-var sourcePlayer=data.teams[ev.team].players[ev.player],sourceQuarter=sourcePlayer.quarters[q];
-var matching=(sourceQuarter.scoringEvents||[])[ev.sequence];
+/* Inbound transitions are visual-only timeline events. They do not
+   belong to a player's scoring ledger and must never be dereferenced as
+   scoring events (test fixtures and older saves may omit empty quarters). */
+if(ev.scoringType&&ev.kind!=="inbound"){
+var sourceTeam=data.teams[ev.team];
+var sourcePlayer=sourceTeam&&sourceTeam.players&&sourceTeam.players[ev.player];
+var sourceQuarter=sourcePlayer&&(sourcePlayer.quarters||[])[q];
+var sourceEvents=sourceQuarter&&Array.isArray(sourceQuarter.scoringEvents)?sourceQuarter.scoringEvents:[];
+var matching=sourceEvents[ev.sequence];
 if(matching)matching.localTime=ev.localTime;
 }
 });
