@@ -12018,14 +12018,6 @@ const sequence=(targetPeriod.scoringEvents||[]).length;
 const secondChance={type:"fieldGoal",shot:shot,points:made?value:0,made:made,three:isThree,location:location,defenderIndex:rebounderIndex,syntheticSecondChance:true,secondChanceFrom:{shotTeam:miss.teamIndex,shotPlayer:miss.playerIndex,shotSequence:miss.eventIndex}};
 targetPeriod.scoringEvents=Array.isArray(targetPeriod.scoringEvents)?targetPeriod.scoringEvents:[];
 targetPeriod.scoringEvents.push(secondChance);
-/* Resolve the newly-created second-chance shot before deciding whether it
-   creates another rebound. The original game events were already resolved. */
-if(typeof window!=="undefined"&&window.CalCityDefense&&typeof window.CalCityDefense.resolveGameDefense==="function"){
- window.CalCityDefense.resolveGameDefense(teamA,teamB,{awards:state.individualSeasonAwards||[],incremental:true,onlyEvent:secondChance});
-}
-if(!secondChance.cancelled){
-reboundRecord.secondChance={team:reboundTeamIndex,player:rebounderIndex,sequence:sequence,shot:shot,points:Number(secondChance.points)||0,made:secondChance.made===true,three:isThree,location:location,defenderIndex:rebounderIndex,blocked:!!secondChance.blocked,blockedBy:secondChance.blockedBy||null};
-}
 rebounder.fga=(Number(rebounder.fga)||0)+1;
 targetPeriod.fga=(Number(targetPeriod.fga)||0)+1;
 if(isThree){rebounder.tpa=(Number(rebounder.tpa)||0)+1;targetPeriod.tpa=(Number(targetPeriod.tpa)||0)+1;}
@@ -12034,7 +12026,16 @@ rebounder.pts=(Number(rebounder.pts)||0)+value;
 targetPeriod.pts=(Number(targetPeriod.pts)||0)+value;
 rebounder.fgm=(Number(rebounder.fgm)||0)+1;targetPeriod.fgm=(Number(targetPeriod.fgm)||0)+1;
 if(isThree){rebounder.tpm=(Number(rebounder.tpm)||0)+1;targetPeriod.tpm=(Number(targetPeriod.tpm)||0)+1;}
-}else if(!secondChance.cancelled){
+}
+/* Resolve this new attempt after its initial stats are posted, so a steal or
+   block can correctly reverse the attempt and scoring totals. */
+if(typeof window!=="undefined"&&window.CalCityDefense&&typeof window.CalCityDefense.resolveGameDefense==="function"){
+ window.CalCityDefense.resolveGameDefense(teamA,teamB,{awards:state.individualSeasonAwards||[],incremental:true,onlyEvent:secondChance});
+}
+if(!secondChance.cancelled){
+reboundRecord.secondChance={team:reboundTeamIndex,player:rebounderIndex,sequence:sequence,shot:shot,points:Number(secondChance.points)||0,made:secondChance.made===true,three:isThree,location:location,defenderIndex:rebounderIndex,blocked:!!secondChance.blocked,blockedBy:secondChance.blockedBy||null};
+}
+if(!secondChance.made&&!secondChance.cancelled){
 queue.push({team:reboundTeam,teamIndex:reboundTeamIndex,period:targetPeriod,player:rebounder,playerIndex:rebounderIndex,event:secondChance,eventIndex:sequence});
 }
 }
