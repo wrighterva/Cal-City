@@ -1,4 +1,4 @@
-/* Cal City play engine — v5.8.492 kick-outs hit mid-range; pick-and-roll finishes attack the rim.
+/* Cal City play engine — v5.8.493 three-point releases clear the arc with controlled depth.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
@@ -223,11 +223,11 @@ var mix=function(a,b,v){return a+(b-a)*ease(v);};
 function shotSpotFor(shot,location,rimX,teamDir,wingY){
 var loc=String(location||"");
 if(shot==="three"){
-if(loc==="leftCorner")return {x:rimX-teamDir*275,y:465};
-if(loc==="rightCorner")return {x:rimX-teamDir*275,y:209};
-if(loc==="leftWing")return {x:rimX-teamDir*315,y:430};
-if(loc==="rightWing")return {x:rimX-teamDir*315,y:244};
-return {x:rimX-teamDir*390,y:337};
+if(loc==="leftCorner")return {x:rimX-teamDir*288,y:465};
+if(loc==="rightCorner")return {x:rimX-teamDir*288,y:209};
+if(loc==="leftWing")return {x:rimX-teamDir*320,y:430};
+if(loc==="rightWing")return {x:rimX-teamDir*320,y:244};
+return {x:rimX-teamDir*350,y:337};
 }
 if(loc==="leftMid")return {x:rimX-teamDir*220,y:420};
 if(loc==="rightMid")return {x:rimX-teamDir*220,y:254};
