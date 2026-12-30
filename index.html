@@ -11665,7 +11665,7 @@ function recordHistoryGame(g,stage){
 const mvp=g.winner.players.slice().sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0)||(Number(b.rebs)||0)-(Number(a.rebs)||0))[0];
 const potgPlayer=stage!=="Championship"?g.winner.players.slice().sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0)||(Number(b.rebs)||0)-(Number(a.rebs)||0))[0]:null;
 /* 5.8.392: Permanent game rows retain the POTG award alongside official box-score totals. */
-const playerGameStats=[g.A,g.B].flatMap(teamGame=>(teamGame.players||[]).map(p=>({name:p.name,team:teamGame.team,opponent:teamGame===g.A?g.B.team:g.A.team,points:Number(p.pts)||0,rebounds:Number(p.rebs)||0,potg:!!(potgPlayer&&teamGame===g.winner&&p.name===potgPlayer.name),fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
+const playerGameStats=[g.A,g.B].flatMap(teamGame=>(teamGame.players||[]).map(p=>({name:p.name,team:teamGame.team,opponent:teamGame===g.A?g.B.team:g.A.team,points:Number(p.pts)||0,rebounds:Number(p.rebs)||0,steals:Number(p.steals)||0,blocks:Number(p.blocks)||0,turnovers:Number(p.turnovers)||0,potg:!!(potgPlayer&&teamGame===g.winner&&p.name===potgPlayer.name),fgm:Number(p.fgm)||0,fga:Number(p.fga)||0,tpm:Number(p.tpm)||0,tpa:Number(p.tpa)||0,ftm:Number(p.ftm)||0,fta:Number(p.fta)||0})));
 state.records.gameRecords.push({year:state.year,stage,a:g.A.team,b:g.B.team,winner:g.winner.team,loser:g.loser.team,scoreA:g.A.score,scoreB:g.B.score,championMvp:stage==="Championship"?mvp.name:null,mvpPts:stage==="Championship"?mvp.pts:null,mvpRebs:stage==="Championship"?mvp.rebs:null,potg:potgPlayer?potgPlayer.name:null,playerGameStats,overtime:Number(g.ot)||0,spread:null,spreadWinner:null,moneylineA:null,moneylineB:null,winningMoneyline:null,bettingResult:null});
 }
 /* 4.18.0:
@@ -11956,12 +11956,8 @@ return added>0;
    Every missed field goal creates one board; only the final miss in a two-shot FT trip
    and a missed And-1 FT are live. Team chance is 75% defense / 25% offense. */
 function resolveGameRebounds(teamA,teamB){
-const teams=[teamA,teamB],titleBonuses=[0,1,2,4,7,11,15];
-function titleCount(name){
-return (Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[])
-.filter(function(a){return String(a&&a.category||"")==="Rebound Title"&&String(a&&a.player||"").trim().toLowerCase()===String(name||"").trim().toLowerCase();}).length;
-}
-function weight(player){return 1+titleBonuses[Math.min(6,titleCount(player&&player.name))];}
+const teams=[teamA,teamB];
+function weight(player){const bonus=window.CalCityDefense&&typeof window.CalCityDefense.awardBonus==="function"?window.CalCityDefense.awardBonus(state.individualSeasonAwards||[],"Rebound Title",player&&player.name):0;return 1+bonus;}
 function choosePlayer(team){
 const players=team.players||[],weights=players.map(weight),total=weights.reduce(function(a,b){return a+b;},0);
 if(!players.length)return null;
@@ -12093,14 +12089,16 @@ A.players[i].pts+=ap;A.players[i].rebs+=ar;B.players[i].pts+=bp;B.players[i].reb
 A.players[i].overtime=(A.players[i].overtime||[]).concat([{pts:ap,rebs:ar,scoringEvents:oa.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
 B.players[i].overtime=(B.players[i].overtime||[]).concat([{pts:bp,rebs:br,scoringEvents:ob.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
 });A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);A.rebs=A.players.reduce((x,p)=>x+p.rebs,0);B.rebs=B.players.reduce((x,p)=>x+p.rebs,0)}
-maybeAddTeamGameAndOne(A);maybeAddTeamGameAndOne(B);resolveGameRebounds(A,B);
+maybeAddTeamGameAndOne(A);maybeAddTeamGameAndOne(B);
+if(window.CalCityDefense&&typeof window.CalCityDefense.resolveGameDefense==="function")window.CalCityDefense.resolveGameDefense(A,B,{awards:state.individualSeasonAwards||[]});
+resolveGameRebounds(A,B);
 A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);
 const winner=A.score>B.score?A:B,loser=A.score>B.score?B:A;const tvEligible=tvBroadcastingEligibleForSeason(state.year);return{
 A,B,winner,loser,ot,ticket:ticketRevenue(),shoeByCompany:Object.fromEntries(SHOES.map(s=>[s,shoeCompanyHasActivePlayerDeal(s)?shoeRevenue():0])),tvBroadcastingEligible:tvEligible,tvBaseRevenue:tvEligible?(die()+die())*10:0}
 }
 function gameText(g){
 const shoeTotal=SHOES.reduce((sum,company)=>sum+(Number(g.shoeByCompany&&g.shoeByCompany[company])||0),0);const tvEligible=(typeof g.tvBroadcastingEligible==="boolean")?g.tvBroadcastingEligible:true;const tvShare=tvEligible?Math.round(shoeTotal*10)/100:0;const tvBase=tvEligible?(Number(g.tvBaseRevenue)||0):0;let h='<p class="gold"><b>'+g.winner.team+' wins '+g.winner.score+'-'+g.loser.score+'</b>'+(g.ot?' after '+g.ot+' OT':'')+'</p><p>🎟️ Ticket revenue: <b>'+money(g.ticket)+'</b> — '+g.winner.team+' '+money(g.ticket*.7)+' / '+g.loser.team+' '+money(g.ticket*.3)+'</p><p>👟 Shoe revenue: '+SHOES.map(s=>s+' '+money(g.shoeByCompany[s])).join(" • ")+'</p>'+(tvEligible?'<p>📺 TV Company revenue: <b>'+money(tvBase)+'</b> from its two dice + <b>'+money(tvShare)+'</b> (10% of total shoe revenue) = <b>'+money(tvBase+tvShare)+'</b>. This requires at least two active team broadcasting deals. The shoe-revenue share is additional and does not reduce shoe-company earnings.</p>':'<p>📺 TV Company revenue: <b>$0M</b >. At least two teams must have active broadcasting deals before the season to qualify.</p>');[g.A,g.B].forEach(t=>{
-h+='<div class="team"><h3>🏀 '+t.team+' — Player Stats</h3><table><tr><th>Player</th><th>PTS</th><th>REB</th><th>FG</th><th>3PT</th><th>FT</th></tr>';t.players.forEach(p=>h+='<tr><td>'+p.name+' ('+p.pos+')</td><td>'+p.pts+'</td><td>'+p.rebs+'</td><td>'+(p.fgm||0)+'/'+(p.fga||0)+'</td><td>'+(p.tpm||0)+'/'+(p.tpa||0)+'</td><td>'+(p.ftm||0)+'/'+(p.fta||0)+'</td></tr>');h+='</table><p><b>Game Total:</b> '+t.score+' PTS • '+t.rebs+' REB • FG '+t.players.reduce((n,p)=>n+(p.fgm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fga||0),0)+' • 3PT '+t.players.reduce((n,p)=>n+(p.tpm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.tpa||0),0)+' • FT '+t.players.reduce((n,p)=>n+(p.ftm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fta||0),0)+'</p></div>'});return h}
+h+='<div class="team"><h3>🏀 '+t.team+' — Player Stats</h3><table><tr><th>Player</th><th>PTS</th><th>REB</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>3PT</th><th>FT</th></tr>';t.players.forEach(p=>h+='<tr><td>'+p.name+' ('+p.pos+')</td><td>'+p.pts+'</td><td>'+p.rebs+'</td><td>'+(p.steals||0)+'</td><td>'+(p.blocks||0)+'</td><td>'+(p.turnovers||0)+'</td><td>'+(p.fgm||0)+'/'+(p.fga||0)+'</td><td>'+(p.tpm||0)+'/'+(p.tpa||0)+'</td><td>'+(p.ftm||0)+'/'+(p.fta||0)+'</td></tr>');h+='</table><p><b>Game Total:</b> '+t.score+' PTS • '+t.rebs+' REB • FG '+t.players.reduce((n,p)=>n+(p.fgm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fga||0),0)+' • 3PT '+t.players.reduce((n,p)=>n+(p.tpm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.tpa||0),0)+' • FT '+t.players.reduce((n,p)=>n+(p.ftm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fta||0),0)+'</p></div>'});return h}
 function recordGameCareerStats(g,stage){
 /* 4.17.105: Every completed game immediately adds the player's game
 PTS/REB to the Citizen career totals. Overtime is already included in
@@ -12115,6 +12113,8 @@ status:"Active Player",position:p.pos,currentTeam:p.team});
 if(!citizen)return;
 citizen.careerPts=(Number(citizen.careerPts)||0)+(Number(p.pts)||0);
 citizen.careerRebs=(Number(citizen.careerRebs)||0)+(Number(p.rebs)||0);
+citizen.careerSteals=(Number(citizen.careerSteals)||0)+(Number(p.steals)||0);citizen.careerBlocks=(Number(citizen.careerBlocks)||0)+(Number(p.blocks)||0);citizen.careerTurnovers=(Number(citizen.careerTurnovers)||0)+(Number(p.turnovers)||0);
+citizen.lastGameSteals=Number(p.steals)||0;citizen.lastGameBlocks=Number(p.blocks)||0;citizen.lastGameTurnovers=Number(p.turnovers)||0;
 /* Career shooting totals are accumulated from official completed-game stats.
 Attempts and makes are stored as counts; percentages are always derived. */
 ["fgm","fga","tpm","tpa","ftm","fta"].forEach(key=>{
@@ -12503,25 +12503,17 @@ calculated from official completed game box scores, including postseason.
 Ties are shared; each player receives a separate permanent award entry. */
 function recordSeasonStatTitles(season){
 state.individualSeasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
-const y=Number(season)||0;
-const existing=new Set(state.individualSeasonAwards.filter(a=>Number(a&&a.season)===y).map(a=>String(a.category||'')));
+const y=Number(season)||0,existing=new Set(state.individualSeasonAwards.filter(a=>Number(a&&a.season)===y).map(a=>String(a.category||"")));
 const totals=new Map();
-(state.records&&Array.isArray(state.records.gameRecords)?state.records.gameRecords:[])
-.filter(g=>Number(g&&g.year)===y)
-.forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{
-if(!p||!p.name)return;
-const key=String(p.name).trim();if(!key)return;
-const row=totals.get(key)||{player:key,points:0,rebounds:0,threes:0,teams:new Set()};
-row.points+=Number(p.points)||0;row.rebounds+=Number(p.rebounds)||0;row.threes+=Number(p.tpm)||0;
+(state.records&&Array.isArray(state.records.gameRecords)?state.records.gameRecords:[]).filter(g=>Number(g&&g.year)===y).forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{
+if(!p||!p.name)return;const key=String(p.name).trim();if(!key)return;
+const row=totals.get(key)||{player:key,points:0,rebounds:0,threes:0,threeAttempts:0,steals:0,blocks:0,turnovers:0,teams:new Set()};
+row.points+=Number(p.points)||0;row.rebounds+=Number(p.rebounds)||0;row.threes+=Number(p.tpm)||0;row.threeAttempts+=Number(p.tpa)||0;row.steals+=Number(p.steals)||0;row.blocks+=Number(p.blocks)||0;row.turnovers+=Number(p.turnovers)||0;
 if(p.team)row.teams.add(String(p.team));totals.set(key,row);
 }));
-const rows=Array.from(totals.values());
-[['Scoring Title','points'],['Rebound Title','rebounds'],['3PT Title','threes']].forEach(([category,key])=>{
-if(existing.has(category))return;
-const max=rows.reduce((m,r)=>Math.max(m,Number(r[key])||0),0);
-if(max<=0)return;
-rows.filter(r=>(Number(r[key])||0)===max).forEach(r=>state.individualSeasonAwards.push({season:y,category,player:r.player,value:max,teams:Array.from(r.teams)}));
-});
+const rows=Array.from(totals.values());rows.forEach(r=>r.threePct=r.threeAttempts>0?r.threes/r.threeAttempts:0);
+const defs=[{category:"Scoring Title",key:"points",secondary:["rebounds"]},{category:"Rebound Title",key:"rebounds",secondary:["blocks","steals"]},{category:"3PT Title",key:"threes",secondary:["threePct","points"]},{category:"Steals Title",key:"steals",secondary:["rebounds","blocks"]},{category:"Blocks Title",key:"blocks",secondary:["rebounds","steals"]}];
+defs.forEach(def=>{if(existing.has(def.category))return;let candidates=rows.filter(r=>(Number(r[def.key])||0)>0);if(!candidates.length)return;const fields=[def.key].concat(def.secondary);for(let i=0;i<fields.length&&candidates.length>1;i++){const best=Math.max.apply(null,candidates.map(r=>Number(r[fields[i]])||0));candidates=candidates.filter(r=>(Number(r[fields[i]])||0)===best);}const credit=1/candidates.length;candidates.forEach(r=>state.individualSeasonAwards.push({season:y,category:def.category,player:r.player,value:r[def.key],credit:credit,teams:Array.from(r.teams),tiebreakers:fields.slice(1)}));});
 }
 function finishSeason(champ,runnerUp){
  
@@ -25592,6 +25584,7 @@ z-index:2147483101!important}
 <p class="cc-arena-note">The existing Cal City dice engine remains authoritative. The arena includes a marked court, team-color crest, identifiable animated pixel-style player sprites, visible glass backboards and orange rims, raised readable team stat panels, and a live box score. It stages a referee-administered opening tip-off, lane-aligned free throws with rebound positions, referee handoffs, slower six-minute game pacing, visible rebound reaches/catches and outlet passes, quarter-timed passing, driving, shot, and dunk presentation events from recorded results. The existing dice engine remains authoritative; simulated play types do not create new official shooting or assist statistics. The arena is shown before the box score; skip controls fast-forward the presentation without changing the official result, player statistics, finances, or saved records.</p>
 </div>
 </div>
+<script src="defense.js"></script>
 <script src="plays.js"></script>
 <script id="cc-realistic-arena-v5-30">
 (function(){
