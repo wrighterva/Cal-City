@@ -18,7 +18,7 @@ scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
 andOne:!!ev.andOne,andOneId:ev.andOneId||null,
 location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
 });
-(Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup[ti].set(String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
+(Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup[ti].set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
 });
 });
 var nextTeam=q%2,quarterEvents=[],guard=0;
@@ -52,7 +52,7 @@ if(isMiss)missedAttempts.push(ev);
 });
 function appendReboundChain(miss,depth){
 if(depth>10000)return;
-var record=reboundLookup[miss.team].get(String(miss.player)+":"+String(miss.sequence));
+var record=reboundLookup[miss.team].get(String(miss.team)+":"+String(miss.player)+":"+String(miss.sequence));
 if(!record)return;
 var credit={team:Number(record.team),player:Number(record.player)};
 if(!data.teams[credit.team]||!data.teams[credit.team].players||!data.teams[credit.team].players[credit.player])return;
@@ -104,31 +104,59 @@ if(matching)matching.localTime=ev.localTime;
 }
 });
 }
-/* Overtime is still a sudden-death period, but uses the same recorded shot types. */
+/* Overtime events use the same exact-shot rebound mapping as regulation. */
+var maxOvertimePeriods=Math.max.apply(null,data.teams.map(function(team){return Math.max(0,...(team.players||[]).map(function(player){return (player.overtime||[]).length;}));}));
+for(var oi=0;oi<maxOvertimePeriods;oi++){
+var otReboundLookup=[new Map(),new Map()];
 data.teams.forEach(function(team,ti){
-(team.players||[]).forEach(function(p,pi){
-(Array.isArray(p.overtime)?p.overtime:[]).forEach(function(ot,oi){
-(ot.scoringEvents||[]).forEach(function(ev,ei){
-plays.push({q:3,localTime:Math.min(.99,.90+(oi*.03)+(ei*.002)),team:ti,player:pi,kind:"possession",
+(team.players||[]).forEach(function(player){
+var period=(player.overtime||[])[oi];
+(Array.isArray(period&&period.reboundEvents)?period.reboundEvents:[]).forEach(function(reb){
+otReboundLookup[ti].set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);
+});
+});
+});
+function appendOTRebound(miss,depth,baseTime){
+if(depth>10000)return;
+var record=otReboundLookup[miss.team].get(String(miss.team)+":"+String(miss.player)+":"+String(miss.sequence));
+if(!record)return;
+var rt=Number(record.team),rp=Number(record.player);
+if(!data.teams[rt]||!data.teams[rt].players||!data.teams[rt].players[rp])return;
+var reboundTime=Math.min(.999,baseTime+.001+(depth*.0001));
+plays.push({q:3,localTime:reboundTime,team:rt,player:rp,kind:"rebound",points:0,
+reboundPlayers:[{team:rt,player:rp}],shotTeam:miss.team,shotPlayer:miss.player,shotSequence:miss.sequence,
+shotStyle:miss.shot||"layup",shotLocation:miss.location||"paint",shotQ:3,overtime:true,overtimePeriod:oi+1,
+outletTarget:(rp+1+Number(miss.sequence||0)%2)%Math.max(1,data.teams[rt].players.length),
+outletMode:rt===miss.team?"pass":"dribble",
+reboundDefender:(Number(miss.sequence||0)+oi+miss.team)%Math.max(1,data.teams[1-miss.team].players.length)});
+var follow=record.secondChance;
+if(!follow)return;
+var followTime=Math.min(.999,reboundTime+.0001);
+plays.push({q:3,localTime:followTime,team:Number(follow.team),player:Number(follow.player),kind:"possession",
+shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,scoringType:"fieldGoal",
+location:follow.location||"paint",sequence:Number(follow.sequence),handler:(Number(follow.player)+1)%3,
+screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number(follow.player),
+matchups:[0,1,2],playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
+if(!follow.made)appendOTRebound({team:Number(follow.team),player:Number(follow.player),sequence:Number(follow.sequence),shot:follow.shot,location:follow.location},depth+1,followTime);
+}
+data.teams.forEach(function(team,ti){
+(team.players||[]).forEach(function(player,pi){
+var ot=(player.overtime||[])[oi];
+(ot&&Array.isArray(ot.scoringEvents)?ot.scoringEvents:[]).forEach(function(ev,ei){
+if(ev&&ev.syntheticSecondChance)return;
+var baseTime=Math.min(.99,.90+(oi*.03)+(ei*.002));
+plays.push({q:3,localTime:baseTime,team:ti,player:pi,kind:"possession",
 shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,scoringType:ev.type||"fieldGoal",
 attempt:ev.attempt||null,trip:ev.trip||null,handler:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
 playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"][(ei+oi+ti)%8],defender:pi,matchups:[0,1,2],
-defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),
-overtime:true,overtimePeriod:oi+1});
-var otRebound=(Array.isArray(ot.reboundEvents)?ot.reboundEvents:[]).find(function(reb){return Number(reb.shotPlayer)===pi&&Number(reb.shotSequence)===ei;});
-if(otRebound&&data.teams[Number(otRebound.team)]&&data.teams[Number(otRebound.team)].players&&data.teams[Number(otRebound.team)].players[Number(otRebound.player)]){
-var reboundTeam=Number(otRebound.team),reboundPlayer=Number(otRebound.player);
-plays.push({q:3,localTime:Math.min(.99,.90+(oi*.03)+(ei*.002)+.001),team:reboundTeam,player:reboundPlayer,kind:"rebound",points:0,
-reboundPlayers:[{team:reboundTeam,player:reboundPlayer}],shotTeam:ti,shotPlayer:pi,shotSequence:ei,
-shotStyle:ev.shot||"layup",shotLocation:ev.location||"paint",shotQ:3,overtime:true,overtimePeriod:oi+1,
-outletTarget:(reboundPlayer+1+ei%2)%Math.max(1,data.teams[reboundTeam].players.length),
-outletMode:reboundTeam===ti?"pass":"dribble",
-reboundDefender:(ei+oi+ti)%Math.max(1,data.teams[1-ti].players.length)});
+defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),overtime:true,overtimePeriod:oi+1});
+if(ev&&!ev.made&&(ev.type!=="freeThrow"||Number(ev.attempt)>=2||!ev.trip)){
+appendOTRebound({team:ti,player:pi,sequence:ei,shot:ev.shot,location:ev.location},0,baseTime);
 }
 });
 });
 });
-});
+}
 return plays;
 }
 function formations(data,t,progress,play,actionPhase){
