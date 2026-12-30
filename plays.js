@@ -402,7 +402,7 @@ else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.53){
 var curl=ease((possessionPhase-.25)/.28);
 if(i===shooter){x=mix(shooterStartX,catchX,curl);y=mix(farCornerY,wingY,curl);}
-else if(i===screener){x=screenSpotX;y=wingY+14;}
+else if(i===screener){x=screenSpotX;y=wingY+14+10*curl;}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.78){
 var receive=ease((possessionPhase-.53)/.25);
