@@ -14767,6 +14767,9 @@ if(a)a.textContent=r.length;if(b)b.textContent=g.length;if(cc)cc.textContent=(st
 const body=document.getElementById("recordsBody");if(!body)return;
 const points=recordPlayers.slice().sort((x,y)=>(y.careerPts||0)-(x.careerPts||0)).slice(0,10);
 const rebounds=recordPlayers.slice().sort((x,y)=>(y.careerRebs||0)-(x.careerRebs||0)).slice(0,10);
+const steals=recordPlayers.filter(p=>Number(p.careerSteals)>0).slice().sort((x,y)=>(Number(y.careerSteals)||0)-(Number(x.careerSteals)||0)).slice(0,10);
+const blocks=recordPlayers.filter(p=>Number(p.careerBlocks)>0).slice().sort((x,y)=>(Number(y.careerBlocks)||0)-(Number(x.careerBlocks)||0)).slice(0,10);
+const turnovers=recordPlayers.filter(p=>Number(p.careerTurnovers)>0).slice().sort((x,y)=>(Number(y.careerTurnovers)||0)-(Number(x.careerTurnovers)||0)).slice(0,10);
 const titles=recordPlayers.slice().sort((x,y)=>(y.championships||0)-(x.championships||0)||(y.careerPts||0)-(x.careerPts||0)).slice(0,5);
 const mvps=recordPlayers.slice().sort((x,y)=>(y.mvps||0)-(x.mvps||0)||(y.careerPts||0)-(x.careerPts||0)).slice(0,5);
 const potgLeaders=recordPlayers.filter(p=>Number(p.careerPOTG)>0).slice().sort((x,y)=>(Number(y.careerPOTG)||0)-(Number(x.careerPOTG)||0)||(Number(y.careerPts)||0)-(Number(x.careerPts)||0)).slice(0,10);
@@ -15012,9 +15015,14 @@ playoffPointsHtml+
 seasonAwardPanel("recordScoringTitles","Scoring Titles","Scoring Title")+
 seasonAwardPanel("recordReboundTitles","Rebound Titles","Rebound Title")+
 seasonAwardPanel("record3PTTitles","3PT Titles","3PT Title")+
+seasonAwardPanel("recordStealsTitles","Steals Titles","Steals Title")+
+seasonAwardPanel("recordBlocksTitles","Blocks Titles","Blocks Title")+
 singleGameHtml+
 panel("recordPoints","All-Time Points Leaders — Top 10",points,"careerPts","PTS")+
 panel("recordRebounds","All-Time Rebounds Leaders — Top 10",rebounds,"careerRebs","REB")+
+panel("recordSteals","All-Time Steals Leaders — Top 10",steals,"careerSteals","STL")+
+panel("recordBlocks","All-Time Blocks Leaders — Top 10",blocks,"careerBlocks","BLK")+
+panel("recordTurnovers","All-Time Turnover Leaders — Top 10",turnovers,"careerTurnovers","TO")+
 panel("recordTitles","Championship Leaders — Top 5",titles,"championships","Titles")+
 panel("recordMvp","MVP Leaders — Top 5",mvps,"mvps","MVPs")+
 shootingPanel("recordFGM","All-Time Field Goals Made — Top 10",fieldGoalsMade,"careerFGM","careerFGA","made")+
@@ -15046,6 +15054,9 @@ recordTabSingleGame:"recordSingleGame",
 recordTabPPL:"recordPPL",
 recordTabPoints:"recordPoints",
 recordTabRebounds:"recordRebounds",
+recordTabSteals:"recordSteals",
+recordTabBlocks:"recordBlocks",
+recordTabTurnovers:"recordTurnovers",
 recordTabTitles:"recordTitles",
 recordTabMVP:"recordMvp",
 recordTabFGM:"recordFGM",
@@ -15059,6 +15070,8 @@ recordTabChamps:"recordChamps",
 recordTabScoringTitles:"recordScoringTitles",
 recordTabReboundTitles:"recordReboundTitles",
 recordTab3PTTitles:"record3PTTitles",
+recordTabStealsTitles:"recordStealsTitles",
+recordTabBlocksTitles:"recordBlocksTitles",
 recordTabSeasonLeaders:"recordSeasonLeaders"
 };
 function selectPanel(buttonId,panelId){
@@ -15069,7 +15082,7 @@ document.querySelectorAll("#recordsModal .record-tabs button, #recordsModal .rec
 const panel=document.getElementById(panelId),button=document.getElementById(buttonId);
 if(panel)panel.classList.add("active");
 if(button)button.classList.add("active");
-if(buttonId==="recordTabScoringTitles"||buttonId==="recordTabReboundTitles"||buttonId==="recordTab3PTTitles"){
+if(buttonId==="recordTabScoringTitles"||buttonId==="recordTabReboundTitles"||buttonId==="recordTab3PTTitles"||buttonId==="recordTabStealsTitles"||buttonId==="recordTabBlocksTitles"){
 const parent=document.getElementById("recordTabSeasonAwards");
 const subtabs=document.getElementById("seasonAwardSubtabs");
 if(parent)parent.classList.add("active");
@@ -15897,10 +15910,10 @@ calls the existing global openTeamPage() directly. */
 <div class="modal" id="contractVerifyModal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div class="contract-verify-summary" id="contractVerifySummary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button class="goodbtn" id="contractVerifyYes" type="button">Yes — Verify</button><button class="secondary" id="contractVerifyNo" type="button">No</button></div></div></div>
 <div class="modal" id="recordsModal"><div class="modalbox"><h2>📚 Cal City Records</h2>
 <div class="record-tabs">
-<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button class="active" id="recordTabPoints" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button><button id="recordTabChamps" type="button">CHAMPS</button>
+<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button class="active" id="recordTabPoints" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabSteals" type="button">STL</button><button id="recordTabBlocks" type="button">BLK</button><button id="recordTabTurnovers" type="button">TO</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button><button id="recordTabChamps" type="button">CHAMPS</button>
 </div>
 <div class="record-special-tabs"><button class="secondary" id="recordTabSeasonAwards" type="button">SEASON AWARDS</button></div>
-<div class="season-award-tabs" id="seasonAwardSubtabs" style="display:none"><button id="recordTabScoringTitles" type="button">SCORING TITLES</button><button id="recordTabReboundTitles" type="button">REBOUND TITLES</button><button id="recordTab3PTTitles" type="button">3PT TITLES</button></div>
+<div class="season-award-tabs" id="seasonAwardSubtabs" style="display:none"><button id="recordTabScoringTitles" type="button">SCORING TITLES</button><button id="recordTabReboundTitles" type="button">REBOUND TITLES</button><button id="recordTab3PTTitles" type="button">3PT TITLES</button><button id="recordTabStealsTitles" type="button">STEALS TITLES</button><button id="recordTabBlocksTitles" type="button">BLOCKS TITLES</button></div>
 <div class="record-special-tabs"><button class="goodbtn" id="recordTabSeasonLeaders" type="button">SEASON LEADERS</button></div>
 <div class="log" id="recordsBody"></div><button class="secondary" id="recordsClose">Close</button></div></div><div class="modal" id="hallOfFameModal"><div class="modalbox"><h2>🏛️ Cal City Hall of Fame</h2><div class="log" id="hallOfFameModalBody"></div><button class="secondary" id="hallOfFameClose" type="button">Close</button></div></div><div class="modal" id="citizenLedgerModal"><div class="modalbox"><h2>👤 Citizen Ledger</h2><div class="log" id="citizenLedgerBody"></div><button class="secondary" id="citizenLedgerClose">Close</button></div></div><div aria-labelledby="shareOwnershipLedgerTitle" aria-modal="true" class="modal" id="shareOwnershipLedgerModal" role="dialog"><div class="modalbox"><h2 id="shareOwnershipLedgerTitle">📒 Share &amp; Ownership Ledger</h2><p class="tiny">Append-only transaction history and reconciliation checks. This ledger reports discrepancies; it never invents cash or shares to make balances match.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px"><div class="metric"><small>Recorded Events</small><strong id="shareLedgerEventCount">0</strong></div><div class="metric"><small>Share Trades</small><strong id="shareLedgerTradeCount">0</strong></div><div class="metric"><small>Ownership Transfers</small><strong id="shareLedgerOwnershipCount">0</strong></div><div class="metric"><small>Reconciliation</small><strong id="shareLedgerStatus">Not checked</strong></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:10px 0"><button class="secondary" data-share-ledger-view="all" type="button">All Events</button><button class="secondary" data-share-ledger-view="trades" type="button">Share Trades</button><button class="secondary" data-share-ledger-view="ownership" type="button">Ownership Transfers</button><button class="secondary" data-share-ledger-view="audit" type="button">Audit &amp; Reconciliation</button><button class="secondary" data-share-ledger-view="businesscash" type="button">Business Cash Ledger</button><button class="secondary" data-share-ledger-view="financial" type="button">Unified Financial Ledger</button><button class="secondary" data-share-ledger-view="cashaudit" type="button">Cash Audit &amp; Corrections</button></div><div class="log" id="shareOwnershipLedgerBody" style="max-height:55dvh;overflow:auto"></div><button class="goodbtn" id="shareOwnershipLedgerRefresh" type="button">Refresh &amp; Reconcile</button><button class="secondary" id="shareOwnershipLedgerClose" type="button">Close</button></div></div><div class="modal" id="teamRecordsModal" style="z-index:130"><div class="modalbox"><h2>🏆 Team Records</h2><div class="log" id="teamRecordsModalBody"></div><button class="secondary" id="teamRecordsModalClose" type="button">Close</button></div></div><div class="modal" id="teamPageModal"><div class="modalbox"><h2 id="teamPageTitle">Team</h2><div class="log" id="teamPageBody"></div><button class="goodbtn" id="teamPageBasketball" type="button">🏀 Open Basketball</button><button class="secondary" id="teamPageClose">Close</button></div></div>
 <script type="application/x-calvins-city-deferred">
