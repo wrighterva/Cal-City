@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Cal City v5.8.480: rebounds are assigned to actual missed field goals and eligible missed free throws; 75/25 defensive/offensive team split with Rebound Title selection weights. -->
+<!-- Cal City v5.8.481: overtime is explicitly gated by a tied regulation score; non-tied games end after Q4, and OT continues only while scores remain tied. -->
 <!-- Cal City v5.8.470: removes malformed content after the document close, corrects the visible version, and retains the external plays.js engine. -->
 <!-- v5.8.468: Restore centered CalBank popup; remove header X and add bottom close control. -->
  
@@ -12150,8 +12150,11 @@ players.forEach((shooter,shooterIndex)=>{
  });
 });
 }
+/* Overtime is permitted only when the completed regulation score is tied.
+   Keep this predicate shared with regression tests to prevent unconditional OT. */
+function isGameTied(scoreA,scoreB){return Number(scoreA)===Number(scoreB);}
 function playGame(a,b){
-let A=playTeam(a),B=playTeam(b),ot=0;while(A.score===B.score){
+let A=playTeam(a),B=playTeam(b),ot=0;while(isGameTied(A.score,B.score)){
 ot++;POSITIONS.forEach((p,i)=>{
 const oa=rollPlayer(1,A.players[i].name),ob=rollPlayer(1,B.players[i].name),ap=oa.pts,ar=oa.rebs,bp=ob.pts,br=ob.rebs;
 A.players[i].pts+=ap;A.players[i].rebs+=ar;B.players[i].pts+=bp;B.players[i].rebs+=br;
