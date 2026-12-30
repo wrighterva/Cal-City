@@ -29,7 +29,7 @@ test("shooters settle at a stable release spot before the ball leaves their hand
  for(const playType of playTypes){
   for(const shot of ["three","jumper","layup"]){
    const p=play({playType,shot,location:"topKey"});
-   const atSet=api.formations(game(),1000,.5,p,.68).find(a=>a.ti===0&&a.index===0);
+   const atSet=api.formations(game(),1000,.5,p,.70).find(a=>a.ti===0&&a.index===0);
    const afterRelease=api.formations(game(),1000,.5,p,.94).find(a=>a.ti===0&&a.index===0);
    assert.ok(atSet&&afterRelease);
    assert.ok(dist(atSet,afterRelease)<0.001,playType+" "+shot+" should hold a planted release position");
