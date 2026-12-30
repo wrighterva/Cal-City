@@ -12023,7 +12023,9 @@ targetPeriod.scoringEvents.push(secondChance);
 if(typeof window!=="undefined"&&window.CalCityDefense&&typeof window.CalCityDefense.resolveGameDefense==="function"){
  window.CalCityDefense.resolveGameDefense(teamA,teamB,{awards:state.individualSeasonAwards||[],incremental:true,onlyEvent:secondChance});
 }
-reboundRecord.secondChance={team:reboundTeamIndex,player:rebounderIndex,sequence:sequence,shot:shot,points:made?value:0,made:made,three:isThree,location:location};
+if(!secondChance.cancelled){
+reboundRecord.secondChance={team:reboundTeamIndex,player:rebounderIndex,sequence:sequence,shot:shot,points:Number(secondChance.points)||0,made:secondChance.made===true,three:isThree,location:location,defenderIndex:rebounderIndex,blocked:!!secondChance.blocked,blockedBy:secondChance.blockedBy||null};
+}
 rebounder.fga=(Number(rebounder.fga)||0)+1;
 targetPeriod.fga=(Number(targetPeriod.fga)||0)+1;
 if(isThree){rebounder.tpa=(Number(rebounder.tpa)||0)+1;targetPeriod.tpa=(Number(targetPeriod.tpa)||0)+1;}
@@ -12032,7 +12034,7 @@ rebounder.pts=(Number(rebounder.pts)||0)+value;
 targetPeriod.pts=(Number(targetPeriod.pts)||0)+value;
 rebounder.fgm=(Number(rebounder.fgm)||0)+1;targetPeriod.fgm=(Number(targetPeriod.fgm)||0)+1;
 if(isThree){rebounder.tpm=(Number(rebounder.tpm)||0)+1;targetPeriod.tpm=(Number(targetPeriod.tpm)||0)+1;}
-}else{
+}else if(!secondChance.cancelled){
 queue.push({team:reboundTeam,teamIndex:reboundTeamIndex,period:targetPeriod,player:rebounder,playerIndex:rebounderIndex,event:secondChance,eventIndex:sequence});
 }
 }
@@ -12551,7 +12553,7 @@ const totals=new Map();
 const rows=Array.from(totals.values());
 rows.forEach(r=>r.threePct=r.threeAttempts>0?r.threes/r.threeAttempts:0);
 const defs=[
- {category:"Scoring Title",key:"points",secondary:["rebounds","assists"]},
+ {category:"Scoring Title",key:"points",secondary:["rebounds"]},
  {category:"Rebound Title",key:"rebounds",secondary:["blocks","steals"]},
  {category:"3PT Title",key:"threes",secondary:["threePct","points"]},
  {category:"Steals Title",key:"steals",secondary:["rebounds","blocks"]},
