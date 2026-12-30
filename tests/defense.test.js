@@ -44,7 +44,9 @@ test("defense initializes official defensive statistics without changing made sh
  assert.equal(b.players[0].steals,0);
 });
 test("a forced steal removes the shot attempt and records one steal and turnover",()=>{
- const d=load(()=>0),a={team:"A",players:[player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}])]},b={team:"B",players:[player("B1",[])]};
+ const d=load(()=>0),offense=player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}]),defenseEvent={type:"ballHandling"};
+ offense.quarters[0].defensiveEvents=[defenseEvent];
+ const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
  const result=d.resolveGameDefense(a,b,{awards:[]});
  assert.equal(result.steals,1);assert.equal(result.turnovers,1);
  assert.equal(a.players[0].fga,0);assert.equal(a.players[0].turnovers,1);
@@ -60,10 +62,26 @@ test("a forced block turns a made basket into a miss and records a block",()=>{
  assert.equal(a.players[0].quarters[0].scoringEvents[0].blocked,true);
  assert.equal(b.players[0].blocks,1);
 });
+test("field-goal attempts are never treated as steal or turnover opportunities",()=>{
+ const d=load(()=>0),a={team:"A",players:[player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}])]},b={team:"B",players:[player("B1",[])]};
+ const result=d.resolveGameDefense(a,b,{awards:[]});
+ assert.equal(result.steals,0);assert.equal(result.turnovers,0);
+ assert.equal(a.players[0].pts,2);assert.equal(a.players[0].fga,1);
+});
+test("ordinary ball-handling turnover is not credited as a steal",()=>{
+ const d=load(()=>0.03),offense=player("A1",[]);
+ offense.quarters[0].defensiveEvents=[{type:"ballHandling"}];
+ const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
+ const result=d.resolveGameDefense(a,b,{awards:[]});
+ assert.equal(result.steals,0);assert.equal(result.turnovers,1);
+ assert.equal(offense.turnovers,1);assert.equal(b.players[0].steals,0);
+});
 test("assigned matchup defender is the primary steal candidate",()=>{
  const values=[0.99,0],d=load(()=>values.length?values.shift():0.99);
- const event={type:"fieldGoal",shot:"layup",made:false,points:0,defenderIndex:2};
- const a={team:"A",players:[player("A1",[event])]};
+ const event={type:"ballHandling",defenderIndex:2};
+ const offense=player("A1",[]);
+ offense.quarters[0].defensiveEvents=[event];
+ const a={team:"A",players:[offense]};
  const b={team:"B",players:[player("B1",[]),player("B2",[]),player("B3",[])]};
  const result=d.resolveGameDefense(a,b,{awards:[]});
  assert.equal(result.steals,1);
@@ -120,11 +138,13 @@ test("game matchup assignments are shared by defense and arena play data",()=>{
 });
 
 test("stolen attempts remain in the event stream for replay but do not create rebounds",()=>{
- const d=load(()=>0),a={team:"A",players:[player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}])]},b={team:"B",players:[player("B1",[])]};
+ const d=load(()=>0),offense=player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}]);
+ offense.quarters[0].defensiveEvents=[{type:"ballHandling"}];
+ const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
  d.resolveGameDefense(a,b,{awards:[]});
- const ev=a.players[0].quarters[0].scoringEvents[0];
- assert.equal(ev.cancelled,true);assert.equal(ev.stolen,true);assert.equal(ev.points,0);assert.equal(a.players[0].pts,0);assert.equal(a.players[0].quarters[0].pts,0);
- assert.equal(a.players[0].quarters[0].scoringEvents.length,1);
+ const ev=offense.quarters[0].defensiveEvents[0];
+ assert.equal(ev.stolen,true);assert.equal(offense.pts,2);assert.equal(offense.fga,1);
+ assert.equal(offense.quarters[0].scoringEvents.length,1);
  const html=fs.readFileSync("index.html","utf8");
  assert.ok(html.includes("ev.cancelled===true"));
 });
