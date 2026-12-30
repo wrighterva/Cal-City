@@ -37,7 +37,7 @@ quarterEvents.push({team:ti,player:shooter,kind:"possession",shot:basket.shot,po
 made:basket.made,scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
 andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,
 location:basket.location,handler:(playType==="isoDrive"?shooter:handler),screener:screener,target:shooter,
-defender:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
+defender:Number.isInteger(basket.defenderIndex)?basket.defenderIndex:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
 defenseType:((basket.sequence+q+ti)%3===0?"twoOneZone":"manToMan")});
 var nextBasket=queues[ti][0];
 if(basket.andOne&&basket.scoringType==="fieldGoal"){nextTeam=ti;}else{nextTeam=(basket.scoringType==="freeThrow"&&nextBasket&&nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip)?ti:1-ti;}
@@ -72,7 +72,7 @@ shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,
 scoringType:"fieldGoal",location:follow.location||"paint",sequence:Number(follow.sequence),
 handler:(Number(follow.player)+1)%Math.max(1,data.teams[Number(follow.team)].players.length),
 screener:(Number(follow.player)+2)%Math.max(1,data.teams[Number(follow.team)].players.length),
-target:Number(follow.player),defender:Number(follow.player),matchups:[0,1,2],
+target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),matchups:[0,1,2],
 playType:"secondChance",secondChance:true,defenseType:"manToMan"};
 spacedEvents.splice(at+2,0,secondChanceEvent);
 if(!secondChanceEvent.made){
@@ -150,7 +150,7 @@ var baseTime=Math.min(.99,.90+(oi*.03)+(ei*.002));
 plays.push({q:3,localTime:baseTime,team:ti,player:pi,kind:"possession",
 shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,scoringType:ev.type||"fieldGoal",
 attempt:ev.attempt||null,trip:ev.trip||null,handler:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
-playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"][(ei+oi+ti)%8],defender:pi,matchups:[0,1,2],
+playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"][(ei+oi+ti)%8],defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:pi,matchups:[0,1,2],
 defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),overtime:true,overtimePeriod:oi+1});
 if(ev&&!ev.made&&(ev.type!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip)){
 appendOTRebound({team:ti,player:pi,sequence:ei,shot:ev.shot,location:ev.location},0,baseTime);
