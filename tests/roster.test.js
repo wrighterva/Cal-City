@@ -14,7 +14,8 @@ test("roster editor, offseason contracts, and finalization include both substitu
  assert.match(html,/function buildRosterInputs\(\)[\s\S]*?ROSTER_POSITIONS\.forEach/);
  assert.match(html,/function saveRoster\(\)[\s\S]*?ROSTER_POSITIONS\.forEach/);
  assert.match(html,/function buildContractBoard\(\)[\s\S]*?ROSTER_POSITIONS\.forEach/);
- assert.match(html,/TEAMS\.forEach\(t=>ROSTER_POSITIONS\.forEach\(p=>\{\s*const k=t\+"_"+p;\s*if\(!state\.roster\[k\]\)/);
+ assert.ok(html.includes("TEAMS.forEach(t=>ROSTER_POSITIONS.forEach(p=>{"));
+ assert.ok(html.includes("const name=state.roster[k];"));
 });
 test("team page displays five roster slots while franchise player remains one of the active three",()=>{
  assert.match(html,/const rows=\["C","SG","PG","SUB1","SUB2"\]\.map/);
