@@ -11956,8 +11956,7 @@ return added>0;
    Every missed field goal creates one board; only the final miss in a two-shot FT trip
    and a missed And-1 FT are live. Team chance is 75% defense / 25% offense. */
 function resolveGameRebounds(teamA,teamB){
-const teams=[teamA,teamB],year=Number(state.year)||0;
-const titleBonuses=[0,1,2,4,7,11,15];
+const teams=[teamA,teamB],titleBonuses=[0,1,2,4,7,11,15];
 function titleCount(name){
 return (Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[])
 .filter(function(a){return String(a&&a.category||"")==="Rebound Title"&&String(a&&a.player||"").trim().toLowerCase()===String(name||"").trim().toLowerCase();}).length;
@@ -11978,7 +11977,7 @@ player.rebs=0;
 });
 team.rebs=0;
 });
-function periodEvents(team,periodIndex,overtime){
+function periodRows(team,teamIndex,periodIndex,overtime){
 const rows=[];
 (team.players||[]).forEach(function(player,playerIndex){
 const period=overtime?(player.overtime||[])[periodIndex]:(player.quarters||[])[periodIndex];
@@ -11987,26 +11986,57 @@ if(!period)return;
 if(!ev||ev.made===true)return;
 const type=String(ev.type||"fieldGoal");
 const live=type==="fieldGoal"||(type==="freeThrow"&&(ev.andOne===true||Number(ev.attempt)>=2));
-if(live)rows.push({shootingTeam:team,period:period,player:player,playerIndex:playerIndex,event:ev,eventIndex:eventIndex});
+if(live)rows.push({team:team,teamIndex:teamIndex,period:period,player:player,playerIndex:playerIndex,event:ev,eventIndex:eventIndex});
 });
 });
 return rows;
 }
 function resolvePeriod(periodIndex,overtime){
-const misses=teams.flatMap(function(team){return periodEvents(team,periodIndex,overtime);});
-misses.forEach(function(miss){
-const defensiveIndex=teams.indexOf(miss.shootingTeam)===0?1:0;
-const reboundTeam=Math.random()<0.75?teams[defensiveIndex]:miss.shootingTeam;
-const rebounderIndex=choosePlayer(reboundTeam);
-if(rebounderIndex==null)return;
+let queue=teams.flatMap(function(team,ti){return periodRows(team,ti,periodIndex,overtime);});
+let cursor=0,processed=0;
+const maxEvents=10000;
+while(cursor<queue.length&&processed++<maxEvents){
+const miss=queue[cursor++],defensiveIndex=1-miss.teamIndex;
+const reboundTeamIndex=Math.random()<0.75?defensiveIndex:miss.teamIndex;
+const reboundTeam=teams[reboundTeamIndex],rebounderIndex=choosePlayer(reboundTeam);
+if(rebounderIndex==null)continue;
 const rebounder=reboundTeam.players[rebounderIndex];
 const targetPeriod=overtime?(rebounder.overtime||[])[periodIndex]:(rebounder.quarters||[])[periodIndex];
-if(!targetPeriod)return;
+if(!targetPeriod)continue;
 rebounder.rebs=(Number(rebounder.rebs)||0)+1;
 targetPeriod.rebs=(Number(targetPeriod.rebs)||0)+1;
 targetPeriod.reboundEvents=Array.isArray(targetPeriod.reboundEvents)?targetPeriod.reboundEvents:[];
-targetPeriod.reboundEvents.push({team:teams.indexOf(reboundTeam),player:rebounderIndex,shotTeam:teams.indexOf(miss.shootingTeam),shotPlayer:miss.playerIndex,shotSequence:miss.eventIndex,shotStyle:miss.event.shot||"layup",shotLocation:miss.event.location||"paint"});
-});
+const reboundRecord={team:reboundTeamIndex,player:rebounderIndex,shotTeam:miss.teamIndex,shotPlayer:miss.playerIndex,shotSequence:miss.eventIndex,shotStyle:miss.event.shot||"layup",shotLocation:miss.event.location||"paint"};
+targetPeriod.reboundEvents.push(reboundRecord);
+if(reboundTeamIndex!==miss.teamIndex)continue;
+/* Offensive board: run one genuine second-chance field-goal attempt through
+   the same make probabilities and update the official player/period totals. */
+const isThree=Math.random()<0.30,shot=isThree?"three":(Math.random()<0.12?"dunk":"layup");
+const made=Math.random()<(isThree?0.35:0.52),value=isThree?3:2;
+const locations=isThree?["leftCorner","rightCorner","leftWing","rightWing","topKey"]:["leftMid","rightMid","paint","leftElbow","rightElbow"];
+const location=locations[Math.floor(Math.random()*locations.length)];
+const sequence=(targetPeriod.scoringEvents||[]).length;
+const secondChance={type:"fieldGoal",shot:shot,points:made?value:0,made:made,three:isThree,location:location,syntheticSecondChance:true,secondChanceFrom:{shotTeam:miss.teamIndex,shotPlayer:miss.playerIndex,shotSequence:miss.eventIndex}};
+targetPeriod.scoringEvents=Array.isArray(targetPeriod.scoringEvents)?targetPeriod.scoringEvents:[];
+targetPeriod.scoringEvents.push(secondChance);
+reboundRecord.secondChance={team:reboundTeamIndex,player:rebounderIndex,sequence:sequence,shot:shot,points:made?value:0,made:made,three:isThree,location:location};
+rebounder.fga=(Number(rebounder.fga)||0)+1;
+targetPeriod.fga=(Number(targetPeriod.fga)||0)+1;
+if(isThree){rebounder.tpa=(Number(rebounder.tpa)||0)+1;targetPeriod.tpa=(Number(targetPeriod.tpa)||0)+1;}
+if(made){
+rebounder.pts=(Number(rebounder.pts)||0)+value;
+targetPeriod.pts=(Number(targetPeriod.pts)||0)+value;
+rebounder.fgm=(Number(rebounder.fgm)||0)+1;targetPeriod.fgm=(Number(targetPeriod.fgm)||0)+1;
+if(isThree){rebounder.tpm=(Number(rebounder.tpm)||0)+1;targetPeriod.tpm=(Number(targetPeriod.tpm)||0)+1;}
+}else{
+queue.push({team:reboundTeam,teamIndex:reboundTeamIndex,period:targetPeriod,player:rebounder,playerIndex:rebounderIndex,event:secondChance,eventIndex:sequence});
+}
+}
+if(cursor<queue.length){
+/* Fail-safe only: stop pathological chains; normal possession chains are
+   processed without a per-player or per-game rebound cap. */
+console.warn("Cal City rebound chain reached safety guard", {periodIndex:periodIndex,overtime:overtime,pending:queue.length-cursor});
+}
 }
 const maxRegulation=Math.max.apply(null,teams.map(function(t){return Math.max(0,...(t.players||[]).map(function(p){return (p.quarters||[]).length;}));}));
 for(let q=0;q<maxRegulation;q++)resolvePeriod(q,false);
