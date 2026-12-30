@@ -9,6 +9,7 @@ const start = html.indexOf("function resolveGameRebounds(teamA,teamB){");
 const end = html.indexOf("\nfunction shoeCompanyHasActivePlayerDeal", start);
 assert.ok(start >= 0 && end > start, "rebound resolver must be present in index.html");
 const resolverSource = html.slice(start, end);
+const defenseSource = fs.readFileSync("defense.js", "utf8");
 
 function makePlayer(name, events = [], awards = []) {
   return {
@@ -112,4 +113,33 @@ test("overtime missed shots also receive rebound records", () => {
   assert.equal(total, 1);
   assert.equal(otTotal, 1);
   assert.equal(A.rebs + B.rebs, 1);
+});
+
+test("a blocked second-chance basket records a block and creates its rebound",()=>{
+ const [A,B]=makeTeams([{type:"fieldGoal",shot:"layup",made:false,points:0,defenderIndex:2}],[]);
+ A.players=A.players.slice(0,1);
+ B.players=B.players.slice(0,1);
+ const values=[0.9,0,0.9,0.9,0.1,0,0,0,0.1,0];
+ const context={
+  state:{individualSeasonAwards:[]},
+  console:{warn(){}},
+  Math:Object.create(Math),
+  A,B
+ };
+ context.Math.random=()=>values.length?values.shift():0.5;
+ context.window=context;
+ vm.runInNewContext(defenseSource,context);
+ vm.runInNewContext(resolverSource+"\nresolveGameRebounds(A,B);",context);
+ const secondChance=A.players[0].quarters[0].scoringEvents.find(e=>e.syntheticSecondChance);
+ assert.ok(secondChance);
+ assert.equal(secondChance.defenderIndex,2,"second-chance shot must retain the original on-ball matchup defender");
+ assert.equal(secondChance.defenseResolved,true);
+ assert.equal(secondChance.blocked,true);
+ assert.equal(secondChance.made,false);
+ assert.equal(secondChance.points,0);
+ assert.equal(B.players[0].blocks,1);
+ assert.equal(A.players[0].rebs,1);
+ assert.equal(B.players[0].rebs,1);
+ assert.equal(A.players[0].pts,0);
+ assertReboundTotals({A,B});
 });

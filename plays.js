@@ -13,10 +13,26 @@ data.teams.forEach(function(team,ti){
 var quarter=(p.quarters||[])[q]||{},events=Array.isArray(quarter.scoringEvents)?quarter.scoringEvents:[];
 events.forEach(function(ev,seq){
 if(ev&&ev.syntheticSecondChance)return;
+if(!ev)return;
 queues[ti].push({player:pi,shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,
+cancelled:ev.cancelled===true,stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,stolenByIndex:Number.isInteger(ev.stolenByIndex)?ev.stolenByIndex:null,turnoverBy:ev.turnoverBy||null,turnoverByIndex:Number.isInteger(ev.turnoverByIndex)?ev.turnoverByIndex:null,
 scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
-andOne:!!ev.andOne,andOneId:ev.andOneId||null,blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,
+andOne:!!ev.andOne,andOneId:ev.andOneId||null,blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,blockedByIndex:Number.isInteger(ev.blockedByIndex)?ev.blockedByIndex:null,
+defenderIndex:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
+assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,
 location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
+});
+(Array.isArray(quarter.defensiveEvents)?quarter.defensiveEvents:[]).forEach(function(ev,defenseSequence){
+if(!ev||(!ev.stolen&&!ev.turnover))return;
+/* A ball-handling turnover is a real timeline event, not a canceled shot.
+   Keep the handler and actual defender so the arena can animate the change
+   of possession and the box score can retain the correct attribution. */
+queues[ti].push({player:pi,shot:"layup",points:0,made:false,cancelled:true,
+kind:"turnover",stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,
+stolenByIndex:Number.isInteger(ev.stolenByIndex)?ev.stolenByIndex:null,
+turnoverBy:ev.turnoverBy||null,turnoverByIndex:Number.isInteger(ev.turnoverByIndex)?ev.turnoverByIndex:null,
+scoringType:"ballHandling",defenderIndex:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
+sequence:events.length+defenseSequence,location:"topKey"});
 });
 (Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup.set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
 });
@@ -33,11 +49,13 @@ var playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutM
   the set. The playbook is not randomly selected. */
 var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
 ?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
-quarterEvents.push({team:ti,player:shooter,kind:"possession",shot:basket.shot,points:basket.points,
-made:basket.made,scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
-andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,
-location:basket.location,handler:(playType==="isoDrive"?shooter:handler),screener:screener,target:shooter,
-defender:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
+quarterEvents.push({team:ti,player:shooter,kind:basket.kind||(basket.cancelled?"turnover":"possession"),shot:basket.shot,points:basket.points,
+made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:basket.stolenBy||null,stolenByIndex:basket.stolenByIndex,turnoverBy:basket.turnoverBy||null,turnoverByIndex:basket.turnoverByIndex,
+scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
+andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,blockedByIndex:Number.isInteger(basket.blockedByIndex)?basket.blockedByIndex:null,
+assistByIndex:basket.assistByIndex,assistBy:basket.assistBy||null,
+location:basket.location,handler:(Number.isInteger(basket.assistByIndex)?basket.assistByIndex:(playType==="isoDrive"?shooter:handler)),screener:screener,target:shooter,
+defender:Number.isInteger(basket.defenderIndex)?basket.defenderIndex:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
 defenseType:((basket.sequence+q+ti)%3===0?"twoOneZone":"manToMan")});
 var nextBasket=queues[ti][0];
 if(basket.andOne&&basket.scoringType==="fieldGoal"){nextTeam=ti;}else{nextTeam=(basket.scoringType==="freeThrow"&&nextBasket&&nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip)?ti:1-ti;}
@@ -47,7 +65,7 @@ if(basket.andOne&&basket.scoringType==="fieldGoal"){nextTeam=ti;}else{nextTeam=(
 var spacedEvents=[],missedAttempts=[];
 quarterEvents.forEach(function(ev){
 spacedEvents.push(ev);
-var isMiss=!ev.made&&(ev.scoringType!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip);
+var isMiss=!ev.cancelled&&!ev.made&&(ev.scoringType!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip);
 if(isMiss)missedAttempts.push(ev);
 });
 function appendReboundChain(miss,depth,anchorEvent){
@@ -72,7 +90,7 @@ shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,
 scoringType:"fieldGoal",location:follow.location||"paint",sequence:Number(follow.sequence),
 handler:(Number(follow.player)+1)%Math.max(1,data.teams[Number(follow.team)].players.length),
 screener:(Number(follow.player)+2)%Math.max(1,data.teams[Number(follow.team)].players.length),
-target:Number(follow.player),defender:Number(follow.player),matchups:[0,1,2],
+target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,blockedByIndex:Number.isInteger(follow.blockedByIndex)?Number(follow.blockedByIndex):null,matchups:[0,1,2],
 playType:"secondChance",secondChance:true,defenseType:"manToMan"};
 spacedEvents.splice(at+2,0,secondChanceEvent);
 if(!secondChanceEvent.made){
@@ -89,6 +107,8 @@ if(ev.kind==="rebound"){
 /* Only a defensive rebound starts a transition break. An offensive
   rebound must outlet the ball and flow into a fresh half-court set. */
 pendingFastBreakTeam=ev.team!==ev.shotTeam?ev.team:null;
+}else if(ev.kind==="turnover"){
+pendingFastBreakTeam=1-ev.team;
 }else if(ev.kind==="possession"){
 if(pendingFastBreakTeam===ev.team){
 ev.fastBreak=true;
@@ -137,8 +157,8 @@ var followTime=Math.min(.999,baseTime+(0.001*(1-Math.pow(0.5,depth+2))));
 plays.push({q:3,localTime:followTime,team:Number(follow.team),player:Number(follow.player),kind:"possession",
 shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,scoringType:"fieldGoal",
 location:follow.location||"paint",sequence:Number(follow.sequence),handler:(Number(follow.player)+1)%3,
-screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number(follow.player),
-matchups:[0,1,2],playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
+screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),
+matchups:[0,1,2],blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,blockedByIndex:Number.isInteger(follow.blockedByIndex)?Number(follow.blockedByIndex):null,playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
 if(!follow.made)appendOTRebound({team:Number(follow.team),player:Number(follow.player),sequence:Number(follow.sequence),shot:follow.shot,location:follow.location},depth+1,baseTime);
 }
 data.teams.forEach(function(team,ti){
@@ -149,12 +169,23 @@ if(ev&&ev.syntheticSecondChance)return;
 var baseTime=Math.min(.99,.90+(oi*.03)+(ei*.002));
 plays.push({q:3,localTime:baseTime,team:ti,player:pi,kind:"possession",
 shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,scoringType:ev.type||"fieldGoal",
-attempt:ev.attempt||null,trip:ev.trip||null,handler:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
-playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"][(ei+oi+ti)%8],defender:pi,matchups:[0,1,2],
+attempt:ev.attempt||null,trip:ev.trip||null,assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,handler:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
+playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"][(ei+oi+ti)%8],defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:pi,matchups:[0,1,2],
 defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),overtime:true,overtimePeriod:oi+1});
 if(ev&&!ev.made&&(ev.type!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip)){
 appendOTRebound({team:ti,player:pi,sequence:ei,shot:ev.shot,location:ev.location},0,baseTime);
 }
+});
+(ot&&Array.isArray(ot.defensiveEvents)?ot.defensiveEvents:[]).forEach(function(ev,defenseSequence){
+if(!ev||(!ev.stolen&&!ev.turnover))return;
+plays.push({q:3,localTime:Math.min(.999,.91+(oi*.03)+(defenseSequence*.002)),
+team:ti,player:pi,kind:"turnover",shot:"layup",points:0,made:false,cancelled:true,
+stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,
+stolenByIndex:Number.isInteger(ev.stolenByIndex)?ev.stolenByIndex:null,
+turnoverBy:ev.turnoverBy||null,
+turnoverByIndex:Number.isInteger(ev.turnoverByIndex)?ev.turnoverByIndex:null,
+scoringType:"ballHandling",defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
+overtime:true,overtimePeriod:oi+1});
 });
 });
 });
