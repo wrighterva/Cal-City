@@ -832,6 +832,11 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>.32){
      var openY=ballActor.y+side*112;
      primary.x=mix(primary.x,openX,ease(Math.min(1,(phase-.32)/.22)));
      primary.y=mix(primary.y,openY,ease(Math.min(1,(phase-.32)/.22)));
+     var helpGapX=primary.x-helper.x,helpGapY=primary.y-helper.y;
+     if(Math.sqrt(helpGapX*helpGapX+helpGapY*helpGapY)<118){
+       primary.x=helper.x-baseDir*90;
+       primary.y=helper.y+side*85;
+     }
      /* Keep the helper as the only defender tight to the ball. */
    }
  }
