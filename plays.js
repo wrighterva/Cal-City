@@ -22,6 +22,18 @@ defenderIndex:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
 assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,
 location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
 });
+(Array.isArray(quarter.defensiveEvents)?quarter.defensiveEvents:[]).forEach(function(ev,defenseSequence){
+if(!ev||(!ev.stolen&&!ev.turnover))return;
+/* A ball-handling turnover is a real timeline event, not a canceled shot.
+   Keep the handler and actual defender so the arena can animate the change
+   of possession and the box score can retain the correct attribution. */
+queues[ti].push({player:pi,shot:"layup",points:0,made:false,cancelled:true,
+kind:"turnover",stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,
+stolenByIndex:Number.isInteger(ev.stolenByIndex)?ev.stolenByIndex:null,
+turnoverBy:ev.turnoverBy||null,turnoverByIndex:Number.isInteger(ev.turnoverByIndex)?ev.turnoverByIndex:null,
+scoringType:"ballHandling",defenderIndex:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
+sequence:events.length+defenseSequence,location:"topKey"});
+});
 (Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup.set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
 });
 });
@@ -37,7 +49,7 @@ var playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutM
   the set. The playbook is not randomly selected. */
 var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
 ?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
-quarterEvents.push({team:ti,player:shooter,kind:basket.cancelled?"turnover":"possession",shot:basket.shot,points:basket.points,
+quarterEvents.push({team:ti,player:shooter,kind:basket.kind||(basket.cancelled?"turnover":"possession"),shot:basket.shot,points:basket.points,
 made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:basket.stolenBy||null,stolenByIndex:basket.stolenByIndex,turnoverBy:basket.turnoverBy||null,turnoverByIndex:basket.turnoverByIndex,
 scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
 andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,
