@@ -394,8 +394,40 @@ if(i===handler){x=mix(rimX-teamDir*155,rimX-teamDir*85,hornsFinish);y=337;}
 else if(i===screener){x=mix(rimX-teamDir*75,rimX-teamDir*52,hornsFinish);y=337;}
 else{x=rimX-teamDir*115;y=farCornerY;}
 }
+}else if(playType==="fiveOutMotion"){
+/* TRUE THREE-PLAYER FIVE-OUT ADAPTATION:
+   handler at the top, one wing sets a screen, and the third player keeps
+   opposite-side width. The screener slips/rolls after contact while the
+   weak-side player relocates to preserve a passing lane. */
+var fiveTopX=rimX-teamDir*430;
+var fiveWingX=rimX-teamDir*405;
+var fiveWeakX=rimX-teamDir*485;
+var fiveScreenX=rimX-teamDir*350;
+var fiveSlipX=rimX-teamDir*135;
+var fiveFarY=farCornerY, fiveNearY=nearCornerY;
+if(possessionPhase<.22){
+ var fiveSet=ease(possessionPhase/.22);
+ if(i===handler){x=fiveTopX;y=337;}
+ else if(i===screener){x=mix(rimX-teamDir*555,fiveWingX,fiveSet);y=mix(fiveNearY,wingY,fiveSet);}
+ else{x=mix(rimX-teamDir*520,fiveWeakX,fiveSet);y=fiveFarY;}
+}else if(possessionPhase<.48){
+ var fiveScreen=ease((possessionPhase-.22)/.26);
+ if(i===handler){x=mix(fiveTopX,fiveTopX+teamDir*75,fiveScreen);y=mix(337,wingY===430?370:304,fiveScreen);}
+ else if(i===screener){x=mix(fiveWingX,fiveScreenX,fiveScreen);y=mix(wingY,337,fiveScreen);}
+ else{x=mix(fiveWeakX,rimX-teamDir*430,fiveScreen);y=mix(fiveFarY,fiveFarY===505?455:219,fiveScreen);}
+}else if(possessionPhase<.76){
+ var fiveRead=ease((possessionPhase-.48)/.28);
+ if(i===handler){x=mix(fiveTopX+teamDir*75,rimX-teamDir*190,fiveRead);y=mix(wingY===430?370:304,337,fiveRead);}
+ else if(i===screener){x=mix(fiveScreenX,fiveSlipX,fiveRead);y=mix(337,337+(fiveFarY===505?1:-1)*24,fiveRead);}
+ else{x=mix(rimX-teamDir*430,rimX-teamDir*390,fiveRead);y=fiveFarY===505?455:219;}
 }else{
-/* Three-player five-out spacing: top, wing and opposite wing remain separated. */
+ var fiveFinish=ease((possessionPhase-.76)/.24);
+ if(i===handler){x=mix(rimX-teamDir*190,rimX-teamDir*105,fiveFinish);y=337;}
+ else if(i===screener){x=mix(fiveSlipX,rimX-teamDir*48,fiveFinish);y=mix(337+(fiveFarY===505?1:-1)*24,337,fiveFinish);}
+ else{x=rimX-teamDir*390;y=fiveFarY===505?455:219;}
+}
+}else{
+/* Safe three-player fallback spacing; never add a fourth/fifth court role. */
 var spread=ease(possessionPhase);
 var targets=[[topX,337],[rimX-teamDir*430,wingY],[rimX-teamDir*430,oppositeWingY]];
 var target=targets[i]||targets[0];
