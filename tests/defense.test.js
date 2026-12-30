@@ -118,3 +118,13 @@ test("game matchup assignments are shared by defense and arena play data",()=>{
  const possession=playsContext.window.CalCityPlays.buildPlays(data).find(e=>e.team===0&&e.kind==="possession");
  assert.equal(possession.defender,2);
 });
+
+test("stolen attempts remain in the event stream for replay but do not create rebounds",()=>{
+ const d=load(()=>0),a={team:"A",players:[player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}])]},b={team:"B",players:[player("B1",[])]};
+ d.resolveGameDefense(a,b,{awards:[]});
+ const ev=a.players[0].quarters[0].scoringEvents[0];
+ assert.equal(ev.cancelled,true);assert.equal(ev.stolen,true);assert.equal(ev.points,0);
+ assert.equal(a.players[0].quarters[0].scoringEvents.length,1);
+ const html=fs.readFileSync("index.html","utf8");
+ assert.ok(html.includes("ev.cancelled===true"));
+});
