@@ -58,7 +58,15 @@ location:basket.location,handler:(Number.isInteger(basket.assistByIndex)?basket.
 defender:Number.isInteger(basket.defenderIndex)?basket.defenderIndex:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
 defenseType:((basket.sequence+q+ti)%3===0?"twoOneZone":"manToMan")});
 var nextBasket=queues[ti][0];
-if(basket.andOne&&basket.scoringType==="fieldGoal"){nextTeam=ti;}else{nextTeam=(basket.scoringType==="freeThrow"&&nextBasket&&nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip)?ti:1-ti;}
+var missedAttempt=!basket.cancelled&&!basket.made&&(basket.scoringType!=="freeThrow"||Number(basket.attempt)>=2||!!basket.andOne||!basket.trip);
+var reboundRecord=missedAttempt?reboundLookup.get(String(ti)+":"+String(basket.player)+":"+String(basket.sequence)):null;
+if(basket.kind==="turnover"){nextTeam=1-ti;}
+else if(basket.andOne&&basket.scoringType==="fieldGoal"){nextTeam=ti;}
+else if(reboundRecord&&Number.isInteger(Number(reboundRecord.team))&&(Number(reboundRecord.team)===0||Number(reboundRecord.team)===1)){
+/* A secured rebound determines the next possession. Keep the rebounder's
+   team on offense; only a later turnover/steal changes possession. */
+nextTeam=Number(reboundRecord.team);
+}else{nextTeam=(basket.scoringType==="freeThrow"&&nextBasket&&nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip)?ti:1-ti;}
 }
 /* Link each animated rebound to the exact missed shot and official rebounder.
    No shuffled synthetic credits, omitted credits, or invented shot/rebound pairings. */
