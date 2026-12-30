@@ -31,8 +31,7 @@ function chooseDefender(defendingTeam,shooterIndex,event,awards,category){
  var helperHasTitle=helper&&awardBonus(awards,category,helper.name)>0;
  var helpChance=event&&event.doubleTeam?0.24:0.12;
  if(helperHasTitle)helpChance=Math.min(0.38,helpChance+0.12);
- var useHelp=Math.random()<helpChance;
- if(helper&&useHelp)return helper;
+ if(helper&&Math.random()<helpChance)return helper;
  return primary;
 }
 function removeAndOneFreeThrow(player,period,event){
