@@ -26800,6 +26800,9 @@ if(a===handler)actorAction=stage<.25?"bringUp":stage<.49?"useScreen":stage<.69?"
 if(a===screener&&stage>=.25&&stage<.69)actorAction="screen";
 if(a===shooter&&stage>=(play.scoringType==="freeThrow"?.50:.49))actorAction=play.scoringType==="freeThrow"?"freeThrow":(stage<.69?"cut":play.shot);
 if(a.ti!==play.team)actorAction=stage>.78?"contest":"defend";
+/* Keep off-ball players visibly jogging through the possession instead of
+   dropping into an idle pose while their court coordinates continue moving. */
+if(!actorAction&&play.scoringType!=="freeThrow"&&stage<.69)actorAction="run";
 }
 else if(play&&play.kind==="turnover"){
 var defenderIndex=Number.isInteger(play.stolenByIndex)?play.stolenByIndex:(Number.isInteger(play.turnoverByIndex)?play.turnoverByIndex:play.defender);
@@ -26808,9 +26811,6 @@ if(isStealDefender)actorAction=actionPhase<.55?"defend":"run";
 else if(a.ti===play.team&&a.index===play.player)actorAction=actionPhase<.55?"dribble":"run";
 else if(a.ti!==play.team)actorAction="defend";
 else actorAction="run";
-/* Keep off-ball players visibly jogging through the possession instead of
-   dropping into an idle pose while their court coordinates continue moving. */
-if(!actorAction&&play.scoringType!=="freeThrow"&&stage<.69)actorAction="run";
 }
 else if(play&&play.kind==="rebound"&&a.ti===play.team){
 if(a.index===play.player)actorAction=actionPhase<.22?"rebound":(actionPhase<.43?"reboundCatch":(play.outletMode==="pass"?"pass":"dribble"));
