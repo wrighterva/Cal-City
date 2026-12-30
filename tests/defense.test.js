@@ -44,7 +44,7 @@ test("defense initializes official defensive statistics without changing made sh
  assert.equal(b.players[0].steals,0);
 });
 test("a forced steal records a steal and turnover without deleting the shot record",()=>{
- const d=load(()=>0),offense=player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}]),defenseEvent={type:"ballHandling"};
+ const values=[0,0.99],d=load(()=>values.length?values.shift():0.99),offense=player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}]),defenseEvent={type:"ballHandling"};
  offense.quarters[0].defensiveEvents=[defenseEvent];
  const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
  const result=d.resolveGameDefense(a,b,{awards:[]});
@@ -53,8 +53,7 @@ test("a forced steal records a steal and turnover without deleting the shot reco
  assert.equal(b.players[0].steals,1);
 });
 test("a forced block turns a made basket into a miss and records a block",()=>{
- let calls=0;
- const d=load(()=>{calls++;return calls<=2?0.99:0;});
+ const d=load(()=>0);
  const a={team:"A",players:[player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}])]},b={team:"B",players:[player("B1",[])]};
  const result=d.resolveGameDefense(a,b,{awards:[]});
  assert.equal(result.blocks,1);assert.equal(a.players[0].pts,0);
@@ -63,7 +62,7 @@ test("a forced block turns a made basket into a miss and records a block",()=>{
  assert.equal(b.players[0].blocks,1);
 });
 test("field-goal attempts are never treated as steal or turnover opportunities",()=>{
- const d=load(()=>0),a={team:"A",players:[player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}])]},b={team:"B",players:[player("B1",[])]};
+ const d=load(()=>0.99),a={team:"A",players:[player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}])]},b={team:"B",players:[player("B1",[])]};
  const result=d.resolveGameDefense(a,b,{awards:[]});
  assert.equal(result.steals,0);assert.equal(result.turnovers,0);
  assert.equal(a.players[0].pts,2);assert.equal(a.players[0].fga,1);
@@ -76,7 +75,7 @@ test("defensive-only periods resolve even when no scoringEvents array exists",()
  assert.equal(b.players[0].steals,1);
 });
 test("ordinary ball-handling turnover is not credited as a steal",()=>{
- const d=load(()=>0.03),offense=player("A1",[]);
+ const values=[0.03,0],d=load(()=>values.length?values.shift():0.99),offense=player("A1",[]);
  offense.quarters[0].defensiveEvents=[{type:"ballHandling"}];
  const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
  const result=d.resolveGameDefense(a,b,{awards:[]});
@@ -102,7 +101,8 @@ test("a steal is a separate ball-handling event and does not cancel a valid bask
  const offense=player("A1",[basket,bonus]);
  offense.quarters[0].defensiveEvents=[{type:"ballHandling"}];
  const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
- const result=load(()=>0).resolveGameDefense(a,b,{awards:[]});
+ const values=[0,0.99];
+ const result=load(()=>values.length?values.shift():0.99).resolveGameDefense(a,b,{awards:[]});
  assert.equal(result.steals,1);assert.equal(offense.pts,3);
  assert.equal(offense.fga,1);assert.equal(offense.fta,1);assert.equal(offense.ftm,1);
  assert.equal(basket.cancelled,undefined);assert.equal(bonus.cancelled,undefined);
@@ -117,7 +117,7 @@ test("incremental defense resolves only the new event without erasing earlier to
  a.players[0].quarters[0].scoringEvents.push(second);
  a.players[0].pts+=2;a.players[0].fga+=1;a.players[0].fgm+=1;
  a.players[0].quarters[0].pts+=2;a.players[0].quarters[0].fga+=1;a.players[0].quarters[0].fgm+=1;
- values=[0.99,0.99,0];
+ values=[0];
  const result=d.resolveGameDefense(a,b,{awards:[],incremental:true,onlyEvent:second});
  assert.equal(result.blocks,1);assert.equal(b.players[0].blocks,1);
  assert.equal(original.defenseResolved,true);
@@ -145,7 +145,7 @@ test("game matchup assignments are shared by defense and arena play data",()=>{
 });
 
 test("stolen attempts remain in the event stream for replay but do not create rebounds",()=>{
- const d=load(()=>0),offense=player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}]);
+ const values=[0,0.99],d=load(()=>values.length?values.shift():0.99),offense=player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}]);
  offense.quarters[0].defensiveEvents=[{type:"ballHandling"}];
  const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
  d.resolveGameDefense(a,b,{awards:[]});
