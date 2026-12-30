@@ -1,4 +1,4 @@
-<!-- Cal City v5.8.496: slows full arena replay and play choreography by 20% (12:00 to 14:24); visual-only timing, official dice results and records unchanged. -->
+<!-- Cal City v5.8.497: sets arena replay to four equal 3:35 quarters (14:20 total); visual-only timing, official dice results and records unchanged. -->
 <!DOCTYPE html>
 <!-- Cal City v5.8.488: compact official box score with equal-width stat columns and a tighter player column. -->
 <!-- Cal City v5.8.487: pass receivers plant, visibly catch and secure the ball, set their feet, then begin the shot; visual timing only. Regression assertions updated and verified. -->
@@ -25759,7 +25759,7 @@ if(!modal||!canvas||modal.dataset.ccArenaReady==="2")return;
 modal.dataset.ccArenaReady="2";
 var ctx=canvas.getContext("2d"),status=document.getElementById("ccArenaStatus"),box=document.getElementById("ccArenaBoxScore");
 /* v5.8.496: spectator replay and all play phases are 20% slower (864,000 ms game-action timeline). Official dice results, event order, scores and records are unchanged. */
-var play=document.getElementById("ccArenaPlay"),pauseButton=document.getElementById("ccArenaPause"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,pauseStartedAt=0,duration=867600,finished=false,paused=false,frameLoop=null;
+var play=document.getElementById("ccArenaPlay"),pauseButton=document.getElementById("ccArenaPause"),lastOutput="",lastOfficialGameAt=0,animationId=0,gameData=null,startedAt=0,pauseStartedAt=0,duration=863600,finished=false,paused=false,frameLoop=null;
 var W=1200,H=675,colors={
 Lions:"#17191f",Rims:"#d64b43",Dunks:"#f0c928"},skipButtons=Array.from(modal.querySelectorAll("[data-cc-skip]"));
 /* Photorealistic arena background, embedded for reliable GitHub Pages loading. */
@@ -26841,7 +26841,7 @@ ctx.restore();
 function drawFrame(data,elapsed){
 if(elapsed<3600){drawOpeningTipoff(data,elapsed);return;}
 elapsed-=3600;
-var progress=Math.min(1,elapsed/864000),q=Math.min(3,Math.floor(progress*4));
+var progress=Math.min(1,elapsed/860000),q=Math.min(3,Math.floor(progress*4));
 var plays=data._plays||(data._plays=window.CalCityPlays.buildPlays(data)),play=null,actionPhase=0,qProgress=0,previousTime=0;
 if(progress<1){
 qProgress=progress*4-q;
@@ -27235,7 +27235,7 @@ early reset while overtime remains to be shown. */
 if(!data||!data.winner||!Array.isArray(data.teams)||data.teams.length<2)return false;
 var a=Number(data.teams[0].score)||0,b=Number(data.teams[1].score)||0;
 if(a===b)return false;
-var progress=Math.max(0,Math.min(1,(elapsed-3600)/864000));
+var progress=Math.max(0,Math.min(1,(elapsed-3600)/860000));
 var finalPeriodProgress=progress>=1?1:Math.max(0,progress*4-3);
 var plays=data._plays||[];
 for(var i=0;i<plays.length;i++){
@@ -27267,7 +27267,7 @@ status.textContent=gameData.winner+" game complete. Final records are saved; pla
 }
 function animate(data,resumeElapsed){
 gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now()-Math.max(0,Number(resumeElapsed)||0);if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out at a slower, consistent presentation pace.";frameLoop=function(now){
-if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/864000)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
+if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/860000)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
 drawFrame(data,duration);
 if(gameFullyResolved(data,elapsed))completeGame();
 else{
@@ -27279,9 +27279,9 @@ animationId=requestAnimationFrame(frameLoop);
 function seek(progress,label){
 if(!gameData||finished)return;
 var elapsedNow=performance.now()-startedAt;
-var current=Math.max(0,Math.min(1,(elapsedNow-3600)/864000));
+var current=Math.max(0,Math.min(1,(elapsedNow-3600)/860000));
 var target=Math.max(current,Math.max(0,Math.min(1,progress)));
-var targetElapsed=3600+target*864000;
+var targetElapsed=3600+target*860000;
 startedAt=performance.now()-targetElapsed;
 if(animationId)cancelAnimationFrame(animationId);
 paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}drawFrame(gameData,targetElapsed);
