@@ -100,7 +100,7 @@ function resolveGameDefense(teamA,teamB,options){
    (offense.players||[]).forEach(function(shooter,shooterIndex){
     var periods=overtime?(shooter.overtime||[]):(shooter.quarters||[]);
     var period=periods[periodIndex];
-    if(!period||!Array.isArray(period.scoringEvents))return;
+    if(!period||(!Array.isArray(period.scoringEvents)&&!Array.isArray(period.defensiveEvents)))return;
     /* Steals and ordinary turnovers belong to explicit ball-handling
        opportunities, never to a field-goal attempt. The game generator can
        populate period.defensiveEvents without polluting the scoring stream. */
@@ -133,8 +133,9 @@ function resolveGameDefense(teamA,teamB,options){
       totals.turnovers++;
      }
     });
-    for(var i=0;i<period.scoringEvents.length;i++){
-     var event=period.scoringEvents[i];
+    var scoringEvents=Array.isArray(period.scoringEvents)?period.scoringEvents:[];
+    for(var i=0;i<scoringEvents.length;i++){
+     var event=scoringEvents[i];
      if(!event||event.type!=="fieldGoal")continue;
      if(options.onlyEvent&&event!==options.onlyEvent)continue;
      if(event.defenseResolved===true)continue;
