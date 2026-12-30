@@ -26187,6 +26187,13 @@ rightEl={x:x+dir*(16-secure*5),y:y-24};rightHand={x:x+dir*(17-secure*7),y:y-14};
 leftEl={x:x-dir*(16-secure*5),y:y-24};leftHand={x:x-dir*(17-secure*7),y:y-14};
 }
 }
+else if(kind==="setShot"){
+ directionalArmPose=true;
+ /* v5.8.486 — Quiet, balanced catch-and-set pose before the shooting
+    motion begins. Both hands gather at chest height; feet remain planted. */
+ rightEl={x:x+dir*13,y:y-27};rightHand={x:x+dir*5,y:y-19};
+ leftEl={x:x-dir*13,y:y-27};leftHand={x:x-dir*5,y:y-19};
+}
 else if(kind==="pass"){
 directionalArmPose=true;
 var passPhase=rawPhase<.49?0:Math.max(0,Math.min(1,(rawPhase-.49)/.20));
@@ -26840,7 +26847,7 @@ else if(play&&play.kind==="possession"){
 var stage=actionPhase;
 if(a===handler)actorAction=stage<.25?"bringUp":stage<.49?"useScreen":stage<.69?"pass":"";
 if(a===screener&&stage>=.25&&stage<.69)actorAction="screen";
-if(a===shooter&&stage>=(play.scoringType==="freeThrow"?.50:.49))actorAction=play.scoringType==="freeThrow"?"freeThrow":(stage<.69?"cut":play.shot);
+if(a===shooter&&stage>=(play.scoringType==="freeThrow"?.50:.49))actorAction=play.scoringType==="freeThrow"?"freeThrow":(stage<.58?"cut":(stage<.69?"setShot":play.shot));
 if(a.ti!==play.team){
 var creditedBlocker=Number.isInteger(play.blockedByIndex)?play.blockedByIndex:(Number.isInteger(play.defenderIndex)?play.defenderIndex:play.defender);
 var isRecordedBlock=play.blocked===true&&a.index===creditedBlocker;
@@ -26865,7 +26872,7 @@ else if(play.outletMode==="pass"&&a.index===play.outletTarget&&actionPhase>=.43)
 else if(a===active&&play){
 actorAction=play.kind==="rebound"?"rebound":play.kind;}
 /* Simulation coordinates are mapped onto the perspective-correct court footprint. */
-sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,elapsed,a===active,actorAction,a.dir,actionPhase);
+sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,elapsed,a===active&&actorAction!=="setShot",actorAction,a.dir,actionPhase);
 });
 /* Quick center-court And-1 celebration: appear on the made basket's finish
 and remain briefly into its one-shot free throw, then clear automatically. */
