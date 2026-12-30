@@ -10709,6 +10709,10 @@ cash:Number(state.businessCash&&state.businessCash[stake.business]!=null?state.b
 value:Number(stake.value)||0
 }));
 }
+function createRetirementSnapshot(name,citizen,team=null){
+const c=citizen&&typeof citizen==="object"?citizen:{};
+return {name:String(name||c.name||"").trim(),retirementTeam:team||c.currentTeam||null,retirementSeason:Number(state.year)||0,careerPts:Number(c.careerPts)||0,careerRebs:Number(c.careerRebs)||0,careerOREB:Number(c.careerOREB)||0,careerDREB:Number(c.careerDREB)||0,careerSTL:Number(c.careerSTL)||0,careerBLK:Number(c.careerBLK)||0,careerTO:Number(c.careerTO)||0,careerFGM:Number(c.careerFGM)||0,careerFGA:Number(c.careerFGA)||0,careerTPM:Number(c.careerTPM)||0,careerTPA:Number(c.careerTPA)||0,careerFTM:Number(c.careerFTM)||0,careerFTA:Number(c.careerFTA)||0,careerGamesPlayed:Number(c.careerGamesPlayed)||0,mvps:Number(c.mvps)||0,championships:Number(c.championships)||0,retirementCash:c.cash!=null?Number(c.cash):null,champStreak:Number(c.champStreak)||0,currentChampStreak:Number(c.currentChampStreak)||0};
+}
 function ensureCitizen(name,seed={
 }){
 if(!name||!String(name).trim())return null;
@@ -10719,7 +10723,7 @@ const id="C"+String(state.citizens.length+1).padStart(3,"0");
 c={
 id,name,status:seed.status||"Active",position:seed.position||null,currentTeam:seed.currentTeam||null,
 cash:seed.cash==null?null:Number(seed.cash),debt:seed.debt==null?0:Number(seed.debt),
-careerPts:seed.careerPts||0,careerRebs:seed.careerRebs||0,mvps:seed.mvps||0,championships:seed.championships||0,
+careerPts:seed.careerPts||0,careerRebs:seed.careerRebs||0,careerOREB:seed.careerOREB||0,careerDREB:seed.careerDREB||0,careerSTL:seed.careerSTL||0,careerBLK:seed.careerBLK||0,careerTO:seed.careerTO||0,mvps:seed.mvps||0,championships:seed.championships||0,
 champStreak:seed.champStreak||0,currentChampStreak:seed.currentChampStreak||0,
 businesses:[],contracts:[],investments:[],bankAccounts:[],loans:[],betting:[],history:[]}
 ;
@@ -13397,14 +13401,7 @@ const leavingCitizen=decision==="Release"
 status:"Active Player",position:pos,currentTeam:team,cash:0});
 if(decision==="Retire"&&leavingCitizen){
 leavingCitizen.status="Retired";leavingCitizen.currentTeam=null;leavingCitizen.position=null;endRetiredPlayerShoeDeals(leavingName,leavingCitizen);}
-const retired={
-name:leavingName,retirementTeam:team,retirementSeason:Number(state.year)||0,careerPts:Number(leavingCitizen&&leavingCitizen.careerPts||0),careerRebs:Number(leavingCitizen&&leavingCitizen.careerRebs||0),
-careerFGM:Number(leavingCitizen&&leavingCitizen.careerFGM||0),careerFGA:Number(leavingCitizen&&leavingCitizen.careerFGA||0),
-careerTPM:Number(leavingCitizen&&leavingCitizen.careerTPM||0),careerTPA:Number(leavingCitizen&&leavingCitizen.careerTPA||0),
-careerFTM:Number(leavingCitizen&&leavingCitizen.careerFTM||0),careerFTA:Number(leavingCitizen&&leavingCitizen.careerFTA||0),
-careerGamesPlayed:Number(leavingCitizen&&leavingCitizen.careerGamesPlayed||0),
-mvps:Number(leavingCitizen&&leavingCitizen.mvps||0),championships:Number(leavingCitizen&&leavingCitizen.championships||0),retirementCash:leavingCitizen&&leavingCitizen.cash!=null?Number(leavingCitizen.cash):null,champStreak:Number(leavingCitizen&&leavingCitizen.champStreak||0),currentChampStreak:Number(leavingCitizen&&leavingCitizen.currentChampStreak||0)}
-;
+const retired=createRetirementSnapshot(leavingName,leavingCitizen,team);
 if(decision==="Retire"){
 state.records=state.records||{
 retiredPlayers:[],gameRecords:[]}
@@ -13694,18 +13691,7 @@ delete state.contracts[k];
 }
 else if(d.decision==="Retire"){
 const citizen=ensureCitizen(name);
-const retired={
-name,
-careerPts:Number(citizen&&citizen.careerPts||0),
-careerRebs:Number(citizen&&citizen.careerRebs||0),
-mvps:Number(citizen&&citizen.mvps||
-0),
-championships:Number(citizen&&citizen.championships||0),
-retirementCash:citizen&&citizen.cash!=null?Number(citizen.cash):null,
-champStreak:Number(citizen&&citizen.champStreak||0),
-currentChampStreak:Number(citizen&&citizen.currentChampStreak||0)
-}
-;
+const retired=createRetirementSnapshot(name,citizen,t);
 state.records=state.records||{
 retiredPlayers:[],gameRecords:[]}
 ;
