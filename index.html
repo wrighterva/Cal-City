@@ -26908,12 +26908,14 @@ else if(play.outletMode==="pass"&&a.index===play.outletTarget&&actionPhase>=.43)
 else if(a===active&&play){
 actorAction=play.kind==="rebound"?"rebound":play.kind;}
 /* Simulation coordinates are mapped onto the perspective-correct court footprint. */
-/* During the backcourt-to-frontcourt advance, orient the whole athlete
-   toward the attacking basket (back of head to the broadcast camera). Once
-   the player crosses midcourt, return to the normal half-court play-facing
-   presentation. Shot finishes retain their existing hoop-facing treatment. */
-var runningUpcourt=["run","bringUp","useScreen","dribble","drive","cut","pass","receive"].indexOf(actorAction)>=0&&((a.x-600)*(a.dir||1)<-18);
-var backToCamera=(["three","jumper","layup","dunk"].indexOf(actorAction)>=0&&a.y>337)||runningUpcourt;
+/* Keep athletes face-visible during court movement, including upcourt
+   runs, lateral movement, cuts, screens and pass travel. Only turn the
+   athlete away from the broadcast camera when receiving/settling the ball
+   in the lower-court shooting area, or during a lower-court shot finish.
+   The existing facing direction still points the shoes toward the rim. */
+var lowerCourtCatch=(actorAction==="receive"||actorAction==="setShot")&&a.y>337;
+var lowerCourtShot=["three","jumper","layup","dunk"].indexOf(actorAction)>=0&&a.y>337;
+var backToCamera=lowerCourtCatch||lowerCourtShot;
 sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,elapsed,a===active&&actorAction!=="setShot",actorAction,a.dir,actionPhase,backToCamera);
 });
 /* Quick center-court And-1 celebration: appear on the made basket's finish
