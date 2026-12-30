@@ -10,7 +10,9 @@ function choosePlayType(shot,sequence,period,teamIndex){
 var base=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];
 var perimeter=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"];
 if(shot==="three")return perimeter[(sequence+period+teamIndex)%perimeter.length];
-if(shot==="jumper")return "offBallScreen";
+/* Long jumpers use an actual kick action: the driver collapses the defense
+   and the receiver catches at a long mid-range window. */
+if(shot==="jumper")return (sequence+period+teamIndex)%2===0?"driveAndKick":"postUpKick";
 return shot==="layup"&&(sequence+period+teamIndex)%4===0
 ?"isoDrive":base[(sequence+period+teamIndex)%base.length];
 }
@@ -413,11 +415,15 @@ else if(i===screener){x=mix(giveWingX,rimX-teamDir*365,giveFinish);y=wingY;}
 else{x=rimX-teamDir*185;y=farCornerY===505?455:219;}
 }
 }else if(playType==="postUpKick"){
-/* THREE-PLAYER POST-UP AND KICK: the designated scorer seals near the
-  block, the handler feeds the post, and the third player stays spaced as
-  the kick-out option if the defense collapses. */
+/* POST-UP KICK ENDINGS: a jumper is received at a long mid-range
+   window; a three is received beyond the arc. Neither kick ending rolls
+   the shooter all the way to the rim. */
 var postEntryX=rimX-teamDir*135,postWingX=rimX-teamDir*390;
 var postY=farCornerY===505?390:284;
+var postKick=play.shot==="jumper"||play.shot==="three";
+var postRelease=postKick?shotSpotFor(play.shot,play.location,rimX,teamDir,wingY):null;
+var postTargetX=postKick?(play.shot==="jumper"?rimX-teamDir*255:postRelease.x):rimX-teamDir*48;
+var postTargetY=postKick?(play.shot==="jumper"?(postRelease.y===wingY?wingY:postRelease.y):postRelease.y):337;
 if(possessionPhase<.24){
 var postSet=ease(possessionPhase/.24);
 if(i===handler){x=topX;y=337;}
@@ -425,29 +431,31 @@ else if(i===shooter){x=mix(rimX-teamDir*420,postEntryX,postSet);y=mix(wingY,post
 else{x=mix(rimX-teamDir*520,postWingX,postSet);y=farCornerY;}
 }else if(possessionPhase<.48){
 var postFeed=ease((possessionPhase-.24)/.24);
-if(i===handler){x=mix(topX,rimX-teamDir*300,postFeed);y=mix(337,337,postFeed);}
+if(i===handler){x=mix(topX,rimX-teamDir*300,postFeed);y=337;}
 else if(i===shooter){x=postEntryX;y=postY;}
 else{x=postWingX;y=farCornerY;}
 }else if(possessionPhase<.78){
 var postMove=ease((possessionPhase-.48)/.30);
 if(i===handler){x=mix(rimX-teamDir*300,rimX-teamDir*355,postMove);y=mix(337,farCornerY===505?430:244,postMove);}
-else if(i===shooter){x=mix(postEntryX,rimX-teamDir*48,postMove);y=mix(postY,337,postMove);}
+else if(i===shooter){x=mix(postEntryX,postTargetX,postMove);y=mix(postY,postTargetY,postMove);}
 else{x=mix(postWingX,rimX-teamDir*300,postMove);y=farCornerY;}
 }else{
-var postFinish=ease((possessionPhase-.78)/.22);
-if(i===shooter){x=mix(rimX-teamDir*48,rimX-teamDir*38,postFinish);y=337;}
+if(i===shooter){x=postTargetX;y=postTargetY;}
 else if(i===handler){x=rimX-teamDir*355;y=farCornerY===505?430:244;}
 else{x=rimX-teamDir*300;y=farCornerY;}
 }
 }else if(playType==="driveAndKick"){
-/* DRIVE-AND-KICK ENDINGS ARE SHOT-SPECIFIC:
-   a three has the handler attack the paint and kick to the perimeter shooter;
-   a layup/dunk has the designated scorer attack the rim instead of settling
-   for a jumper while a teammate occupies the kick-out window. */
+/* Drive-and-kick: the handler attacks the lane, then kicks to the
+   designated shooter. Three-point shots settle outside the arc; jumpers
+   settle at a long mid-range catch window. Layups/dunks remain rim finishes. */
 var driveStartX=topX,driveFinishX=rimX-teamDir*105,kickSpotX=rimX-teamDir*385;
+var isKickShot=play.shot==="three"||play.shot==="jumper";
 var isPerimeterKick=play.shot==="three";
-var driver=isPerimeterKick?handler:shooter;
-var outlet=isPerimeterKick?shooter:handler;
+var driver=isKickShot?handler:shooter;
+var outlet=isKickShot?shooter:handler;
+var kickRelease=play.shot==="jumper"?shotSpotFor("jumper",play.location,rimX,teamDir,wingY):null;
+var kickFinishX=isPerimeterKick?shotSpotFor("three",play.location,rimX,teamDir,wingY).x:(play.shot==="jumper"?rimX-teamDir*255:kickSpotX);
+var kickFinishY=isPerimeterKick?shotSpotFor("three",play.location,rimX,teamDir,wingY).y:(play.shot==="jumper"&&kickRelease.y!==wingY?kickRelease.y:wingY);
 if(possessionPhase<.25){
 var driveSet=ease(possessionPhase/.25);
 if(i===driver){x=driveStartX;y=337;}
@@ -456,12 +464,12 @@ else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.66){
 var driveAttack=ease((possessionPhase-.25)/.41);
 if(i===driver){x=mix(driveStartX,driveFinishX,driveAttack);y=mix(337,337+(farCornerY===505?1:-1)*24,driveAttack);}
-else if(i===outlet){x=mix(kickSpotX,rimX-teamDir*355,driveAttack);y=wingY;}
+else if(i===outlet){x=mix(kickSpotX,isPerimeterKick?rimX-teamDir*355:kickSpotX,driveAttack);y=wingY;}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else{
 var driveFinish=ease((possessionPhase-.66)/.34);
-if(i===driver){x=mix(driveFinishX,isPerimeterKick?rimX-teamDir*145:rimX-teamDir*42,driveFinish);y=337;}
-else if(i===outlet){x=mix(rimX-teamDir*355,isPerimeterKick?rimX-teamDir*390:kickSpotX,driveFinish);y=wingY;}
+if(i===driver){x=mix(driveFinishX,isKickShot?rimX-teamDir*145:rimX-teamDir*42,driveFinish);y=337;}
+else if(i===outlet){x=mix(isPerimeterKick?rimX-teamDir*355:kickSpotX,kickFinishX,driveFinish);y=mix(wingY,kickFinishY,driveFinish);}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }
 }else if(playType==="backdoorCut"){
