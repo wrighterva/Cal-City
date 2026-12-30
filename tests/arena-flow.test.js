@@ -154,7 +154,10 @@ test("drive-and-kick and post-up kick choose the teammate with the clearest defe
   const offense=actors.filter(a=>a.ti===0);
   const defense=actors.filter(a=>a.ti===1);
   const candidates=offense.filter(a=>a.index!==p.handler);
-  const openness=a=>Math.min(...defense.map(d=>dist(a,d)));
+  const openness=a=>{
+   const distances=defense.map(d=>dist(a,d));
+   return Math.min(...distances)-distances.filter(value=>value<170).length*58;
+  };
   const expected=candidates.slice().sort((a,b)=>openness(b)-openness(a))[0];
   assert.equal(p.player,expected.index,"kick-out should select the receiver with the greatest nearest-defender separation");
   assert.equal(p.kickoutTargetSelected,true);
