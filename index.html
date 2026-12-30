@@ -26860,6 +26860,48 @@ var overtimeStarted=plays.some(function(ev){return ev.overtime&&((ev.q+ev.localT
 var periodLabel=progress>=1?"FINAL":(overtimeStarted?"OT":("Q"+(q+1)));
 drawCourt(data.teams[0].name,data);drawScore(data,progress,periodLabel,gameClockProgress(progress,plays));drawLiveStats(data,plays,progress);renderBox(data,plays,progress);
 var actors=window.CalCityPlays.formations(data,elapsed,progress,play,actionPhase);
+/* v5.8.498 — Live inbound choreography. The receiver cuts to open space
+   instead of waiting on the floor marker; the inbounder follows the pass
+   onto the court and all three players advance before the next set begins. */
+if(play&&play.kind==="inbound"){
+ var scoredDir=(play.scoredByTeam===0?1:-1)*(Number(play.q)<2?1:-1);
+ var baselineX=scoredDir>0?88:1112;
+ var courtX=scoredDir>0?218:982;
+ var advanceDir=-scoredDir;
+ var t=Math.max(0,Math.min(1,actionPhase));
+ var smooth=function(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+ var cut=smooth(t/.43),catchT=smooth((t-.43)/.16),advance=smooth((t-.59)/.41);
+ var side=(Number(play.scoredSequence||0)%2===0?-1:1);
+ var receiver=actors.find(function(a){return a.ti===play.team&&a.index===play.receiverTarget;});
+ var inbounder=actors.find(function(a){return a.ti===play.team&&a.index===play.player;});
+ actors.forEach(function(a){
+  if(a.ti!==play.team){
+   var defendX=scoredDir>0?760:440;
+   a.x=defendX+(a.index-1)*72;a.y=245+a.index*76;return;
+  }
+  if(a.index===play.player){
+   var step=smooth((t-.55)/.45);
+   a.x=baselineX+(courtX-baselineX)*step;
+   a.y=414+(337-414)*step;
+   a.inboundAction=t<.55?"inbound":"run";
+  }else if(a.index===play.receiverTarget){
+   var cutX=courtX+advanceDir*105;
+   var openX=courtX+advanceDir*(side<0?190:155);
+   var openY=side<0?270:445;
+   var catchX=courtX+advanceDir*42;
+   var catchY=side<0?300:410;
+   if(t<.43){a.x=courtX+(openX-courtX)*cut;a.y=414+(openY-414)*cut;}
+   else if(t<.59){a.x=openX+(catchX-openX)*catchT;a.y=openY+(catchY-openY)*catchT;}
+   else{a.x=catchX+(catchX+advanceDir*300-catchX)*advance;a.y=catchY+(337-catchY)*advance;}
+   a.inboundAction=t<.43?"run":(t<.59?"receive":"dribble");
+  }else{
+   var laneT=smooth(t);
+   a.x=(scoredDir>0?650:550)+advanceDir*laneT*180;
+   a.y=(a.index%2===0?245:445)+(337-(a.index%2===0?245:445))*laneT;
+   a.inboundAction="run";
+  }
+ });
+}
 var active=actors.find(function(a){
 return play&&a.ti===play.team&&a.index===play.player;})||actors[0];
 var handler=play&&play.handler!=null?actors.find(function(a){
@@ -26874,6 +26916,9 @@ actors.forEach(function(a){
 var actorAction="";
 if(progress>=1){
 actorAction="";
+}
+else if(play&&play.kind==="inbound"){
+actorAction=a.inboundAction||"run";
 }
 else if(play&&play.kind==="possession"){
 var stage=actionPhase;
@@ -26953,7 +26998,29 @@ if(active){
 var phase=actionPhase,teamDir=active.dir,hoopX=teamDir>0?1075:125,hoopY=275;
 var carrier=handler||active,bx=carrier.x+teamDir*24,by=carrier.y+8+Math.abs(Math.sin(elapsed/150))*12;
 if(play){
-if(play.kind==="possession"){
+if(play.kind==="inbound"){
+ var inboundDir=(play.scoredByTeam===0?1:-1)*(Number(play.q)<2?1:-1);
+ var inboundBase=inboundDir>0?88:1112;
+ var inboundCourt=inboundDir>0?218:982;
+ var inboundSide=Number(play.scoredSequence||0)%2===0?-1:1;
+ var receiverX=inboundCourt+(-inboundDir)*42;
+ var receiverY=inboundSide<0?300:410;
+ var inboundT=Math.max(0,Math.min(1,phase));
+ if(phase<.43){
+  bx=inboundBase;by=414-24;
+ }else if(phase<.59){
+  var passT=(phase-.43)/.16,passEase=passT*passT*(3-2*passT);
+  var openX=inboundCourt+(-inboundDir)*155;
+  var openY=inboundSide<0?270:445;
+  bx=inboundBase+(openX-inboundBase)*passEase;
+  by=390+(openY-390)*passEase-38*Math.sin(passEase*Math.PI);
+ }else{
+  var advanceT=(phase-.59)/.41,advanceEase=advanceT*advanceT*(3-2*advanceT);
+  bx=receiverX+(-inboundDir)*300*advanceEase;
+  by=receiverY+(337-receiverY)*advanceEase+Math.abs(Math.sin(advanceT*Math.PI*4))*9;
+ }
+}
+else if(play.kind==="possession"){
 var shooterActor=shooter||active;
 if(play.scoringType==="freeThrow"&&phase<.50){
 var refX=(active.dir>0?1075:125)+active.dir*28,refY=347;
