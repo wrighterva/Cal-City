@@ -68,6 +68,13 @@ test("field-goal attempts are never treated as steal or turnover opportunities",
  assert.equal(result.steals,0);assert.equal(result.turnovers,0);
  assert.equal(a.players[0].pts,2);assert.equal(a.players[0].fga,1);
 });
+test("defensive-only periods resolve even when no scoringEvents array exists",()=>{
+ const d=load(()=>0),offense={name:"A1",pts:0,quarters:[{defensiveEvents:[{type:"ballHandling"}]}],overtime:[]};
+ const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
+ const result=d.resolveGameDefense(a,b,{awards:[]});
+ assert.equal(result.steals,1);assert.equal(offense.turnovers,1);
+ assert.equal(b.players[0].steals,1);
+});
 test("ordinary ball-handling turnover is not credited as a steal",()=>{
  const d=load(()=>0.03),offense=player("A1",[]);
  offense.quarters[0].defensiveEvents=[{type:"ballHandling"}];
