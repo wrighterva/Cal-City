@@ -163,10 +163,10 @@ test("official box score uses compact player column and equal-width stat columns
 test("drive-and-kick catches and releases a mid-range jumper, while pick-and-roll finishes at the rim",()=>{
  const api=engine();
  for(const team of [0,1]){
+  const rimX=team===0?1075:125;
   const kick=play({team,playType:"driveAndKick",shot:"layup",location:"paint",handler:1,screener:2});
   for(const phase of [.68,.70,.78,.94]){
    const shooter=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===0);
-   const rimX=team===0?1075:125;
    const distance=Math.abs(rimX-shooter.x);
    assert.ok(distance>=175&&distance<=270,
     "drive-and-kick receiver must catch and shoot from mid-range for team "+team+" at "+phase);
@@ -174,7 +174,6 @@ test("drive-and-kick catches and releases a mid-range jumper, while pick-and-rol
   const finish=play({team,playType:"pickAndRoll",shot:"layup",location:"topKey",handler:1,screener:2});
   for(const phase of [.68,.70,.78,.94]){
    const shooter=api.formations(game(),1000,.5,finish,phase).find(a=>a.ti===team&&a.index===0);
-   const rimX=team===0?1075:125;
    assert.ok(Math.abs(rimX-shooter.x)<=90&&Math.abs(shooter.y-337)<=8,
     "pick-and-roll finisher must catch and finish at the rim for team "+team+" at "+phase);
   }
