@@ -65,3 +65,17 @@ test("standalone game engines parse independently", () => {
     assert.doesNotThrow(() => new vm.Script(source, { filename: file }), file + " must parse");
   }
 });
+
+test("player career statistics include steals and blocks in totals, averages, and season history", () => {
+  const start = html.indexOf("window.openPlayerCareerStats=function(playerName){");
+  const end = html.indexOf("\n};", start);
+  assert.ok(start >= 0 && end > start, "player career stats viewer must exist");
+  const viewer = html.slice(start, end);
+  assert.match(viewer, /row\.steals\+=Number\(p\.steals\)\|\|0/);
+  assert.match(viewer, /row\.blocks\+=Number\(p\.blocks\)\|\|0/);
+  assert.match(viewer, /fmt\(steals\/gp\)/);
+  assert.match(viewer, /fmt\(blocks\/gp\)/);
+  assert.match(viewer, /careerSteals/);
+  assert.match(viewer, /careerBlocks/);
+  assert.match(viewer, /<th>STL<\/th><th>BLK<\/th>/);
+});
