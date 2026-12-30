@@ -129,10 +129,11 @@ test("game matchup assignments are shared by defense and arena play data",()=>{
  const start=html.indexOf("function assignGameMatchups(offense,defense){");
  const end=html.indexOf("\nfunction playGame",start);
  assert.ok(start>=0&&end>start,"matchup assignment helper must exist");
- const context={A:{players:[{quarters:[{scoringEvents:[{type:"fieldGoal"}]}],overtime:[]},{quarters:[],overtime:[]},{quarters:[],overtime:[]}]},B:{players:[{},{},{}]}};
+ const context={A:{players:[{quarters:[{scoringEvents:[{type:"fieldGoal"}],defensiveEvents:[{type:"ballHandling"}]}],overtime:[]},{quarters:[],overtime:[]},{quarters:[],overtime:[]}]},B:{players:[{},{},{}]}};
  const helper=html.slice(start,end);
  vm.runInNewContext(helper+"\nassignGameMatchups(A,B);",{...context});
  assert.equal(context.A.players[0].quarters[0].scoringEvents[0].defenderIndex,0);
+ assert.equal(context.A.players[0].quarters[0].defensiveEvents[0].defenderIndex,0);
  const playsContext={window:{}};
  vm.runInNewContext(fs.readFileSync("plays.js","utf8"),playsContext);
  const makePlayer=(events)=>({quarters:[{scoringEvents:events}],overtime:[]});
