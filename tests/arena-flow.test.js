@@ -126,7 +126,8 @@ test("every perimeter play type releases a three outside the arc",()=>{
   for(const playType of ["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion","postUpKick","isoDrive"]){
    const p=play({shot:"three",playType,location:"topKey",team,handler:1,screener:2,q:0});
    for(const phase of [.70,.78,.94]){
-    const shooter=api.formations(game(),1000,.5,p,phase).find(a=>a.ti===team&&a.index===0);
+    const actors=api.formations(game(),1000,.5,p,phase);
+    const shooter=actors.find(a=>a.ti===team&&a.index===p.player);
     const rimX=team===0?1075:125;
     assert.ok(Math.hypot(rimX-shooter.x,337-shooter.y)>=270,
      playType+" must release a three outside the arc for team "+team+" at "+phase);
@@ -148,6 +149,23 @@ test("curl jumpers settle at mid-range while screens remain in the play",()=>{
  assert.ok(dist(shooterAtSet,shooterAtRelease)<0.001,"mid-range shooter must stay planted through release");
  assert.ok(screener&&Math.abs(1075-screener.x)<700,"screen action must remain active during the curl");
 });
+test("screen curls preserve visible separation from the screener for both basket directions",()=>{
+ const api=engine();
+ for(const team of [0,1]){
+  for(const shot of ["three","jumper"]){
+   const p=play({team,playType:"offBallScreen",shot,location:"leftWing",handler:1,screener:2,q:0});
+   for(const phase of [.30,.42,.50,.58,.64,.70]){
+    const actors=api.formations(game(),1000,.5,p,phase);
+    const shooter=actors.find(a=>a.ti===team&&a.index===p.player);
+    const screener=actors.find(a=>a.ti===team&&a.index===p.screener);
+    assert.ok(shooter&&screener,"screen action should retain both shooter and screener");
+    assert.ok(dist(shooter,screener)>=58,
+     "shooter and screener should remain visibly separated for team "+team+" "+shot+" at "+phase);
+   }
+  }
+ }
+});
+
 test("drive-and-kick and post-up kick choose the teammate with the clearest defender separation",()=>{
  const api=engine();
  for(const playType of ["driveAndKick","postUpKick"]){
