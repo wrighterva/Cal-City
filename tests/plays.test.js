@@ -45,3 +45,25 @@ test("overtime second-chance animation uses the recorded matchup defender", () =
   assert.ok(secondChance, "expected an overtime second-chance play");
   assert.equal(secondChance.defender, 2);
 });
+
+test("ball-handling steals and turnovers enter the play timeline with defender attribution", () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync("plays.js", "utf8"), context);
+  const makePlayer = (scoringEvents = [], defensiveEvents = []) => ({
+    quarters: [{ scoringEvents, defensiveEvents, reboundEvents: [] }],
+    overtime: []
+  });
+  const teams = [
+    { players: [makePlayer([], [{ type: "ballHandling", stolen: true, stolenBy: "B3", stolenByIndex: 2 }]), makePlayer(), makePlayer()] },
+    { players: [makePlayer(), makePlayer(), makePlayer()] }
+  ];
+  const events = context.window.CalCityPlays.buildPlays({ teams });
+  const turnover = events.find(event => event.kind === "turnover");
+  assert.ok(turnover, "expected a ball-handling turnover in the play timeline");
+  assert.equal(turnover.team, 0);
+  assert.equal(turnover.stolen, true);
+  assert.equal(turnover.stolenBy, "B3");
+  assert.equal(turnover.stolenByIndex, 2);
+  assert.equal(turnover.scoringType, "ballHandling");
+  assert.equal(events.some(event => event.team === 1 && event.kind === "possession"), true);
+});
