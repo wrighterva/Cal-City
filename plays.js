@@ -89,6 +89,7 @@ reboundPlayers:[credit],shotTeam:miss.team,shotSequence:miss.sequence,shotPlayer
 shotStyle:miss.shot,shotLocation:miss.location,shotQ:q,
 outletTarget:(credit.player+1+(Number(miss.sequence)||0)%2)%Math.max(1,(data.teams[credit.team].players||[]).length),
 outletMode:credit.team===miss.team?"pass":"dribble",
+outletX:credit.team===miss.team?600+((miss.team===0?1:-1)*(q<2?1:-1))*70:null,
 reboundDefender:(Number(miss.sequence||0)+q+miss.team)%Math.max(1,(data.teams[1-miss.team].players||[]).length)};
 spacedEvents.splice(at+1,0,reboundEvent);
 var follow=record.secondChance;
@@ -158,6 +159,7 @@ reboundPlayers:[{team:rt,player:rp}],shotTeam:miss.team,shotPlayer:miss.player,s
 shotStyle:miss.shot||"layup",shotLocation:miss.location||"paint",shotQ:3,overtime:true,overtimePeriod:oi+1,
 outletTarget:(rp+1+Number(miss.sequence||0)%2)%Math.max(1,data.teams[rt].players.length),
 outletMode:rt===miss.team?"pass":"dribble",
+outletX:rt===miss.team?600+((miss.team===0?1:-1))*70:null,
 reboundDefender:(Number(miss.sequence||0)+oi+miss.team)%Math.max(1,data.teams[1-miss.team].players.length)});
 var follow=record.secondChance;
 if(!follow)return;
@@ -518,11 +520,17 @@ x=mix(x,holdX,rb*.42);y=mix(y,holdY,rb*.42);
 }
 }else{
 var advance=ease((phase-.43)/.57);
-if(ti===play.team){
+var offensiveBoard=play.team===play.shotTeam;
+var outletX=Number.isFinite(Number(play.outletX))?Number(play.outletX):600+reboundDirection*70;
+if(ti===play.team&&offensiveBoard){
 var isOutlet=play.outletMode==="pass"&&i===play.outletTarget;
-if(isOffensiveRebounder||isOutlet){
-var laneX=isOutlet?transitionX+reboundDirection*75:transitionX;
-x=mix(securedX,laneX,advance);
+var resetX=isOutlet?outletX:(isOffensiveRebounder?outletX-reboundDirection*92:outletX-reboundDirection*165);
+var resetY=isOutlet?337:(isOffensiveRebounder?337:(role===1?258:416));
+x=mix(x,resetX,advance);
+y=mix(y,resetY,advance);
+}else if(ti===play.team){
+if(isOffensiveRebounder){
+x=mix(securedX,transitionX,advance);
 y=mix(337+reboundLane*24,transitionY,advance);
 }else{
 x=mix(x,reboundRim-reboundDirection*205,advance*.55);
@@ -758,9 +766,16 @@ var holdY=role===0?337:(role===1?188:486);
 x=mix(x,holdX,box*.42);y=mix(y,holdY,box*.42);
 }
 }else{
-/* Only the rebounder and one opponent contest; the other players fan out for transition. */
 var run=ease((phase-.38)/.62),laneTarget=role===0?0:(role===1?-1:1);
-if(isOffensiveRebounder){
+var offensiveBoard=play.team===play.shotTeam;
+var outletX=Number.isFinite(Number(play.outletX))?Number(play.outletX):600+reboundDirection*70;
+if(ti===play.team&&offensiveBoard){
+var isOutlet=play.outletMode==="pass"&&i===play.outletTarget;
+var resetX=isOutlet?outletX:(isOffensiveRebounder?outletX-reboundDirection*92:outletX-reboundDirection*165);
+var resetY=isOutlet?337:(isOffensiveRebounder?337:(role===1?258:416));
+x=mix(x,resetX,run);
+y=mix(y,resetY,run);
+}else if(isOffensiveRebounder){
 var startX=rebBasket-reboundDirection*55;
 x=mix(startX,startX+attackDirection*410,run);
 y=mix(337,337+laneTarget*0,run);
