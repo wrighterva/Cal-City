@@ -164,12 +164,20 @@ test("drive-and-kick catches and releases a mid-range jumper, while pick-and-rol
  const api=engine();
  for(const team of [0,1]){
   const rimX=team===0?1075:125;
-  const kick=play({team,playType:"driveAndKick",shot:"layup",location:"paint",handler:1,screener:2});
+  const drive=play({team,playType:"driveAndKick",shot:"layup",location:"paint",handler:1,screener:2});
   for(const phase of [.68,.70,.78,.94]){
-   const shooter=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===0);
-   const distance=Math.abs(rimX-shooter.x);
-   assert.ok(distance>=175&&distance<=270,
-    "drive-and-kick receiver must catch and shoot from mid-range for team "+team+" at "+phase);
+   const finisher=api.formations(game(),1000,.5,drive,phase).find(a=>a.ti===team&&a.index===0);
+   assert.ok(Math.abs(rimX-finisher.x)<=90&&Math.abs(finisher.y-337)<=8,
+    "drive-ending play must send its scorer to the rim for team "+team+" at "+phase);
+  }
+  const kick=play({team,playType:"driveAndKick",shot:"three",location:"topKey",handler:1,screener:2});
+  for(const phase of [.68,.70,.78,.94]){
+   const driver=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===1);
+   const receiver=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===0);
+   assert.ok(Math.abs(rimX-driver.x)<=155&&Math.abs(driver.y-337)<=30,
+    "three-point drive must attack the paint before the kick-out");
+   assert.ok(Math.abs(rimX-receiver.x)>=270,
+    "three-point receiver must remain outside the arc");
   }
   const finish=play({team,playType:"pickAndRoll",shot:"layup",location:"topKey",handler:1,screener:2});
   for(const phase of [.68,.70,.78,.94]){
