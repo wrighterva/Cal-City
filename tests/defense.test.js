@@ -83,7 +83,7 @@ test("ordinary ball-handling turnover is not credited as a steal",()=>{
  assert.equal(offense.turnovers,1);assert.equal(b.players[0].steals,0);
 });
 test("assigned matchup defender is the primary steal candidate",()=>{
- const values=[0.99,0],d=load(()=>values.length?values.shift():0.99);
+ const values=[0],d=load(()=>values.length?values.shift():0.99);
  const event={type:"ballHandling",defenderIndex:2};
  const offense=player("A1",[]);
  offense.quarters[0].defensiveEvents=[event];
