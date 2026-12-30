@@ -145,7 +145,7 @@ var followTime=Math.min(.999,baseTime+(0.001*(1-Math.pow(0.5,depth+2))));
 plays.push({q:3,localTime:followTime,team:Number(follow.team),player:Number(follow.player),kind:"possession",
 shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,scoringType:"fieldGoal",
 location:follow.location||"paint",sequence:Number(follow.sequence),handler:(Number(follow.player)+1)%3,
-screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number(follow.player),
+screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),
 matchups:[0,1,2],blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
 if(!follow.made)appendOTRebound({team:Number(follow.team),player:Number(follow.player),sequence:Number(follow.sequence),shot:follow.shot,location:follow.location},depth+1,baseTime);
 }
