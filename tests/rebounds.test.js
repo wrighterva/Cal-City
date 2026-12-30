@@ -116,7 +116,7 @@ test("overtime missed shots also receive rebound records", () => {
 });
 
 test("a blocked second-chance basket records a block and creates its rebound",()=>{
- const [A,B]=makeTeams([{type:"fieldGoal",shot:"layup",made:false,points:0}],[]);
+ const [A,B]=makeTeams([{type:"fieldGoal",shot:"layup",made:false,points:0,defenderIndex:2}],[]);
  A.players=A.players.slice(0,1);
  B.players=B.players.slice(0,1);
  const values=[0.9,0,0.9,0.9,0.1,0,0.99,0.99,0,0.1,0];
@@ -132,6 +132,7 @@ test("a blocked second-chance basket records a block and creates its rebound",()
  vm.runInNewContext(resolverSource+"\nresolveGameRebounds(A,B);",context);
  const secondChance=A.players[0].quarters[0].scoringEvents.find(e=>e.syntheticSecondChance);
  assert.ok(secondChance);
+ assert.equal(secondChance.defenderIndex,2,"second-chance shot must retain the original on-ball matchup defender");
  assert.equal(secondChance.defenseResolved,true);
  assert.equal(secondChance.blocked,true);
  assert.equal(secondChance.made,false);
