@@ -55,7 +55,7 @@ test("ball-handling steals and turnovers enter the play timeline with defender a
   });
   const teams = [
     { players: [makePlayer([], [{ type: "ballHandling", stolen: true, stolenBy: "B3", stolenByIndex: 2 }]), makePlayer(), makePlayer()] },
-    { players: [makePlayer(), makePlayer(), makePlayer()] }
+    { players: [makePlayer([{ type: "fieldGoal", shot: "layup", made: true, points: 2 }]), makePlayer(), makePlayer()] }
   ];
   const events = context.window.CalCityPlays.buildPlays({ teams });
   const turnover = events.find(event => event.kind === "turnover");
