@@ -45,6 +45,18 @@ test("every inline classic JavaScript block parses without syntax errors", () =>
   assert.ok(count > 0, "Expected inline JavaScript blocks to validate");
 });
 
+test("generated game periods include explicit ball-handling defense opportunities", () => {
+  const generator = html.match(/function rollPlayer\\([\\s\\S]*?\\nfunction playTeam\\(/);
+  assert.ok(generator, "rollPlayer generator must exist");
+  assert.match(generator[0], /defensiveEvents=\\[\\{type:"ballHandling"\\},\\{type:"ballHandling"\\}\\]/);
+  assert.match(generator[0], /defensiveEvents:defensiveEvents/);
+});
+
+test("overtime periods preserve generated defensive opportunities", () => {
+  assert.match(html, /A\\.players\\[i\\]\\.overtime=.*?defensiveEvents:oa\\.quarters\\.reduce/s);
+  assert.match(html, /B\\.players\\[i\\]\\.overtime=.*?defensiveEvents:ob\\.quarters\\.reduce/s);
+});
+
 test("standalone game engines parse independently", () => {
   for (const file of ["defense.js", "plays.js"]) {
     const source = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
