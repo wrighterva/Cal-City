@@ -52,7 +52,7 @@ var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
 quarterEvents.push({team:ti,player:shooter,kind:basket.kind||(basket.cancelled?"turnover":"possession"),shot:basket.shot,points:basket.points,
 made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:basket.stolenBy||null,stolenByIndex:basket.stolenByIndex,turnoverBy:basket.turnoverBy||null,turnoverByIndex:basket.turnoverByIndex,
 scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
-andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,
+andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,blockedByIndex:Number.isInteger(basket.blockedByIndex)?basket.blockedByIndex:null,
 assistByIndex:basket.assistByIndex,assistBy:basket.assistBy||null,
 location:basket.location,handler:(Number.isInteger(basket.assistByIndex)?basket.assistByIndex:(playType==="isoDrive"?shooter:handler)),screener:screener,target:shooter,
 defender:Number.isInteger(basket.defenderIndex)?basket.defenderIndex:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
@@ -90,7 +90,7 @@ shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,
 scoringType:"fieldGoal",location:follow.location||"paint",sequence:Number(follow.sequence),
 handler:(Number(follow.player)+1)%Math.max(1,data.teams[Number(follow.team)].players.length),
 screener:(Number(follow.player)+2)%Math.max(1,data.teams[Number(follow.team)].players.length),
-target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,matchups:[0,1,2],
+target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,blockedByIndex:Number.isInteger(follow.blockedByIndex)?Number(follow.blockedByIndex):null,matchups:[0,1,2],
 playType:"secondChance",secondChance:true,defenseType:"manToMan"};
 spacedEvents.splice(at+2,0,secondChanceEvent);
 if(!secondChanceEvent.made){
@@ -158,7 +158,7 @@ plays.push({q:3,localTime:followTime,team:Number(follow.team),player:Number(foll
 shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,scoringType:"fieldGoal",
 location:follow.location||"paint",sequence:Number(follow.sequence),handler:(Number(follow.player)+1)%3,
 screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),
-matchups:[0,1,2],blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
+matchups:[0,1,2],blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,blockedByIndex:Number.isInteger(follow.blockedByIndex)?Number(follow.blockedByIndex):null,playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
 if(!follow.made)appendOTRebound({team:Number(follow.team),player:Number(follow.player),sequence:Number(follow.sequence),shot:follow.shot,location:follow.location},depth+1,baseTime);
 }
 data.teams.forEach(function(team,ti){

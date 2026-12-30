@@ -88,3 +88,28 @@ test("overtime ball-handling turnovers enter the play timeline with defender att
   assert.equal(turnover.stolenByIndex, 1);
   assert.equal(turnover.overtimePeriod, 1);
 });
+
+test("blocked-shot animation preserves the actual helper defender, not only the assigned matchup", () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync("plays.js", "utf8"), context);
+  const player = (events = []) => ({
+    quarters: [{ scoringEvents: events, reboundEvents: [] }],
+    overtime: []
+  });
+  const blockedShot = {
+    type: "fieldGoal", shot: "layup", made: false, points: 0,
+    blocked: true, blockedBy: "B3", blockedByIndex: 2, defenderIndex: 0
+  };
+  const teams = [
+    { players: [player([blockedShot]), player(), player()] },
+    { players: [player(), player(), player()] }
+  ];
+  const plays = context.window.CalCityPlays.buildPlays({ teams });
+  const block = plays.find(event => event.team === 0 && event.kind === "possession" && event.blocked);
+  assert.ok(block, "expected the blocked shot in the arena timeline");
+  assert.equal(block.defender, 0, "assigned matchup must remain available");
+  assert.equal(block.blockedByIndex, 2, "actual helper blocker must reach the renderer");
+  assert.equal(block.blockedBy, "B3");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /Number\.isInteger\(play\.blockedByIndex\)\?play\.blockedByIndex/);
+});
