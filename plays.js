@@ -951,6 +951,11 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
      setX=hoopX-baseDir*58;setY=337;
    }else if(play.shot==="layup"||play.shot==="dunk"){
      setX=hoopX-baseDir*58;setY=337;
+   }else if(play.shot==="jumper"&&(playType==="driveAndKick"||playType==="postUpKick")){
+     /* Keep kick-out jumpers at long mid-range, not the shorter default
+        jumper marker; the drive-and-kick/post-up choreography uses the same
+        release point as the final catch-set animation. */
+     setX=hoopX-baseDir*255;setY=shotReleaseSpot.y;
    }else if(play.shot==="three"||play.shot==="jumper"){
      setX=shotReleaseSpot.x;setY=shotReleaseSpot.y;
    }else{
