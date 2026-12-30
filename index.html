@@ -7229,7 +7229,7 @@ const findCitizen=name=>citizens.find(c=>c&&c.name===name)||{
 const findHistory=name=>retired.find(p=>p&&p.name===name)||{
 }
 ;
-if(typeof window.reconcileChampionshipTitlesFromAwards==="function")window.reconcileChampionshipTitlesFromAwards(); const rows=["C","SG","PG"].map(pos=>{
+if(typeof window.reconcileChampionshipTitlesFromAwards==="function")window.reconcileChampionshipTitlesFromAwards(); const rows=["C","SG","PG","SUB1","SUB2"].map(pos=>{
 const key=t.key+"_"+pos;
 const name=roster[key]||"";
 const c=contracts[key]||{
@@ -7247,6 +7247,7 @@ return remaining>0&&(start==null||!Number.isFinite(start)||start<=currentSeason)
 const shoeCompany=activeShoeDeal?String(activeShoeDeal.company||""):"";
 return {
 pos,
+label:pos==="SUB1"?"SUB 1":pos==="SUB2"?"SUB 2":pos,
 name:name||pos,
 shoeCompany,
 contract:c.value==null?0:Number(c.value)||0,
@@ -7281,11 +7282,11 @@ const franchiseGameCounts=pageState.franchisePlayerGameCounts&&typeof pageState.
 const franchiseGamesThisSeason=(Array.isArray(pageState.gamesPlayed)?pageState.gamesPlayed:[]).filter(record=>record&&
 (String(record.a||"")===t.key||String(record.b||"")===t.key)).length;
 const franchiseLockedThisSeason=franchiseGamesThisSeason>=3;
-const franchiseOptions=rows.filter(p=>p.name&&p.name!==p.pos).map(p=>'<option value="'+String(p.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" '+(p.name===franchiseName?'selected':'')+'>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+' ('+p.pos+')</option>').join('');
+const franchiseOptions=rows.filter(p=>["C","SG","PG"].includes(p.pos)&&p.name&&p.name!==p.pos).map(p=>'<option value="'+String(p.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" '+(p.name===franchiseName?'selected':'')+'>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+' ('+p.pos+')</option>').join('');
 const franchiseManagementControls=franchiseLockedThisSeason
 ?'<p class="team-note">★ '+(franchiseName?String(franchiseName).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'No franchise player designated')+' — franchise designation locked after 3 team games this season.</p>'
 :'<p class="team-note">Franchise designation window: '+franchiseGamesThisSeason+' of 3 team games played. Keep the current franchise player by making no change. You may select or change the designation until this team completes its third game. Leaving the selection blank keeps the current designation.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="teamFranchisePlayer" style="min-width:180px;flex:1"><option value="">Keep current designation</option>'+franchiseOptions+'</select><button type="button" id="saveTeamFranchise" class="goodbtn">'+(franchiseName?'Update Franchise Player':'Save Franchise Player')+'</button></div><p id="teamManagementMessage" class="team-note" role="status"></p>';
-const rosterTable='<h3>Roster, Contracts &amp; Career Shooting</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Pos.</th><th>Player</th><th>Shoe</th><th>Contract</th><th>Years Left</th><th>GP</th><th>Career PTS</th><th>Career REB</th><th>Career AST</th><th>FGM/FGA</th><th>FG%</th><th>3PM/3PA</th><th>3P%</th><th>FTM/FTA</th><th>FT%</th><th>MVPs</th><th>Titles</th><th>TNR</th><th>Roster Action</th></tr>'+rows.map(p=>'<tr><td><b>'+p.pos+'</b></td><td><b>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>'+(p.name===franchiseName?' <span class="team-note" title="Franchise Player">★ FP</span>':'')+(p.name!==p.pos?window.playerCareerStatsButton(p.name):'')+'</td><td>'+shoeBrandMark(p.shoeCompany)+'</td><td>'+(p.contract?'$'+p.contract+'M':'$0M')+'</td><td>'+p.years+'</td><td>'+p.games+'</td><td>'+p.pts+'</td><td>'+p.reb+'</td><td>'+p.ast+'</td><td>'+p.fgm+'/'+p.fga+'</td><td>'+pct(p.fgm,p.fga)+'</td><td>'+p.tpm+'/'+p.tpa+'</td><td>'+pct(p.tpm,p.tpa)+'</td><td>'+p.ftm+'/'+p.fta+'</td><td>'+pct(p.ftm,p.fta)+'</td><td>'+p.mvps+'</td><td>'+p.titles+'</td><td>'+p.snr+'</td><td>'+(p.name!==p.pos?'<button type="button" class="secondary team-release-player" data-pos="'+p.pos+'">Release</button>':'—')+'</td></tr>').join('')+'</table></div><p class="team-note">Career shooting totals are cumulative official makes and attempts. Percentages are calculated from those totals.</p><div class="card" style="margin-top:12px"><h3>★ Franchise Player</h3>'+franchiseManagementControls+'</div>';
+const rosterTable='<h3>Roster, Contracts &amp; Career Shooting</h3><div class="team-table-wrap"><table class="team-table"><tr><th>Pos.</th><th>Player</th><th>Shoe</th><th>Contract</th><th>Years Left</th><th>GP</th><th>Career PTS</th><th>Career REB</th><th>Career AST</th><th>FGM/FGA</th><th>FG%</th><th>3PM/3PA</th><th>3P%</th><th>FTM/FTA</th><th>FT%</th><th>MVPs</th><th>Titles</th><th>TNR</th><th>Roster Action</th></tr>'+rows.map(p=>'<tr><td><b>'+p.label+'</b></td><td><b>'+String(p.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b>'+(p.name===franchiseName?' <span class="team-note" title="Franchise Player">★ FP</span>':'')+(p.name!==p.pos?window.playerCareerStatsButton(p.name):'')+'</td><td>'+shoeBrandMark(p.shoeCompany)+'</td><td>'+(p.contract?'$'+p.contract+'M':'$0M')+'</td><td>'+p.years+'</td><td>'+p.games+'</td><td>'+p.pts+'</td><td>'+p.reb+'</td><td>'+p.ast+'</td><td>'+p.fgm+'/'+p.fga+'</td><td>'+pct(p.fgm,p.fga)+'</td><td>'+p.tpm+'/'+p.tpa+'</td><td>'+pct(p.tpm,p.tpa)+'</td><td>'+p.ftm+'/'+p.fta+'</td><td>'+pct(p.ftm,p.fta)+'</td><td>'+p.mvps+'</td><td>'+p.titles+'</td><td>'+p.snr+'</td><td>'+(p.name!==p.pos?'<button type="button" class="secondary team-release-player" data-pos="'+p.pos+'">Release</button>':'—')+'</td></tr>').join('')+'</table></div><p class="team-note">Career shooting totals are cumulative official makes and attempts. Percentages are calculated from those totals.</p><div class="card" style="margin-top:12px"><h3>★ Franchise Player</h3>'+franchiseManagementControls+'</div>';
 const marketDB=(()=>{
 try{
 return JSON.parse(localStorage.getItem("calvins_city_stock_market_v1")||"null")}
@@ -7559,7 +7560,7 @@ version:"5.8.428",showScreen:show,restoreSeasonLabel:restoreSeasonLabel}
 <script type="application/x-calvins-city-deferred">
 (function(){
 "use strict";
-const TEAMS=["Lions","Rims","Dunks"],POSITIONS=["C","SG","PG"],SHOES=["Nike","Reebok","Puma","Adidas","New Balance"],
+const TEAMS=["Lions","Rims","Dunks"],POSITIONS=["C","SG","PG"],ROSTER_POSITIONS=["C","SG","PG","SUB1","SUB2"],SHOES=["Nike","Reebok","Puma","Adidas","New Balance"],
 RETIREMENT_CASH={
 "S. Oliver":600,"E. Ali":353,"R. Boxi":500,"Benmack II":520,"Nail":370,"Jacks":353,"Corva":387,"Reese":160,"Lui":467,"Joel":215,"Hendi":219},
 HISTORICAL_RETIRED=[["Coffvee",525,518,2,3],["Poley",513,488,1,3],["Kasey",526,507,1,2],["Loon",594,554,0,1],["Fall",738,736,0,2],["Kobal",695,670,0,4],["Benmack",839,825,1,6],["Jones",700,710,1,1],["White",716,727,0,0],["Fox",652,641,1,3],["Mason",616,599,2,4],["Folcook",649,659,0,0],["Bole",540,504,0,1],["Hall",628,633,1,3],["Mak",562,636,0,2],["Wallace",527,529,0,0],["House",715,725,1,3],["June",753,628,0,2],["Coast",721,731,1,2],["West",650,651,1,2],["S. Oliver",568,552,1,3],["Carter",707,713,2,3],["E.Ali",644,679,2,3],["R. Boxi",580,614,0,0],["Benmack II",629,663,0,2],["Nail",589,614,0,2],["Jacks",643,596,1,2],["Corva",707,708,1,4],["Reese",574,562,3,4],["Peb",601,618,0,2],["Sam",625,617,1,1],["Joel",508,520,0,4],["Hendi",580,580,0,2],["Lui",629,594,1,3]],
@@ -13018,16 +13019,16 @@ const out=document.getElementById("standingsOutput");const uniquePlayed=reconcil
 out.innerHTML='<p class="muted">Game 1 is ready. Nothing has been played yet.</p>';return}
 let h='<p><b>Regular-Season Matchups Counted:</b> '+uniquePlayed+' / 3</p><p class="tiny">Duplicate matchup records remain in the permanent game history, but count only once in standings.</p><table><tr><th>Team</th><th>W</th><th>L</th><th>PF</th><th>PA</th></tr>';TEAMS.slice().sort((a,b)=>state.standings[b].w-state.standings[a].w).forEach(t=>h+='<tr><td>'+t+'</td><td>'+state.standings[t].w+'</td><td>'+state.standings[t].l+'</td><td>'+state.standings[t].ptsFor+'</td><td>'+state.standings[t].ptsAgainst+'</td></tr>');h+='</table>';if(state.playoff.bye)h+='<p><b>Playoff Bye:</b> '+state.playoff.bye+'</p>';if(state.lastSeason)h+='<p class="gold"><b>Champion:</b> '+state.lastSeason.champion+' • <b>MVP:</b> '+state.lastSeason.championship.mvp+'</p>';out.innerHTML=h}
 function buildRosterInputs(){
-const rosterTarget=document.getElementById("rosterInputs");if(!rosterTarget)return;let h='<table><tr><th>Team</th><th>C</th><th>SG</th><th>PG</th></tr>';TEAMS.forEach(t=>
+const rosterTarget=document.getElementById("rosterInputs");if(!rosterTarget)return;let h='<table><tr><th>Team</th><th>C</th><th>SG</th><th>PG</th><th>SUB 1</th><th>SUB 2</th></tr>';TEAMS.forEach(t=>
 {
-h+='<tr><td>'+t+'</td>';POSITIONS.forEach(p=>{
+h+='<tr><td>'+t+'</td>';ROSTER_POSITIONS.forEach(p=>{
 const k=t+"_"+p;h+='<td><input id="r_'+k+'" placeholder="'+p+'" value="'+(state.roster[k]||"")+'"></td>'});h+='</tr>'});rosterTarget.innerHTML=h+'</table>'}
 function saveRoster(){
 const proposed={
 ...state.roster},seen={
 }
 ;
-TEAMS.forEach(t=>POSITIONS.forEach(p=>{
+TEAMS.forEach(t=>ROSTER_POSITIONS.forEach(p=>{
 const k=t+"_"+p,e=document.getElementById("r_"+k);if(e&&e.value.trim()){
 const name=e.value.trim();if(seen[name]&&seen[name]!==k){
 alert("Each citizen name must be unique. "+name+" is already assigned.");return}
@@ -13122,7 +13123,7 @@ let h='<p class="tiny offseason-instructions">Choose an active player, select th
 h+='<div class="offseason-board">';
 TEAMS.forEach(t=>{
 h+='<div class="team offseason-team"><h3>'+t+'</h3><div class="offseason-roster-grid">';
-POSITIONS.forEach(p=>{
+ROSTER_POSITIONS.forEach(p=>{
 const k=t+"_"+p,c=state.contracts[k]||{
 value:0,years:0}
 ;
@@ -13836,7 +13837,7 @@ state.openRosterSpots=state.openRosterSpots||{
 const errors=[];
 /* 4.17.105: Every roster spot must be filled and every decision must be
 verified before the offseason can advance the city into the next season. */
-TEAMS.forEach(t=>POSITIONS.forEach(p=>{
+TEAMS.forEach(t=>ROSTER_POSITIONS.forEach(p=>{
 const k=t+"_"+p;
 if(!state.roster[k]){
 errors.push(t+" "+p+" is empty. Add a replacement player before starting the next season.");
@@ -13855,7 +13856,7 @@ buildContractBoard();
 return;
 }
 TEAMS.forEach(t=>{
-POSITIONS.forEach(p=>{
+ROSTER_POSITIONS.forEach(p=>{
 const k=t+"_"+p;
 const name=state.roster[k];
 if(!name)return;
