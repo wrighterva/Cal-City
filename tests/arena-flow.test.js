@@ -29,8 +29,9 @@ test("shooters settle at a stable release spot before the ball leaves their hand
  for(const playType of playTypes){
   for(const shot of ["three","jumper","layup"]){
    const p=play({playType,shot,location:"topKey"});
-   const atSet=api.formations(game(),1000,.5,p,.70).find(a=>a.ti===0&&a.index===0);
-   const afterRelease=api.formations(game(),1000,.5,p,.94).find(a=>a.ti===0&&a.index===0);
+   const setActors=api.formations(game(),1000,.5,p,.70);
+   const atSet=setActors.find(a=>a.ti===0&&a.index===p.player);
+   const afterRelease=api.formations(game(),1000,.5,p,.94).find(a=>a.ti===0&&a.index===p.player);
    assert.ok(atSet&&afterRelease);
    assert.ok(dist(atSet,afterRelease)<0.001,playType+" "+shot+" should hold a planted release position");
   }
@@ -85,7 +86,8 @@ test("curl threes stay outside the arc through the catch, set, and release",()=>
   for(const location of ["topKey","leftWing","rightWing","leftCorner","rightCorner"]){
    const p=play({shot:"three",playType:"offBallScreen",location,team,handler:1,screener:2,q:0});
    for(const phase of [.30,.45,.55,.64,.70,.78,.94]){
-    const shooter=api.formations(game(),1000,.5,p,phase).find(a=>a.ti===team&&a.index===0);
+    const actors=api.formations(game(),1000,.5,p,phase);
+    const shooter=actors.find(a=>a.ti===team&&a.index===p.player);
     const rimX=team===0?1075:125;
     assert.ok(Math.hypot(rimX-shooter.x,337-shooter.y)>=270,
      "curl three must stay outside the arc at "+location+" phase "+phase);
@@ -190,7 +192,7 @@ test("drive-and-kick catches and releases a mid-range jumper, while pick-and-rol
   const kick=play({team,playType:"driveAndKick",shot:"three",location:"topKey",handler:1,screener:2});
   for(const phase of [.68,.70,.78,.94]){
    const driver=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===1);
-   const receiver=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===0);
+   const receiver=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===kick.player);
    assert.ok(Math.abs(rimX-driver.x)<=155&&Math.abs(driver.y-337)<=30,
     "three-point drive must attack the paint before the kick-out");
    assert.ok(Math.abs(rimX-receiver.x)>=270,
