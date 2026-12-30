@@ -1,5 +1,6 @@
 /* Cal City defensive engine.
- * Award-earned abilities are category-specific and career-long.
+ * Award-earned abilities are category-specific and career-long; help matchups are
+ * explicitly represented so title winners can influence the correct play.
  * A player's assigned matchup defender is the primary candidate; help defense
  * remains an occasional secondary event.
  */
@@ -19,19 +20,18 @@ function awardBonus(awards,category,name){
 function weightedChance(base,bonus){
  return Math.min(0.30,base*(1+Math.max(0,Number(bonus)||0)*0.10));
 }
-function chooseDefender(defendingTeam,shooterIndex,event){
+function chooseDefender(defendingTeam,shooterIndex,event,awards,category){
  var players=defendingTeam.players||[];
  if(!players.length)return null;
  var assigned=event&&Number.isInteger(event.defenderIndex)?event.defenderIndex:shooterIndex;
  var primaryIndex=((Number(assigned)||0)%players.length+players.length)%players.length;
  var primary=players[primaryIndex];
- // The assigned matchup defender is primary. Help defense is deliberately rare.
- if(players.length>1&&Math.random()<0.12){
-  var requested=event&&Number.isInteger(event.helpDefenderIndex)?event.helpDefenderIndex:-1;
-  if(requested>=0&&requested<players.length&&requested!==primaryIndex)return players[requested];
-  var candidates=players.filter(function(p){return p!==primary;});
-  if(candidates.length)return candidates[Math.floor(Math.random()*candidates.length)];
- }
+ var requested=event&&Number.isInteger(event.helpDefenderIndex)?event.helpDefenderIndex:-1;
+ var helper=requested>=0&&requested<players.length&&requested!==primaryIndex?players[requested]:null;
+ var helperHasTitle=helper&&awardBonus(awards,category,helper.name)>0;
+ var helpChance=event&&event.doubleTeam?0.24:0.12;
+ if(helperHasTitle)helpChance=Math.min(0.38,helpChance+0.12);
+ if(helper&&Math.random()<helpChance)return helper;
  return primary;
 }
 function removeAndOneFreeThrow(player,period,event){
@@ -110,11 +110,11 @@ function resolveGameDefense(teamA,teamB,options){
      if(options.onlyEvent&&event!==options.onlyEvent)return;
      if(event.defenseResolved===true)return;
      event.defenseResolved=true;
-     var defender=chooseDefender(defense,shooterIndex,event);
+     var defender=chooseDefender(defense,shooterIndex,event,awards,"Steals Title");
      if(!defender)return;
      var defenderIndex=(defense.players||[]).indexOf(defender);
      var stealBonus=awardBonus(awards,"Steals Title",defender.name);
-     if(Math.random()<weightedChance(0.025,stealBonus)){
+     if(Math.random()<Math.min(0.30,weightedChance(0.025,stealBonus)*(event.doubleTeam?1.22:1))){
       event.stolen=true;event.outcome="steal";
       event.stolenBy=defender.name;event.stolenByIndex=defenderIndex;
       shooter.turnovers=(Number(shooter.turnovers)||0)+1;
@@ -140,10 +140,10 @@ function resolveGameDefense(teamA,teamB,options){
      if(options.onlyEvent&&event!==options.onlyEvent)continue;
      if(event.defenseResolved===true)continue;
      event.defenseResolved=true;
-     var defender=chooseDefender(defense,shooterIndex,event);
+     var defender=chooseDefender(defense,shooterIndex,event,awards,"Blocks Title");
      if(!defender)continue;
      var blockBonus=awardBonus(awards,"Blocks Title",defender.name);
-     if(Math.random()<weightedChance(0.018,blockBonus)){
+     if(Math.random()<Math.min(0.30,weightedChance(0.018,blockBonus)*(event.doubleTeam?1.22:1))){
       if(event.made===true){
        var points=Number(event.points)||0,three=event.shot==="three"||event.three===true;
        shooter.pts=Math.max(0,(Number(shooter.pts)||0)-points);
