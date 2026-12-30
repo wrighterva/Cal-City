@@ -159,3 +159,28 @@ test("official box score uses compact player column and equal-width stat columns
  assert.match(html,/#ccArenaBoxScore table\{\s*width:520px;\s*min-width:520px;/);
  assert.match(html,/<col style="width:22%"><col style="width:9\.75%">(?:<col style="width:9\.75%">){7}/);
 });
+
+test("drive-and-kick catches and releases a mid-range jumper, while pick-and-roll finishes at the rim",()=>{
+ const api=engine();
+ for(const team of [0,1]){
+  const kick=play({team,playType:"driveAndKick",shot:"layup",location:"paint",handler:1,screener:2});
+  for(const phase of [.64,.70,.78,.94]){
+   const shooter=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===0);
+   const rimX=team===0?1075:125;
+   const distance=Math.abs(rimX-shooter.x);
+   assert.ok(distance>=175&&distance<=270,
+    "drive-and-kick receiver must catch and shoot from mid-range for team "+team+" at "+phase);
+  }
+  const finish=play({team,playType:"pickAndRoll",shot:"layup",location:"topKey",handler:1,screener:2});
+  for(const phase of [.64,.70,.78,.94]){
+   const shooter=api.formations(game(),1000,.5,finish,phase).find(a=>a.ti===team&&a.index===0);
+   const rimX=team===0?1075:125;
+   assert.ok(Math.abs(rimX-shooter.x)<=90&&Math.abs(shooter.y-337)<=8,
+    "pick-and-roll finisher must catch and finish at the rim for team "+team+" at "+phase);
+  }
+  const perimeter=play({team,playType:"pickAndRoll",shot:"three",location:"topKey",handler:1,screener:2});
+  const three=api.formations(game(),1000,.5,perimeter,.94).find(a=>a.ti===team&&a.index===0);
+  assert.ok(Math.abs(rimX-three.x)>=270,
+   "pick-and-roll perimeter three should remain outside the arc");
+ }
+});
