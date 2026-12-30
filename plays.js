@@ -50,20 +50,20 @@ spacedEvents.push(ev);
 var isMiss=!ev.made&&(ev.scoringType!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip);
 if(isMiss)missedAttempts.push(ev);
 });
-function appendReboundChain(miss,depth){
+function appendReboundChain(miss,depth,anchorEvent){
 if(depth>10000)return;
 var record=reboundLookup.get(String(miss.team)+":"+String(miss.player)+":"+String(miss.sequence));
 if(!record)return;
 var credit={team:Number(record.team),player:Number(record.player)};
 if(!data.teams[credit.team]||!data.teams[credit.team].players||!data.teams[credit.team].players[credit.player])return;
+var at=spacedEvents.indexOf(anchorEvent||miss);
+if(at<0)return;
 var reboundEvent={team:credit.team,player:credit.player,kind:"rebound",points:0,
 reboundPlayers:[credit],shotTeam:miss.team,shotSequence:miss.sequence,shotPlayer:miss.player,
 shotStyle:miss.shot,shotLocation:miss.location,shotQ:q,
 outletTarget:(credit.player+1+(Number(miss.sequence)||0)%2)%Math.max(1,(data.teams[credit.team].players||[]).length),
 outletMode:credit.team===miss.team?"pass":"dribble",
 reboundDefender:(Number(miss.sequence||0)+q+miss.team)%Math.max(1,(data.teams[1-miss.team].players||[]).length)};
-var at=spacedEvents.indexOf(miss);
-if(at<0)return;
 spacedEvents.splice(at+1,0,reboundEvent);
 var follow=record.secondChance;
 if(!follow)return;
@@ -77,7 +77,7 @@ playType:"secondChance",secondChance:true,defenseType:"manToMan"};
 spacedEvents.splice(at+2,0,secondChanceEvent);
 if(!secondChanceEvent.made){
 appendReboundChain({team:secondChanceEvent.team,player:secondChanceEvent.player,
-sequence:secondChanceEvent.sequence,shot:secondChanceEvent.shot,location:secondChanceEvent.location},depth+1);
+sequence:secondChanceEvent.sequence,shot:secondChanceEvent.shot,location:secondChanceEvent.location},depth+1,secondChanceEvent);
 }
 }
 missedAttempts.forEach(function(miss){appendReboundChain(miss,0);});
