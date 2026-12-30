@@ -58,8 +58,11 @@ function removeAttempt(player,period,event,index,reason){
  var events=period.scoringEvents||[];
  event.stolen=reason==="steal";
  event.cancelled=true;
+ event.cancellationReason=reason;
+ event.points=0;
+ event.made=false;
  removeAndOneFreeThrow(player,period,event);
- events.splice(index,1);
+ /* Keep canceled event in official stream for replay/audit. */
  var three=event.shot==="three"||event.three===true;
  if(event.made===true){
   var points=Number(event.points)||0;
@@ -107,7 +110,9 @@ function resolveGameDefense(teamA,teamB,options){
      if(!defender)continue;
      var stealBonus=awardBonus(awards,"Steals Title",defender.name);
      if(Math.random()<weightedChance(0.025,stealBonus)){
-      removeAttempt(shooter,period,event,i,"steal");i--;
+      removeAttempt(shooter,period,event,i,"steal");
+      event.stolenBy=defender.name;
+      event.stolenByIndex=(defense.players||[]).indexOf(defender);
       shooter.turnovers=(Number(shooter.turnovers)||0)+1;
       period.turnovers=(Number(period.turnovers)||0)+1;
       defender.steals=(Number(defender.steals)||0)+1;
@@ -118,7 +123,9 @@ function resolveGameDefense(teamA,teamB,options){
      }
      // Non-steal offensive mistakes are separate turnovers, never steals.
      if(Math.random()<0.012){
-      removeAttempt(shooter,period,event,i,"turnover");i--;
+      removeAttempt(shooter,period,event,i,"turnover");
+      event.turnoverBy=defender.name;
+      event.turnoverByIndex=(defense.players||[]).indexOf(defender);
       shooter.turnovers=(Number(shooter.turnovers)||0)+1;
       period.turnovers=(Number(period.turnovers)||0)+1;
       totals.turnovers++;
