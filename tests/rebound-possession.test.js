@@ -27,6 +27,8 @@ test("offensive rebound keeps the shooting team on offense",()=>{
  const missIndex=plays.findIndex(p=>p.kind==="possession"&&p.team===0&&p.sequence===0);
  assert.equal(plays[missIndex+1].kind,"rebound");
  assert.equal(plays[missIndex+1].team,0);
+ assert.equal(plays[missIndex+1].outletMode,"pass");
+ assert.equal(plays[missIndex+1].outletX,670,"the outlet target should be just beyond mid-court in the attacking half");
  assert.equal(plays[missIndex+2].team,0,"the rebounding team must take the next possession");
 });
 test("defensive rebound gives the rebounding team the next possession",()=>{
@@ -34,6 +36,8 @@ test("defensive rebound gives the rebounding team the next possession",()=>{
  const missIndex=plays.findIndex(p=>p.kind==="possession"&&p.team===0&&p.sequence===0);
  assert.equal(plays[missIndex+1].kind,"rebound");
  assert.equal(plays[missIndex+1].team,1);
+ assert.equal(plays[missIndex+1].outletMode,"dribble");
+ assert.equal(plays[missIndex+1].outletX,null,"defensive rebounds should keep their transition outlet behavior");
  assert.equal(plays[missIndex+2].team,1,"the defensive rebounding team must take the next possession");
 });
 test("a turnover after a rebound changes possession back to the opponent",()=>{
