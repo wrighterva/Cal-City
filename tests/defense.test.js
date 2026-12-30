@@ -89,16 +89,16 @@ test("assigned matchup defender is the primary steal candidate",()=>{
  assert.equal(b.players[1].steals,0);
  assert.equal(b.players[2].steals,1);
 });
-test("a stolen And-1 cancels its paired free throw and removes all associated scoring stats",()=>{
+test("a steal is a separate ball-handling event and does not cancel a valid basket or And-1",()=>{
  const basket={type:"fieldGoal",shot:"layup",made:true,points:2,andOne:true,andOneId:"and1-A"};
  const bonus={type:"freeThrow",shot:"freeThrow",made:true,points:1,attempt:1,trip:"and1-A",andOne:true,andOneId:"and1-A"};
- const a={team:"A",players:[player("A1",[basket,bonus])]},b={team:"B",players:[player("B1",[])]};
+ const offense=player("A1",[basket,bonus]);
+ offense.quarters[0].defensiveEvents=[{type:"ballHandling"}];
+ const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
  const result=load(()=>0).resolveGameDefense(a,b,{awards:[]});
- const p=a.players[0],q=p.quarters[0];
- assert.equal(result.steals,1);assert.equal(p.pts,0);assert.equal(p.fga,0);
- assert.equal(p.fgm,0);assert.equal(p.fta,0);assert.equal(p.ftm,0);
- assert.equal(q.pts,0);assert.equal(q.fga,0);assert.equal(q.fta,0);
- assert.equal(q.scoringEvents.length,1);assert.equal(q.scoringEvents[0].cancelled,true);
+ assert.equal(result.steals,1);assert.equal(offense.pts,3);
+ assert.equal(offense.fga,1);assert.equal(offense.fta,1);assert.equal(offense.ftm,1);
+ assert.equal(basket.cancelled,undefined);assert.equal(bonus.cancelled,undefined);
 });
 test("incremental defense resolves only the new event without erasing earlier totals",()=>{
  let values=[];
