@@ -26800,6 +26800,14 @@ if(a===handler)actorAction=stage<.25?"bringUp":stage<.49?"useScreen":stage<.69?"
 if(a===screener&&stage>=.25&&stage<.69)actorAction="screen";
 if(a===shooter&&stage>=(play.scoringType==="freeThrow"?.50:.49))actorAction=play.scoringType==="freeThrow"?"freeThrow":(stage<.69?"cut":play.shot);
 if(a.ti!==play.team)actorAction=stage>.78?"contest":"defend";
+}
+else if(play&&play.kind==="turnover"){
+var defenderIndex=Number.isInteger(play.stolenByIndex)?play.stolenByIndex:(Number.isInteger(play.turnoverByIndex)?play.turnoverByIndex:play.defender);
+var isStealDefender=a.ti!==play.team&&a.index===defenderIndex;
+if(isStealDefender)actorAction=actionPhase<.55?"defend":"run";
+else if(a.ti===play.team&&a.index===play.player)actorAction=actionPhase<.55?"dribble":"run";
+else if(a.ti!==play.team)actorAction="defend";
+else actorAction="run";
 /* Keep off-ball players visibly jogging through the possession instead of
    dropping into an idle pose while their court coordinates continue moving. */
 if(!actorAction&&play.scoringType!=="freeThrow"&&stage<.69)actorAction="run";
@@ -26904,6 +26912,18 @@ by=contactY-Math.sin(bounce*Math.PI*.78)*(22+(missStyle%2)*7)+bounce*bounce*(30+
 }
 }
 }
+else if(play.kind==="turnover"){
+var turnoverDir=(play.team===0?1:-1)*(Number(play.q)<2?1:-1);
+var turnoverDefenderIndex=Number.isInteger(play.stolenByIndex)?play.stolenByIndex:(Number.isInteger(play.turnoverByIndex)?play.turnoverByIndex:play.defender);
+var turnoverDefender=actors.find(function(a){return a.ti===1-play.team&&a.index===turnoverDefenderIndex;})||actors.find(function(a){return a.ti!==play.team;})||active;
+var turnoverHandler=actors.find(function(a){return a.ti===play.team&&a.index===play.player;})||active;
+var turnoverT=Math.max(0,Math.min(1,(phase-.28)/.58));
+var turnoverEase=turnoverT*turnoverT*(3-2*turnoverT);
+var turnoverStartX=turnoverHandler.x+turnoverDir*18,turnoverStartY=turnoverHandler.y-20;
+var turnoverEndX=turnoverDefender.x-turnoverDir*12,turnoverEndY=turnoverDefender.y-25;
+bx=turnoverStartX+(turnoverEndX-turnoverStartX)*turnoverEase;
+by=turnoverStartY+(turnoverEndY-turnoverStartY)*turnoverEase-28*Math.sin(turnoverT*Math.PI);
+}
 else if(play.kind==="rebound"){
 var reboundDir=(play.shotTeam===0?1:-1)*(Number(play.shotQ)<2?1:-1);
 var reboundHoopX=reboundDir>0?1075:125,reboundHoopY=275;
@@ -26943,7 +26963,7 @@ drawGameBall(0,0,Math.sin(elapsed/95)*.22);ctx.restore();
 drawGameBall(arenaX(bx),arenaY(by),Math.sin(elapsed/95)*.22);
 }
 drawRimForeground(bx,by,play,actionPhase,teamDir);
-var labels={possession:"POSSESSION",rebound:"REBOUND",overtime:"FINAL WHISTLE"};
+var labels={possession:"POSSESSION",rebound:"REBOUND",turnover:"TURNOVER • CHANGE OF POSSESSION",overtime:"FINAL WHISTLE"};
 if(play&&play.kind==="possession"){
 var playLabels={pickAndRoll:"PICK • ROLL • FINISH",giveAndGo:"PASS • CUT • RETURN",offBallScreen:"SCREEN • CURL • THREE",hornsMotion:"HORNS • READ • ATTACK",fiveOutMotion:"FIVE OUT • SPACE • DRIVE",postUpKick:"POST UP • KICK OUT",driveAndKick:"DRIVE • DRAW • KICK",backdoorCut:"BACKDOOR • CUT • FINISH"};
 if(play.andOne&&play.scoringType==="freeThrow")labels.possession="AND-1 • ONE FREE THROW";
