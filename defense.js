@@ -33,6 +33,7 @@ function removeAttempt(player,period,event,index){
  var events=period.scoringEvents||[];
  events.splice(index,1);
  var three=event.shot==="three"||event.three===true;
+ if(event.made===true){var points=Number(event.points)||0;player.pts=Math.max(0,(Number(player.pts)||0)-points);period.pts=Math.max(0,(Number(period.pts)||0)-points);player.fgm=Math.max(0,(Number(player.fgm)||0)-1);period.fgm=Math.max(0,(Number(period.fgm)||0)-1);if(three){player.tpm=Math.max(0,(Number(player.tpm)||0)-1);period.tpm=Math.max(0,(Number(period.tpm)||0)-1);}}
  player.fga=Math.max(0,(Number(player.fga)||0)-1);
  period.fga=Math.max(0,(Number(period.fga)||0)-1);
  if(three){player.tpa=Math.max(0,(Number(player.tpa)||0)-1);period.tpa=Math.max(0,(Number(period.tpa)||0)-1);}
