@@ -911,7 +911,7 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
    }else{
      setX=hoopX-baseDir*220;setY=337;
    }
-   var setProgress=ease(Math.min(1,(phase-.64)/.06));
+   var setProgress=ease(Math.min(1,(phase-.64)/.04));
    shooterActor.x=mix(shooterActor.x,setX,setProgress);
    shooterActor.y=mix(shooterActor.y,setY,setProgress);
  }
