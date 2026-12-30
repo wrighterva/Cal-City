@@ -122,7 +122,9 @@ var record=otReboundLookup.get(String(miss.team)+":"+String(miss.player)+":"+Str
 if(!record)return;
 var rt=Number(record.team),rp=Number(record.player);
 if(!data.teams[rt]||!data.teams[rt].players||!data.teams[rt].players[rp])return;
-var reboundTime=Math.min(.999,baseTime+.001+(depth*.0001));
+/* Reserve a small sub-slot before the next original overtime event.
+   Deeper rebound chains approach the end of this slot without overtaking it. */
+var reboundTime=Math.min(.999,baseTime+(0.001*(1-Math.pow(0.5,depth+1))));
 plays.push({q:3,localTime:reboundTime,team:rt,player:rp,kind:"rebound",points:0,
 reboundPlayers:[{team:rt,player:rp}],shotTeam:miss.team,shotPlayer:miss.player,shotSequence:miss.sequence,
 shotStyle:miss.shot||"layup",shotLocation:miss.location||"paint",shotQ:3,overtime:true,overtimePeriod:oi+1,
@@ -131,13 +133,13 @@ outletMode:rt===miss.team?"pass":"dribble",
 reboundDefender:(Number(miss.sequence||0)+oi+miss.team)%Math.max(1,data.teams[1-miss.team].players.length)});
 var follow=record.secondChance;
 if(!follow)return;
-var followTime=Math.min(.999,reboundTime+.0001);
+var followTime=Math.min(.999,baseTime+(0.001*(1-Math.pow(0.5,depth+2))));
 plays.push({q:3,localTime:followTime,team:Number(follow.team),player:Number(follow.player),kind:"possession",
 shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,scoringType:"fieldGoal",
 location:follow.location||"paint",sequence:Number(follow.sequence),handler:(Number(follow.player)+1)%3,
 screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number(follow.player),
 matchups:[0,1,2],playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
-if(!follow.made)appendOTRebound({team:Number(follow.team),player:Number(follow.player),sequence:Number(follow.sequence),shot:follow.shot,location:follow.location},depth+1,followTime);
+if(!follow.made)appendOTRebound({team:Number(follow.team),player:Number(follow.player),sequence:Number(follow.sequence),shot:follow.shot,location:follow.location},depth+1,baseTime);
 }
 data.teams.forEach(function(team,ti){
 (team.players||[]).forEach(function(player,pi){
