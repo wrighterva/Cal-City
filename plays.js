@@ -229,11 +229,14 @@ if(loc==="leftWing")return {x:rimX-teamDir*320,y:430};
 if(loc==="rightWing")return {x:rimX-teamDir*320,y:244};
 return {x:rimX-teamDir*350,y:337};
 }
-if(loc==="leftMid")return {x:rimX-teamDir*220,y:420};
-if(loc==="rightMid")return {x:rimX-teamDir*220,y:254};
-if(loc==="leftElbow")return {x:rimX-teamDir*220,y:400};
-if(loc==="rightElbow")return {x:rimX-teamDir*220,y:274};
-return {x:rimX-teamDir*220,y:wingY};
+/* Jumpers in screen/kick actions are long mid-range pull-ups, set farther
+   from the basket than the ordinary elbow marker. */
+var midRangeX=rimX-teamDir*(shot==="jumper"?255:220);
+if(loc==="leftMid")return {x:midRangeX,y:420};
+if(loc==="rightMid")return {x:midRangeX,y:254};
+if(loc==="leftElbow")return {x:midRangeX,y:400};
+if(loc==="rightElbow")return {x:midRangeX,y:274};
+return {x:midRangeX,y:wingY};
 }
 var laneY=[337,220,454];
 var clampX=function(v){return Math.max(105,Math.min(1095,v));};
@@ -291,14 +294,18 @@ then attack the rim in a staggered sequence that remains easy to follow. */
  half court between securing the board and attacking. */
 var fbStartX=rimX-teamDir*310,fbLaneX=rimX-teamDir*205,fbFinishX=rimX-teamDir*72;
 var fbLaneY=i===handler?337:(i===screener?244:430);
-if(possessionPhase<.58){
-var fbAdvance=ease(possessionPhase/.58);
+/* The rebounder/outlet (handler) advances the ball with a pass;
+   the designated scorer (shooter) catches in stride and attacks the rim. */
+if(possessionPhase<.48){
+var fbAdvance=ease(possessionPhase/.48);
 if(i===handler){x=mix(fbStartX,fbLaneX,fbAdvance);y=337;}
-else{x=mix(fbStartX-teamDir*(i===screener?35:75),fbLaneX-teamDir*(i===screener?65:95),fbAdvance);y=fbLaneY;}
+else if(i===shooter){x=mix(fbStartX-teamDir*115,fbLaneX+teamDir*35,fbAdvance);y=337;}
+else{x=mix(fbStartX-teamDir*75,fbLaneX-teamDir*95,fbAdvance);y=fbLaneY;}
 }else{
-var fbFinish=ease((possessionPhase-.58)/.42);
-if(i===handler){x=mix(fbLaneX,fbFinishX,fbFinish);y=337;}
-else{x=mix(fbLaneX-teamDir*(i===screener?100:155),rimX-teamDir*(i===screener?125:190),fbFinish);y=mix(fbLaneY,fbLaneY+(i===screener?48:-48),fbFinish);}
+var fbFinish=ease((possessionPhase-.48)/.52);
+if(i===handler){x=mix(fbLaneX,fbLaneX-teamDir*105,fbFinish);y=337;}
+else if(i===shooter){x=mix(fbLaneX+teamDir*35,fbFinishX,fbFinish);y=mix(337,337,fbFinish);}
+else{x=mix(fbLaneX-teamDir*95,rimX-teamDir*190,fbFinish);y=mix(fbLaneY,fbLaneY+(i===screener?48:-48),fbFinish);}
 }
 }else if(playType==="isoDrive"){
 /* Isolation: the scorer controls the top, teammates clear to opposite
