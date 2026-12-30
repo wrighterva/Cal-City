@@ -90,27 +90,7 @@ else if(reboundRecord&&Number.isInteger(Number(reboundRecord.team))&&(Number(reb
 nextTeam=Number(reboundRecord.team);
 }else{nextTeam=(basket.scoringType==="freeThrow"&&nextBasket&&nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip)?ti:1-ti;}
 }
-/* Made-basket inbound: insert a visual-only possession transition after
-   the final made shot/free throw. A made first free throw in a two-shot trip
-   does not trigger an inbound; the final made attempt does. */
-var withInbounds=[];
-spacedEvents.forEach(function(ev,index){
- withInbounds.push(ev);
- if(ev.kind!=="possession"||!ev.made||ev.cancelled)return;
- var next=spacedEvents[index+1];
- var sameFreeThrowTrip=(ev.scoringType==="freeThrow"||ev.andOne)&&next&&next.kind==="possession"&&
-   next.scoringType==="freeThrow"&&next.team===ev.team&&next.trip===ev.trip;
- if(sameFreeThrowTrip)return;
- var inboundTeam=1-ev.team;
- var inboundCount=Math.max(1,(data.teams[inboundTeam].players||[]).length);
- withInbounds.push({
-   team:inboundTeam,player:0,kind:"inbound",points:0,
-   receiverTarget:inboundCount>1?1:0,
-   scoredByTeam:ev.team,scoredSequence:ev.sequence,
-   scoringType:"inbound",q:q
- });
-});
-spacedEvents=withInbounds;
+
 /* Link each animated rebound to the exact missed shot and official rebounder.
    No shuffled synthetic credits, omitted credits, or invented shot/rebound pairings. */
 var spacedEvents=[],missedAttempts=[];
@@ -151,6 +131,27 @@ sequence:secondChanceEvent.sequence,shot:secondChanceEvent.shot,location:secondC
 }
 }
 missedAttempts.forEach(function(miss){appendReboundChain(miss,0);});
+/* Made-basket inbound: insert a visual-only possession transition after
+   the final made shot/free throw. A made first free throw in a two-shot trip
+   does not trigger an inbound; the final made attempt does. */
+var withInbounds=[];
+spacedEvents.forEach(function(ev,index){
+ withInbounds.push(ev);
+ if(ev.kind!=="possession"||!ev.made||ev.cancelled)return;
+ var next=spacedEvents[index+1];
+ var sameFreeThrowTrip=(ev.scoringType==="freeThrow"||ev.andOne)&&next&&next.kind==="possession"&&
+   next.scoringType==="freeThrow"&&next.team===ev.team&&next.trip===ev.trip;
+ if(sameFreeThrowTrip)return;
+ var inboundTeam=1-ev.team;
+ var inboundCount=Math.max(1,(data.teams[inboundTeam].players||[]).length);
+ withInbounds.push({
+   team:inboundTeam,player:0,kind:"inbound",points:0,
+   receiverTarget:inboundCount>1?1:0,
+   scoredByTeam:ev.team,scoredSequence:ev.sequence,
+   scoringType:"inbound",q:q
+ });
+});
+spacedEvents=withInbounds;
 /* A defensive rebound can launch a fast break on the next possession.
 Only the team that secured the rebound receives the transition label. */
 var pendingFastBreakTeam=null;
