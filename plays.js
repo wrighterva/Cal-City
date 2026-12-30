@@ -16,6 +16,7 @@ if(ev&&ev.syntheticSecondChance)return;
 queues[ti].push({player:pi,shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,
 scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
 andOne:!!ev.andOne,andOneId:ev.andOneId||null,blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,
+defenderIndex:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
 location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
 });
 (Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup.set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
