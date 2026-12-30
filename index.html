@@ -11861,7 +11861,7 @@ function shoeRevenue(){
 return(die()+die())*10}
 function playerName(t,p){
 return state.roster[t+"_"+p]||p}
-function rollPlayer(periodCount){
+function rollPlayer(periodCount,playerNameValue){
 let pts=0,rebs=0,quarters=[],fgm=0,fga=0,tpm=0,tpa=0,ftm=0,fta=0;
 const periods=Math.max(1,Math.min(4,Number(periodCount)||4));
 for(let q=1;q<=periods;q++){
@@ -11872,7 +11872,10 @@ per game. Every attempt is recorded as a made or missed 2/3-point shot. */
 const attempts=3+die();
 for(let a=0;a<attempts;a++){
 const isThree=Math.random()<0.30,shot=isThree?"three":(Math.random()<0.12?"dunk":"layup");
-const made=Math.random()<(isThree?0.35:0.52),value=isThree?3:2;
+const threeBonus=globalThis.CalCityDefense?globalThis.CalCityDefense.awardBonus(state.individualSeasonAwards||[],"3PT Title",playerNameValue):0;
+const scoringBonus=globalThis.CalCityDefense?globalThis.CalCityDefense.awardBonus(state.individualSeasonAwards||[],"Scoring Title",playerNameValue):0;
+const makeChance=isThree?Math.min(0.95,0.35+threeBonus*0.01):Math.min(0.95,0.52+scoringBonus*0.01);
+const made=Math.random()<makeChance,value=isThree?3:2;
 qFga++;if(isThree)qTpa++;
 if(made){qFgm++;qPts+=value;if(isThree)qTpm++;}
 var locations=isThree?["leftCorner","rightCorner","leftWing","rightWing","topKey"]:["leftMid","rightMid","paint","leftElbow","rightElbow"];
@@ -11904,7 +11907,7 @@ return{pts,rebs,quarters,fgm,fga,tpm,tpa,ftm,fta};
 }
 function playTeam(team){
 const players=POSITIONS.map(pos=>({
-team,pos,name:playerName(team,pos),...rollPlayer()}));return{
+team,pos,name:playerName(team,pos),...rollPlayer(4,playerName(team,pos))}));return{
 team,players,score:players.reduce((a,p)=>a+p.pts,0),rebs:players.reduce((a,p)=>a+p.
 rebs,0)}
 }
@@ -12083,7 +12086,7 @@ const yr=Number(season)||Number(state.year)||29;const deals=Array.isArray(state.
 function playGame(a,b){
 let A=playTeam(a),B=playTeam(b),ot=0;while(A.score===B.score){
 ot++;POSITIONS.forEach((p,i)=>{
-const oa=rollPlayer(1),ob=rollPlayer(1),ap=oa.pts,ar=oa.rebs,bp=ob.pts,br=ob.rebs;
+const oa=rollPlayer(1,A.players[i].name),ob=rollPlayer(1,B.players[i].name),ap=oa.pts,ar=oa.rebs,bp=ob.pts,br=ob.rebs;
 A.players[i].pts+=ap;A.players[i].rebs+=ar;B.players[i].pts+=bp;B.players[i].rebs+=br;
 ["fgm","fga","tpm","tpa","ftm","fta"].forEach(k=>{A.players[i][k]=(Number(A.players[i][k])||0)+(Number(oa[k])||0);B.players[i][k]=(Number(B.players[i][k])||0)+(Number(ob[k])||0);});
 A.players[i].overtime=(A.players[i].overtime||[]).concat([{pts:ap,rebs:ar,scoringEvents:oa.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
@@ -12098,7 +12101,7 @@ A,B,winner,loser,ot,ticket:ticketRevenue(),shoeByCompany:Object.fromEntries(SHOE
 }
 function gameText(g){
 const shoeTotal=SHOES.reduce((sum,company)=>sum+(Number(g.shoeByCompany&&g.shoeByCompany[company])||0),0);const tvEligible=(typeof g.tvBroadcastingEligible==="boolean")?g.tvBroadcastingEligible:true;const tvShare=tvEligible?Math.round(shoeTotal*10)/100:0;const tvBase=tvEligible?(Number(g.tvBaseRevenue)||0):0;let h='<p class="gold"><b>'+g.winner.team+' wins '+g.winner.score+'-'+g.loser.score+'</b>'+(g.ot?' after '+g.ot+' OT':'')+'</p><p>🎟️ Ticket revenue: <b>'+money(g.ticket)+'</b> — '+g.winner.team+' '+money(g.ticket*.7)+' / '+g.loser.team+' '+money(g.ticket*.3)+'</p><p>👟 Shoe revenue: '+SHOES.map(s=>s+' '+money(g.shoeByCompany[s])).join(" • ")+'</p>'+(tvEligible?'<p>📺 TV Company revenue: <b>'+money(tvBase)+'</b> from its two dice + <b>'+money(tvShare)+'</b> (10% of total shoe revenue) = <b>'+money(tvBase+tvShare)+'</b>. This requires at least two active team broadcasting deals. The shoe-revenue share is additional and does not reduce shoe-company earnings.</p>':'<p>📺 TV Company revenue: <b>$0M</b >. At least two teams must have active broadcasting deals before the season to qualify.</p>');[g.A,g.B].forEach(t=>{
-h+='<div class="team"><h3>🏀 '+t.team+' — Player Stats</h3><table><tr><th>Player</th><th>PTS</th><th>REB</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>3PT</th><th>FT</th></tr>';t.players.forEach(p=>h+='<tr><td>'+p.name+' ('+p.pos+')</td><td>'+p.pts+'</td><td>'+p.rebs+'</td><td>'+(p.steals||0)+'</td><td>'+(p.blocks||0)+'</td><td>'+(p.turnovers||0)+'</td><td>'+(p.fgm||0)+'/'+(p.fga||0)+'</td><td>'+(p.tpm||0)+'/'+(p.tpa||0)+'</td><td>'+(p.ftm||0)+'/'+(p.fta||0)+'</td></tr>');h+='</table><p><b>Game Total:</b> '+t.score+' PTS • '+t.rebs+' REB • FG '+t.players.reduce((n,p)=>n+(p.fgm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fga||0),0)+' • 3PT '+t.players.reduce((n,p)=>n+(p.tpm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.tpa||0),0)+' • FT '+t.players.reduce((n,p)=>n+(p.ftm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fta||0),0)+'</p></div>'});return h}
+h+='<div class="team"><h3>🏀 '+t.team+' — Player Stats</h3><table><tr><th>Player</th><th>PTS</th><th>REB</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>3PT</th><th>FT</th></tr>';t.players.forEach(p=>h+='<tr><td>'+p.name+' ('+p.pos+')</td><td>'+p.pts+'</td><td>'+p.rebs+'</td><td>'+(p.steals||0)+'</td><td>'+(p.blocks||0)+'</td><td>'+(p.turnovers||0)+'</td><td>'+(p.fgm||0)+'/'+(p.fga||0)+'</td><td>'+(p.tpm||0)+'/'+(p.tpa||0)+'</td><td>'+(p.ftm||0)+'/'+(p.fta||0)+'</td></tr>');h+='</table><p><b>Game Total:</b> '+t.score+' PTS • '+t.rebs+' REB • STL '+t.players.reduce((n,p)=>n+(p.steals||0),0)+' • BLK '+t.players.reduce((n,p)=>n+(p.blocks||0),0)+' • TO '+t.players.reduce((n,p)=>n+(p.turnovers||0),0)+' • FG '+t.players.reduce((n,p)=>n+(p.fgm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fga||0),0)+' • 3PT '+t.players.reduce((n,p)=>n+(p.tpm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.tpa||0),0)+' • FT '+t.players.reduce((n,p)=>n+(p.ftm||0),0)+'/'+t.players.reduce((n,p)=>n+(p.fta||0),0)+'</p></div>'});return h}
 function recordGameCareerStats(g,stage){
 /* 4.17.105: Every completed game immediately adds the player's game
 PTS/REB to the Citizen career totals. Overtime is already included in
