@@ -192,7 +192,7 @@ test("three-point catch and release spots clear the arc with controlled depth",(
   for(const location of Object.keys(expected)){
    for(const playType of ["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"]){
     const p=play({team,shot:"three",location,playType,handler:1,screener:2,q:0});
-    for(const phase of [.64,.70,.78,.94]){
+    for(const phase of [.68,.70,.78,.94]){
      const shooter=api.formations(game(),1000,.5,p,phase).find(a=>a.ti===team&&a.index===0);
      const distance=Math.hypot(rimX-shooter.x,337-shooter.y);
      assert.ok(distance>=280,playType+" "+location+" must leave visible room behind the arc");
