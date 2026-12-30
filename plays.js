@@ -72,7 +72,7 @@ shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,
 scoringType:"fieldGoal",location:follow.location||"paint",sequence:Number(follow.sequence),
 handler:(Number(follow.player)+1)%Math.max(1,data.teams[Number(follow.team)].players.length),
 screener:(Number(follow.player)+2)%Math.max(1,data.teams[Number(follow.team)].players.length),
-target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),matchups:[0,1,2],
+target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,matchups:[0,1,2],
 playType:"secondChance",secondChance:true,defenseType:"manToMan"};
 spacedEvents.splice(at+2,0,secondChanceEvent);
 if(!secondChanceEvent.made){
@@ -138,7 +138,7 @@ plays.push({q:3,localTime:followTime,team:Number(follow.team),player:Number(foll
 shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,scoringType:"fieldGoal",
 location:follow.location||"paint",sequence:Number(follow.sequence),handler:(Number(follow.player)+1)%3,
 screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number(follow.player),
-matchups:[0,1,2],playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
+matchups:[0,1,2],blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
 if(!follow.made)appendOTRebound({team:Number(follow.team),player:Number(follow.player),sequence:Number(follow.sequence),shot:follow.shot,location:follow.location},depth+1,baseTime);
 }
 data.teams.forEach(function(team,ti){
