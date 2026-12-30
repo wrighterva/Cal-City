@@ -7,14 +7,12 @@
 /* Match choreography to the recorded shot type. Perimeter shots must
    never inherit a drive/cut-to-rim set; those remain available for finishes. */
 function choosePlayType(shot,sequence,period,teamIndex){
-var base=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];
-var perimeter=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"];
-if(shot==="three")return perimeter[(sequence+period+teamIndex)%perimeter.length];
-/* Long jumpers use an actual kick action: the driver collapses the defense
-   and the receiver catches at a long mid-range window. */
-if(shot==="jumper")return (sequence+period+teamIndex)%2===0?"driveAndKick":"postUpKick";
-return shot==="layup"&&(sequence+period+teamIndex)%4===0
-?"isoDrive":base[(sequence+period+teamIndex)%base.length];
+var seed=(sequence+period+teamIndex)%6;
+/* Match each play family to the kind of ending it is designed to create. */
+if(shot==="three")return ["pickAndRoll","offBallScreen","fiveOutMotion","postUpKick","driveAndKick","isoDrive"][seed];
+if(shot==="jumper")return ["pickAndRoll","offBallScreen","postUpKick","driveAndKick","isoDrive","fiveOutMotion"][seed];
+if(shot==="layup"||shot==="dunk")return ["pickAndRoll","giveAndGo","backdoorCut","isoDrive","driveAndKick","pickAndRoll"][seed];
+return "pickAndRoll";
 }
 function buildPlays(data){
 var plays=[];
@@ -110,7 +108,7 @@ scoringType:"fieldGoal",location:follow.location||"paint",sequence:Number(follow
 handler:(Number(follow.player)+1)%Math.max(1,data.teams[Number(follow.team)].players.length),
 screener:(Number(follow.player)+2)%Math.max(1,data.teams[Number(follow.team)].players.length),
 target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,blockedByIndex:Number.isInteger(follow.blockedByIndex)?Number(follow.blockedByIndex):null,matchups:[0,1,2],
-playType:"secondChance",secondChance:true,defenseType:"manToMan"};
+playType:choosePlayType(follow.shot||"layup",Number(follow.sequence)||0,q,Number(follow.team)||0),secondChance:true,defenseType:"manToMan"};
 spacedEvents.splice(at+2,0,secondChanceEvent);
 if(!secondChanceEvent.made){
 appendReboundChain({team:secondChanceEvent.team,player:secondChanceEvent.player,
@@ -178,7 +176,7 @@ plays.push({q:3,localTime:followTime,team:Number(follow.team),player:Number(foll
 shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,scoringType:"fieldGoal",
 location:follow.location||"paint",sequence:Number(follow.sequence),handler:(Number(follow.player)+1)%3,
 screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),
-matchups:[0,1,2],blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,blockedByIndex:Number.isInteger(follow.blockedByIndex)?Number(follow.blockedByIndex):null,playType:"secondChance",secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
+matchups:[0,1,2],blocked:!!follow.blocked,blockedBy:follow.blockedBy||null,blockedByIndex:Number.isInteger(follow.blockedByIndex)?Number(follow.blockedByIndex):null,playType:choosePlayType(follow.shot||"layup",Number(follow.sequence)||0,oi,Number(follow.team)||0),secondChance:true,defenseType:"manToMan",overtime:true,overtimePeriod:oi+1});
 if(!follow.made)appendOTRebound({team:Number(follow.team),player:Number(follow.player),sequence:Number(follow.sequence),shot:follow.shot,location:follow.location},depth+1,baseTime);
 }
 data.teams.forEach(function(team,ti){
@@ -546,9 +544,10 @@ if(possessionPhase<.22){
  else if(i===screener){x=mix(fiveScreenX,fiveSlipX,fiveRead);y=mix(337,337+(fiveFarY===505?1:-1)*24,fiveRead);}
  else{x=mix(rimX-teamDir*430,rimX-teamDir*390,fiveRead);y=fiveFarY===505?455:219;}
 }else{
+ /* Five-out stays outside: no screener roll or handler drive to the rim. */
  var fiveFinish=ease((possessionPhase-.76)/.24);
- if(i===handler){x=mix(rimX-teamDir*190,rimX-teamDir*105,fiveFinish);y=337;}
- else if(i===screener){x=mix(fiveSlipX,rimX-teamDir*48,fiveFinish);y=mix(337+(fiveFarY===505?1:-1)*24,337,fiveFinish);}
+ if(i===handler){x=mix(rimX-teamDir*190,rimX-teamDir*255,fiveFinish);y=337;}
+ else if(i===screener){x=mix(fiveSlipX,rimX-teamDir*355,fiveFinish);y=mix(337+(fiveFarY===505?1:-1)*24,wingY,fiveFinish);}
  else{x=rimX-teamDir*390;y=fiveFarY===505?455:219;}
 }
 }else{
