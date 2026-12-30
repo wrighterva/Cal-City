@@ -43,13 +43,13 @@ test("defense initializes official defensive statistics without changing made sh
  assert.equal(a.players[0].quarters[0].scoringEvents.length,1);
  assert.equal(b.players[0].steals,0);
 });
-test("a forced steal removes the shot attempt and records one steal and turnover",()=>{
+test("a forced steal records a steal and turnover without deleting the shot record",()=>{
  const d=load(()=>0),offense=player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}]),defenseEvent={type:"ballHandling"};
  offense.quarters[0].defensiveEvents=[defenseEvent];
  const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
  const result=d.resolveGameDefense(a,b,{awards:[]});
  assert.equal(result.steals,1);assert.equal(result.turnovers,1);
- assert.equal(a.players[0].fga,0);assert.equal(a.players[0].turnovers,1);
+ assert.equal(a.players[0].fga,1);assert.equal(a.players[0].pts,2);assert.equal(a.players[0].turnovers,1);
  assert.equal(b.players[0].steals,1);
 });
 test("a forced block turns a made basket into a miss and records a block",()=>{
