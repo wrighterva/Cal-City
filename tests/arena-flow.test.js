@@ -71,7 +71,7 @@ test("arena renderer shows a catch and planted set before starting the shooting 
 
 test("three-point shots select perimeter-safe plays and never use drive-to-rim choreography",()=>{
  const api=engine();
- const allowed=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"];
+ const allowed=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion","postUpKick","isoDrive"];
  const g=game();
  g.teams[0].players[0].quarters=[{scoringEvents:Array.from({length:12},()=>({shot:"three",points:3,made:true,location:"topKey"}))}];
  const built=api.buildPlays(g).filter(e=>e.team===0&&e.player===0&&e.kind==="possession");
@@ -121,7 +121,7 @@ test("screen-curve three catches the pass at the three-point line and never in t
 test("every perimeter play type releases a three outside the arc",()=>{
  const api=engine();
  for(const team of [0,1]){
-  for(const playType of ["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"]){
+  for(const playType of ["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion","postUpKick","isoDrive"]){
    const p=play({shot:"three",playType,location:"topKey",team,handler:1,screener:2,q:0});
    for(const phase of [.70,.78,.94]){
     const shooter=api.formations(game(),1000,.5,p,phase).find(a=>a.ti===team&&a.index===0);
