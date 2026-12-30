@@ -66,3 +66,25 @@ test("ball-handling steals and turnovers enter the play timeline with defender a
   assert.equal(turnover.stolenByIndex, 2);
   assert.equal(turnover.scoringType, "ballHandling");
 });
+
+
+test("overtime ball-handling turnovers enter the play timeline with defender attribution", () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync("plays.js", "utf8"), context);
+  const makePlayer = (scoringEvents = [], defensiveEvents = []) => ({
+    quarters: [],
+    overtime: [{ scoringEvents, defensiveEvents, reboundEvents: [] }]
+  });
+  const teams = [
+    { players: [makePlayer([], [{ type: "ballHandling", stolen: true, stolenBy: "B2", stolenByIndex: 1 }]), makePlayer(), makePlayer()] },
+    { players: [makePlayer(), makePlayer(), makePlayer()] }
+  ];
+  const events = context.window.CalCityPlays.buildPlays({ teams });
+  const turnover = events.find(event => event.kind === "turnover" && event.overtime === true);
+  assert.ok(turnover, "expected an overtime ball-handling turnover in the play timeline");
+  assert.equal(turnover.team, 0);
+  assert.equal(turnover.stolen, true);
+  assert.equal(turnover.stolenBy, "B2");
+  assert.equal(turnover.stolenByIndex, 1);
+  assert.equal(turnover.overtimePeriod, 1);
+});
