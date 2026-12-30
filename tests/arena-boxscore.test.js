@@ -42,8 +42,10 @@ test("arena refresh recovery stores and restores the pending replay without star
 });
 test("championship history is a centered prestige tab separate from statistical record buttons",()=>{
  assert.match(html,/<div class="record-special-tabs"><button class="goodbtn" id="recordTabChamps" type="button">🏆 CHAMPIONSHIPS<\/button><\/div>/);
- const grid=html.slice(html.indexOf('<div class="record-tabs">'),html.indexOf('<div class="record-special-tabs">'));
- assert.doesNotMatch(grid,/recordTabChamps/);
+ const heading=html.indexOf('<h2>📚 Cal City Records</h2>');
+ const champs=html.indexOf('id="recordTabChamps"');
+ const grid=html.indexOf('<div class="record-tabs">');
+ assert.ok(heading>=0&&champs>heading&&grid>champs,"championships section must sit directly below the Records heading and above statistical tabs");
  assert.match(html,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
  assert.match(html,/\.record-tabs button\{\s*width:100%;\s*min-width:0;/);
 });
