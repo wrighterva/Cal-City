@@ -805,6 +805,64 @@ x=clampX(x);y=clampY(y);
 result.push({p:p,team:team.name,x:x,y:y,ti:ti,index:i,offense:offense,dir:teamDir,role:role===0?"handler":(role===1?"wing":"forward")});
 });
 });
+/* v5.8.486 — Help-and-recover spacing.
+   When a second defender actually steps up to the ball, the original
+   on-ball defender rotates away from the crowd and fills a weak-side lane.
+   This is applied after every man/zone play branch so no scheme can leave
+   three sprites stacked on the ball-handler. Presentation only. */
+if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>.32){
+ var offenseActors=result.filter(function(a){return a.ti===play.team;});
+ var defenseActors=result.filter(function(a){return a.ti!==play.team;});
+ var threatIndex=phase<.62?play.handler:play.player;
+ var ballActor=offenseActors.find(function(a){return a.index===threatIndex;})||
+   offenseActors.find(function(a){return a.index===play.player;});
+ var primary=defenseActors.find(function(a){return a.index===threatIndex;});
+ if(ballActor&&primary){
+   var helper=null,helperDistance=Infinity;
+   defenseActors.forEach(function(d){
+     if(d===primary)return;
+     var dx=d.x-ballActor.x,dy=d.y-ballActor.y,dist=Math.sqrt(dx*dx+dy*dy);
+     if(dist<helperDistance){helperDistance=dist;helper=d;}
+   });
+   var primaryDx=primary.x-ballActor.x,primaryDy=primary.y-ballActor.y;
+   var primaryDistance=Math.sqrt(primaryDx*primaryDx+primaryDy*primaryDy);
+   if(helper&&helperDistance<155&&helperDistance<primaryDistance){
+     var side=(primary.index%2===0?-1:1);
+     var openX=ballActor.x-baseDir*112;
+     var openY=ballActor.y+side*112;
+     primary.x=mix(primary.x,openX,ease(Math.min(1,(phase-.32)/.22)));
+     primary.y=mix(primary.y,openY,ease(Math.min(1,(phase-.32)/.22)));
+     /* Keep the helper as the only defender tight to the ball. */
+   }
+ }
+}
+/* v5.8.486 — Catch, square, and set before a field-goal release.
+   All jumpers and threes ease into a stable shooting spot from .58 to .68,
+   then hold that position through the .69 ball-release boundary. Drives
+   retain their rim finish rather than being pulled out to a jump-shot spot. */
+if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.58){
+ var shooterActor=result.find(function(a){return a.ti===play.team&&a.index===play.player;});
+ if(shooterActor){
+   var hoopX=baseDir>0?1075:125;
+   var setX,setY=337;
+   if(play.shot==="layup"||play.shot==="dunk"){
+     setX=hoopX-baseDir*58;
+   }else if(play.shot==="three"){
+     setX=hoopX-baseDir*390;
+     var loc=String(play.location||"");
+     setY=loc.indexOf("Corner")>=0?(play.sequence%2===0?505:169):
+       (loc.indexOf("Wing")>=0?(play.sequence%2===0?430:244):337);
+   }else{
+     setX=hoopX-baseDir*220;
+     var midLoc=String(play.location||"");
+     if(midLoc.indexOf("left")>=0)setY=420;
+     else if(midLoc.indexOf("right")>=0)setY=254;
+   }
+   var setProgress=ease(Math.min(1,(phase-.58)/.10));
+   shooterActor.x=mix(shooterActor.x,setX,setProgress);
+   shooterActor.y=mix(shooterActor.y,setY,setProgress);
+ }
+}
 /* Free-throw alignment: the shooter is centered on the actual free-throw
 line and inside the semicircle. Eligible lane players alternate across the
 two sides of the painted lane: defenders take the basket-side spaces and
