@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Cal City v5.8.480: rebounds are assigned to actual missed field goals and eligible missed free throws; 75/25 defensive/offensive team split with Rebound Title selection weights. -->
 <!-- Cal City v5.8.470: removes malformed content after the document close, corrects the visible version, and retains the external plays.js engine. -->
 <!-- v5.8.468: Restore centered CalBank popup; remove header X and add bottom close control. -->
  
@@ -11864,7 +11865,7 @@ function rollPlayer(periodCount){
 let pts=0,rebs=0,quarters=[],fgm=0,fga=0,tpm=0,tpa=0,ftm=0,fta=0;
 const periods=Math.max(1,Math.min(4,Number(periodCount)||4));
 for(let q=1;q<=periods;q++){
-const qRebs=die()+die(),events=[];
+const qRebs=0,events=[];
 let qPts=0,qFgm=0,qFga=0,qTpm=0,qTpa=0,qFtm=0,qFta=0;
 /* A compact three-player team gets roughly 75-90 field-goal attempts
 per game. Every attempt is recorded as a made or missed 2/3-point shot. */
@@ -11951,6 +11952,66 @@ added++;
 }
 return added>0;
 }
+/* v5.8.480: Official rebounds are assigned from actual missed shots, not an independent dice roll.
+   Every missed field goal creates one board; only the final miss in a two-shot FT trip
+   and a missed And-1 FT are live. Team chance is 75% defense / 25% offense. */
+function resolveGameRebounds(teamA,teamB){
+const teams=[teamA,teamB],year=Number(state.year)||0;
+const titleBonuses=[0,1,2,4,7,11,15];
+function titleCount(name){
+return (Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[])
+.filter(function(a){return Number(a&&a.season)===year&&String(a&&a.category||"")==="Rebound Title"&&String(a&&a.player||"").trim().toLowerCase()===String(name||"").trim().toLowerCase();}).length;
+}
+function weight(player){return 1+titleBonuses[Math.min(6,titleCount(player&&player.name))];}
+function choosePlayer(team){
+const players=team.players||[],weights=players.map(weight),total=weights.reduce(function(a,b){return a+b;},0);
+if(!players.length)return null;
+let roll=Math.random()*total;
+for(let i=0;i<players.length;i++){roll-=weights[i];if(roll<0)return i;}
+return players.length-1;
+}
+teams.forEach(function(team){
+(team.players||[]).forEach(function(player){
+player.rebs=0;
+(player.quarters||[]).forEach(function(period){period.rebs=0;});
+(player.overtime||[]).forEach(function(period){period.rebs=0;});
+});
+team.rebs=0;
+});
+function periodEvents(team,periodIndex,overtime){
+const rows=[];
+(team.players||[]).forEach(function(player,playerIndex){
+const period=overtime?(player.overtime||[])[periodIndex]:(player.quarters||[])[periodIndex];
+if(!period)return;
+(period.scoringEvents||[]).forEach(function(ev){
+if(!ev||ev.made===true)return;
+const type=String(ev.type||"fieldGoal");
+const live=type==="fieldGoal"||(type==="freeThrow"&&(ev.andOne===true||Number(ev.attempt)>=2));
+if(live)rows.push({shootingTeam:team,period:period,player:player,playerIndex:playerIndex,event:ev});
+});
+});
+return rows;
+}
+function resolvePeriod(periodIndex,overtime){
+const misses=teams.flatMap(function(team){return periodEvents(team,periodIndex,overtime);});
+misses.forEach(function(miss){
+const defensiveIndex=teams.indexOf(miss.shootingTeam)===0?1:0;
+const reboundTeam=Math.random()<0.75?teams[defensiveIndex]:miss.shootingTeam;
+const rebounderIndex=choosePlayer(reboundTeam);
+if(rebounderIndex==null)return;
+const rebounder=reboundTeam.players[rebounderIndex];
+const targetPeriod=overtime?(rebounder.overtime||[])[periodIndex]:(rebounder.quarters||[])[periodIndex];
+if(!targetPeriod)return;
+rebounder.rebs=(Number(rebounder.rebs)||0)+1;
+targetPeriod.rebs=(Number(targetPeriod.rebs)||0)+1;
+});
+}
+const maxRegulation=Math.max.apply(null,teams.map(function(t){return Math.max(0,...(t.players||[]).map(function(p){return (p.quarters||[]).length;}));}));
+for(let q=0;q<maxRegulation;q++)resolvePeriod(q,false);
+const maxOT=Math.max.apply(null,teams.map(function(t){return Math.max(0,...(t.players||[]).map(function(p){return (p.overtime||[]).length;}));}));
+for(let q=0;q<maxOT;q++)resolvePeriod(q,true);
+teams.forEach(function(team){team.rebs=(team.players||[]).reduce(function(total,player){return total+(Number(player.rebs)||0);},0);});
+}
 function shoeCompanyHasActivePlayerDeal(company){
 const roster=state.roster||{
 }
@@ -12000,7 +12061,7 @@ A.players[i].pts+=ap;A.players[i].rebs+=ar;B.players[i].pts+=bp;B.players[i].reb
 A.players[i].overtime=(A.players[i].overtime||[]).concat([{pts:ap,rebs:ar,scoringEvents:oa.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
 B.players[i].overtime=(B.players[i].overtime||[]).concat([{pts:bp,rebs:br,scoringEvents:ob.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
 });A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);A.rebs=A.players.reduce((x,p)=>x+p.rebs,0);B.rebs=B.players.reduce((x,p)=>x+p.rebs,0)}
-maybeAddTeamGameAndOne(A);maybeAddTeamGameAndOne(B);
+maybeAddTeamGameAndOne(A);maybeAddTeamGameAndOne(B);resolveGameRebounds(A,B);
 A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);
 const winner=A.score>B.score?A:B,loser=A.score>B.score?B:A;const tvEligible=tvBroadcastingEligibleForSeason(state.year);return{
 A,B,winner,loser,ot,ticket:ticketRevenue(),shoeByCompany:Object.fromEntries(SHOES.map(s=>[s,shoeCompanyHasActivePlayerDeal(s)?shoeRevenue():0])),tvBroadcastingEligible:tvEligible,tvBaseRevenue:tvEligible?(die()+die())*10:0}
