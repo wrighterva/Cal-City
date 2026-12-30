@@ -1,4 +1,4 @@
-/* Cal City play engine — v5.8.493 three-point releases clear the arc with controlled depth.
+/* Cal City play engine — v5.8.494 drive finishes attack the rim and threes kick out.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
@@ -440,23 +440,28 @@ else if(i===handler){x=rimX-teamDir*355;y=farCornerY===505?430:244;}
 else{x=rimX-teamDir*300;y=farCornerY;}
 }
 }else if(playType==="driveAndKick"){
-/* THREE-PLAYER DRIVE AND KICK: handler attacks the gap, the scorer lifts
-  into a clean wing window, and the third player holds the weak-side corner. */
+/* DRIVE-AND-KICK ENDINGS ARE SHOT-SPECIFIC:
+   a three has the handler attack the paint and kick to the perimeter shooter;
+   a layup/dunk has the designated scorer attack the rim instead of settling
+   for a jumper while a teammate occupies the kick-out window. */
 var driveStartX=topX,driveFinishX=rimX-teamDir*105,kickSpotX=rimX-teamDir*385;
+var isPerimeterKick=play.shot==="three";
+var driver=isPerimeterKick?handler:shooter;
+var outlet=isPerimeterKick?shooter:handler;
 if(possessionPhase<.25){
 var driveSet=ease(possessionPhase/.25);
-if(i===handler){x=driveStartX;y=337;}
-else if(i===shooter){x=mix(rimX-teamDir*520,kickSpotX,driveSet);y=mix(farCornerY,wingY,driveSet);}
+if(i===driver){x=driveStartX;y=337;}
+else if(i===outlet){x=mix(rimX-teamDir*520,kickSpotX,driveSet);y=mix(farCornerY,wingY,driveSet);}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.66){
 var driveAttack=ease((possessionPhase-.25)/.41);
-if(i===handler){x=mix(driveStartX,driveFinishX,driveAttack);y=mix(337,337+(farCornerY===505?1:-1)*24,driveAttack);}
-else if(i===shooter){x=mix(kickSpotX,rimX-teamDir*355,driveAttack);y=wingY;}
+if(i===driver){x=mix(driveStartX,driveFinishX,driveAttack);y=mix(337,337+(farCornerY===505?1:-1)*24,driveAttack);}
+else if(i===outlet){x=mix(kickSpotX,rimX-teamDir*355,driveAttack);y=wingY;}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else{
-var driveKick=ease((possessionPhase-.66)/.34);
-if(i===handler){x=mix(driveFinishX,rimX-teamDir*145,driveKick);y=337;}
-else if(i===shooter){x=mix(rimX-teamDir*355,rimX-teamDir*390,driveKick);y=wingY;}
+var driveFinish=ease((possessionPhase-.66)/.34);
+if(i===driver){x=mix(driveFinishX,isPerimeterKick?rimX-teamDir*145:rimX-teamDir*42,driveFinish);y=337;}
+else if(i===outlet){x=mix(rimX-teamDir*355,isPerimeterKick?rimX-teamDir*390:kickSpotX,driveFinish);y=wingY;}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }
 }else if(playType==="backdoorCut"){
@@ -934,10 +939,7 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
       three; a pick-and-roll finish belongs at the rim, not at a perimeter
       spot inherited from a mismatched shot-location tag. */
    var playType=play.playType||"";
-   if(playType==="driveAndKick"&&play.shot!=="three"){
-     var kickSpot=shotSpotFor("jumper",play.location,hoopX,baseDir,releaseWingY);
-     setX=kickSpot.x;setY=kickSpot.y;
-   }else if(playType==="pickAndRoll"&&(play.shot==="layup"||play.shot==="dunk")){
+   if(playType==="pickAndRoll"&&(play.shot==="layup"||play.shot==="dunk")){
      setX=hoopX-baseDir*58;setY=337;
    }else if(play.shot==="layup"||play.shot==="dunk"){
      setX=hoopX-baseDir*58;setY=337;
