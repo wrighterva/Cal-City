@@ -27007,12 +27007,13 @@ drawRimForeground(bx,by,play,actionPhase,teamDir);
 var labels={possession:"POSSESSION",rebound:"REBOUND",turnover:"TURNOVER • CHANGE OF POSSESSION",overtime:"FINAL WHISTLE"};
 if(play&&play.kind==="possession"){
 var playLabels={pickAndRoll:"PICK • ROLL • FINISH",giveAndGo:"PASS • CUT • RETURN",offBallScreen:"SCREEN • CURL • THREE",hornsMotion:"HORNS • READ • ATTACK",fiveOutMotion:"FIVE OUT • SPACE • DRIVE",postUpKick:"POST UP • KICK OUT",driveAndKick:"DRIVE • DRAW • KICK",backdoorCut:"BACKDOOR • CUT • FINISH"};
-if(play.andOne&&play.scoringType==="freeThrow")labels.possession="AND-1 • ONE FREE THROW";
+if(play.blocked)labels.possession="SHOT BLOCKED • DEFENSIVE STOP";
+else if(play.andOne&&play.scoringType==="freeThrow")labels.possession="AND-1 • ONE FREE THROW";
 else if(play.andOne&&play.scoringType==="fieldGoal")labels.possession="AND-1 • BASKET + FOUL";
 else if(play.scoringType==="freeThrow")labels.possession="FREE THROW";
 else labels.possession=playLabels[play.playType]||"SET PLAY • EXECUTE";
 }
-var label=play?(labels[play.kind]||String(play.kind).toUpperCase().replace(/([A-Z])/g," $1")):"HALF-COURT SET";
+var label=play?(play.kind==="turnover"&&play.stolen?"STEAL • CHANGE OF POSSESSION":(labels[play.kind]||String(play.kind).toUpperCase().replace(/([A-Z])/g," $1"))):"HALF-COURT SET";
 rect(345,570,510,29,"#101827dd");text(label,600,590,14,"#fff0d4","center");
 }
 /* Removed the lower-arena CAL CITY BASKETBALL watermark to clear the future fan seating area. */
