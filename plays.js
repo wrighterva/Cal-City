@@ -1,4 +1,4 @@
-/* Cal City play engine — v5.8.489 shot-aware perimeter and curl positioning.
+/* Cal City play engine — v5.8.490 dedicated screen-curve three perimeter positioning.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
