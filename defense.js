@@ -87,7 +87,7 @@ function resolveGameDefense(teamA,teamB,options){
     ["quarters","overtime"].forEach(function(bucket){
      (player[bucket]||[]).forEach(function(period){
       ["steals","blocks","turnovers"].forEach(function(key){period[key]=0;});
-      (period.scoringEvents||[]).forEach(function(event){if(event&&event.type==="fieldGoal")event.defenseResolved=false;});
+      (period.scoringEvents||[]).forEach(function(event){if(event&&event.type==="fieldGoal")event.defenseResolved=false;});\n      (period.defensiveEvents||[]).forEach(function(event){if(event&&event.type==="ballHandling")event.defenseResolved=false;});
      });
     });
    });
@@ -100,6 +100,38 @@ function resolveGameDefense(teamA,teamB,options){
     var periods=overtime?(shooter.overtime||[]):(shooter.quarters||[]);
     var period=periods[periodIndex];
     if(!period||!Array.isArray(period.scoringEvents))return;
+    /* Steals and ordinary turnovers belong to explicit ball-handling
+       opportunities, never to a field-goal attempt. The game generator can
+       populate period.defensiveEvents without polluting the scoring stream. */
+    var defensiveEvents=Array.isArray(period.defensiveEvents)?period.defensiveEvents:[];
+    defensiveEvents.forEach(function(event){
+     if(!event||event.type!=="ballHandling")return;
+     if(options.onlyEvent&&event!==options.onlyEvent)return;
+     if(event.defenseResolved===true)return;
+     event.defenseResolved=true;
+     var defender=chooseDefender(defense,shooterIndex,event);
+     if(!defender)return;
+     var defenderIndex=(defense.players||[]).indexOf(defender);
+     var stealBonus=awardBonus(awards,"Steals Title",defender.name);
+     if(Math.random()<weightedChance(0.025,stealBonus)){
+      event.stolen=true;event.outcome="steal";
+      event.stolenBy=defender.name;event.stolenByIndex=defenderIndex;
+      shooter.turnovers=(Number(shooter.turnovers)||0)+1;
+      period.turnovers=(Number(period.turnovers)||0)+1;
+      defender.steals=(Number(defender.steals)||0)+1;
+      var dp=(defender[overtime?"overtime":"quarters"]||[])[periodIndex];
+      if(dp)dp.steals=(Number(dp.steals)||0)+1;
+      totals.steals++;totals.turnovers++;
+      return;
+     }
+     if(Math.random()<0.012){
+      event.turnover=true;event.outcome="turnover";
+      event.turnoverBy=defender.name;event.turnoverByIndex=defenderIndex;
+      shooter.turnovers=(Number(shooter.turnovers)||0)+1;
+      period.turnovers=(Number(period.turnovers)||0)+1;
+      totals.turnovers++;
+     }
+    });
     for(var i=0;i<period.scoringEvents.length;i++){
      var event=period.scoringEvents[i];
      if(!event||event.type!=="fieldGoal")continue;
@@ -107,31 +139,6 @@ function resolveGameDefense(teamA,teamB,options){
      if(event.defenseResolved===true)continue;
      event.defenseResolved=true;
      var defender=chooseDefender(defense,shooterIndex,event);
-     if(!defender)continue;
-     var stealBonus=awardBonus(awards,"Steals Title",defender.name);
-     if(Math.random()<weightedChance(0.025,stealBonus)){
-      removeAttempt(shooter,period,event,i,"steal");
-      event.stolenBy=defender.name;
-      event.stolenByIndex=(defense.players||[]).indexOf(defender);
-      shooter.turnovers=(Number(shooter.turnovers)||0)+1;
-      period.turnovers=(Number(period.turnovers)||0)+1;
-      defender.steals=(Number(defender.steals)||0)+1;
-      var dp=(defender[overtime?"overtime":"quarters"]||[])[periodIndex];
-      if(dp)dp.steals=(Number(dp.steals)||0)+1;
-      totals.steals++;totals.turnovers++;
-      continue;
-     }
-     // Non-steal offensive mistakes are separate turnovers, never steals.
-     if(Math.random()<0.012){
-      removeAttempt(shooter,period,event,i,"turnover");
-      event.turnoverBy=defender.name;
-      event.turnoverByIndex=(defense.players||[]).indexOf(defender);
-      shooter.turnovers=(Number(shooter.turnovers)||0)+1;
-      period.turnovers=(Number(period.turnovers)||0)+1;
-      totals.turnovers++;
-      continue;
-     }
-     defender=chooseDefender(defense,shooterIndex,event);
      if(!defender)continue;
      var blockBonus=awardBonus(awards,"Blocks Title",defender.name);
      if(Math.random()<weightedChance(0.018,blockBonus)){
@@ -143,9 +150,9 @@ function resolveGameDefense(teamA,teamB,options){
        period.fgm=Math.max(0,(Number(period.fgm)||0)-1);
        if(three){shooter.tpm=Math.max(0,(Number(shooter.tpm)||0)-1);period.tpm=Math.max(0,(Number(period.tpm)||0)-1);}
       }
-      // A blocked And-1 cancels its paired bonus free throw as well.
       removeAndOneFreeThrow(shooter,period,event);
       event.made=false;event.points=0;event.blocked=true;event.blockedBy=defender.name;
+      event.blockedByIndex=(defense.players||[]).indexOf(defender);
       defender.blocks=(Number(defender.blocks)||0)+1;
       var bp=(defender[overtime?"overtime":"quarters"]||[])[periodIndex];
       if(bp)bp.blocks=(Number(bp.blocks)||0)+1;
