@@ -254,7 +254,7 @@ test("quarter scoring events are scheduled toward each player's generated scorin
  const api=engine(),g=game();
  g.teams[0].players.forEach((p,i)=>p.quarters=[{scoringEvents:Array.from({length:[4,2,1][i]},()=>({type:"fieldGoal",shot:"jumper",points:2,made:true}))}]);
  const built=api.buildPlays(g).filter(e=>e.team===0&&e.kind==="possession");
- assert.deepEqual(built.slice(0,3).map(e=>e.player),[0,1,2],
+ assert.deepEqual(Array.from(built.slice(0,3),e=>e.player),[0,1,2],
   "players with less progress toward their own generated totals should get earlier opportunities");
  assert.deepEqual(g.teams[0].players.map(p=>p.quarters[0].scoringEvents.reduce((n,e)=>n+e.points,0)),[8,4,2],
   "the scheduling layer must not move or rewrite official scoring events");
