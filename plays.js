@@ -402,16 +402,16 @@ else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.53){
 var curl=ease((possessionPhase-.25)/.28);
 if(i===shooter){x=mix(shooterStartX,catchX,curl);y=mix(farCornerY,wingY,curl);}
-else if(i===screener){x=screenSpotX;y=wingY+14+10*curl;}
+else if(i===screener){x=screenSpotX;y=wingY+14+20*curl;}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.78){
 var receive=ease((possessionPhase-.53)/.25);
 if(i===shooter){x=mix(catchX,catchX,receive);y=mix(wingY,catchY,receive);}
-else if(i===screener){x=mix(screenSpotX,screenSpotX-teamDir*35,receive);y=mix(wingY+14,wingY+24,receive);}
+else if(i===screener){x=mix(screenSpotX,screenSpotX-teamDir*35,receive);y=mix(wingY+34,wingY+44,receive);}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else{
 x=i===shooter?catchX:(i===screener?screenSpotX-teamDir*35:rimX-teamDir*115);
-y=i===shooter?catchY:(i===screener?wingY+24:nearCornerY);
+y=i===shooter?catchY:(i===screener?wingY+44:nearCornerY);
 }
 }else if(playType==="giveAndGo"){
 /* MOTION / GIVE-AND-GO: pass to the wing, make a sharp basket cut,
