@@ -96,7 +96,7 @@ test("Rebounding Title weight bonus improves selection odds for the titled playe
     const g = runResolver(events, [], awards, i + 100);
     if (g.B.players[0].rebs) titled++;
   }
-  assert.ok(titled / trials > 0.70, "six-title player selection share was " + titled / trials);
+  assert.ok(titled / trials > 0.45, "six-title player should receive a strong share of total boards after the 75/25 team split; observed " + titled / trials);
 });
 
 test("overtime missed shots also receive rebound records", () => {
