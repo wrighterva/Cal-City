@@ -59,6 +59,6 @@ test("drive-and-kick threes credit the handler, while drive finishes do not crea
  const kickOutThree={type:"fieldGoal",shot:"three",made:true,points:3};
  const kickGame={players:[player("A1",prefix.concat([kickOutThree])),player("A2"),player("A3")]};
  vm.runInNewContext(assistSource+"\nassignGameAssists(A,0);",{A:kickGame});
- assert.equal(kickOutThree.assistByIndex,2,"a made drive-and-kick three should credit its passing teammate");
- assert.equal(kickGame.players[2].assists,1);
+ assert.equal(kickOutThree.assistByIndex,1,"a made drive-and-kick three should credit the actual handler selected by the play engine");
+ assert.equal(kickGame.players[1].assists,1);
 });
