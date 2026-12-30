@@ -274,3 +274,37 @@ test("screeners hold a staggered planted body position while the shooter curls a
  const set=api.formations(game(),1000,.5,p,.70).find(a=>a.ti===0&&a.index===p.player);
  assert.ok(dist(release,set)<0.001,"the shooter must remain planted through the release");
 });
+
+
+test("made baskets insert a visual inbound for the opponent without changing scoring totals",()=>{
+ const api=engine(),g=game();
+ g.teams[0].players[0].quarters=[{scoringEvents:[{type:"fieldGoal",shot:"jumper",points:2,made:true}]}];
+ const events=api.buildPlays(g);
+ const score=events.find(e=>e.kind==="possession"&&e.team===0);
+ const inbound=events.find(e=>e.kind==="inbound");
+ assert.ok(score&&inbound,"a made basket should be followed by an inbound transition");
+ assert.equal(inbound.team,1,"the team that conceded the basket should inbound");
+ assert.equal(inbound.receiverTarget,1,"the receiver should be a different player from the inbounder");
+ assert.equal(inbound.scoredByTeam,0);
+ assert.equal(g.teams[0].players[0].quarters[0].scoringEvents[0].points,2,
+  "visual inbound must not rewrite official scoring");
+});
+
+test("two-shot free throws create one inbound only after the final made attempt",()=>{
+ const api=engine(),g=game();
+ g.teams[0].players[0].quarters=[{scoringEvents:[
+  {type:"freeThrow",shot:"freeThrow",points:1,made:true,attempt:1,trip:"trip-a"},
+  {type:"freeThrow",shot:"freeThrow",points:1,made:true,attempt:2,trip:"trip-a"}
+ ]}];
+ const events=api.buildPlays(g);
+ const inbounds=events.filter(e=>e.kind==="inbound");
+ assert.equal(inbounds.length,1,"the first made attempt must not trigger an inbound");
+ assert.equal(inbounds[0].scoredSequence,1,"the inbound must follow the final free throw");
+});
+
+test("inbound pass targets the receiver's moving catch point",()=>{
+ const html=fs.readFileSync("index.html","utf8");
+ assert.match(html,/var catchX=inboundCourt\+\(-inboundDir\)\*42/);
+ assert.match(html,/bx=inboundBase\+\(catchX-inboundBase\)\*passEase/);
+ assert.match(html,/by=390\+\(catchY-390\)\*passEase/);
+});
