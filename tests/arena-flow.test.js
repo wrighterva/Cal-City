@@ -69,6 +69,66 @@ test("arena renderer shows a catch and planted set before starting the shooting 
  assert.match(html,/a===active&&actorAction!=="setShot"/);
 });
 
+test("three-point shots select perimeter-safe plays and never use drive-to-rim choreography",()=>{
+ const api=engine();
+ const allowed=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"];
+ const g=game();
+ g.teams[0].players[0].quarters=[{scoringEvents:Array.from({length:12},()=>({shot:"three",points:3,made:true,location:"topKey"}))}];
+ const built=api.buildPlays(g).filter(e=>e.team===0&&e.player===0&&e.kind==="possession");
+ assert.equal(built.length,12,"all recorded three-point events should become plays");
+ assert.deepEqual(Array.from(new Set(built.map(e=>e.playType))).sort(),allowed.slice().sort(),
+  "three-point events should rotate only through perimeter-safe actions");
+});
+test("curl threes stay outside the arc through the catch, set, and release",()=>{
+ const api=engine();
+ for(const team of [0,1]){
+  for(const location of ["topKey","leftWing","rightWing","leftCorner","rightCorner"]){
+   const p=play({shot:"three",playType:"offBallScreen",location,team,handler:1,screener:2,q:0});
+   for(const phase of [.30,.45,.55,.64,.70,.78,.94]){
+    const shooter=api.formations(game(),1000,.5,p,phase).find(a=>a.ti===team&&a.index===0);
+    const rimX=team===0?1075:125;
+    assert.ok(Math.hypot(rimX-shooter.x,337-shooter.y)>=270,
+     "curl three must stay outside the arc at "+location+" phase "+phase);
+   }
+  }
+ }
+});
+test("every perimeter play type releases a three outside the arc",()=>{
+ const api=engine();
+ for(const team of [0,1]){
+  for(const playType of ["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"]){
+   const p=play({shot:"three",playType,location:"topKey",team,handler:1,screener:2,q:0});
+   for(const phase of [.70,.78,.94]){
+    const shooter=api.formations(game(),1000,.5,p,phase).find(a=>a.ti===team&&a.index===0);
+    const rimX=team===0?1075:125;
+    assert.ok(Math.hypot(rimX-shooter.x,337-shooter.y)>=270,
+     playType+" must release a three outside the arc for team "+team+" at "+phase);
+   }
+  }
+ }
+});
+test("curl jumpers settle at mid-range while screens remain in the play",()=>{
+ const api=engine();
+ const p=play({shot:"jumper",playType:"offBallScreen",location:"leftMid",handler:1,screener:2});
+ const setup=api.formations(game(),1000,.5,p,.42);
+ const set=api.formations(game(),1000,.5,p,.70);
+ const release=api.formations(game(),1000,.5,p,.94);
+ const shooterAtSet=set.find(a=>a.ti===0&&a.index===0);
+ const shooterAtRelease=release.find(a=>a.ti===0&&a.index===0);
+ const screener=setup.find(a=>a.ti===0&&a.index===2);
+ assert.ok(Math.abs(1075-shooterAtSet.x)>=175&&Math.abs(1075-shooterAtSet.x)<=270,
+  "curl jumper should settle in the mid-range, not at the rim or behind the three-point line");
+ assert.ok(dist(shooterAtSet,shooterAtRelease)<0.001,"mid-range shooter must stay planted through release");
+ assert.ok(screener&&Math.abs(1075-screener.x)<700,"screen action must remain active during the curl");
+});
+test("drive and cut actions remain available for rim finishes",()=>{
+ const api=engine();
+ const drive=play({shot:"layup",playType:"backdoorCut",handler:1,screener:2});
+ const before=api.formations(game(),1000,.5,drive,.38).find(a=>a.ti===0&&a.index===0);
+ const finish=api.formations(game(),1000,.5,drive,.94).find(a=>a.ti===0&&a.index===0);
+ assert.ok(Math.abs(1075-finish.x)<Math.abs(1075-before.x),"backdoor cutter should still attack the rim on a layup");
+});
+
 test("official box score uses compact player column and equal-width stat columns",()=>{
  const html=fs.readFileSync("index.html","utf8");
  assert.match(html,/#ccArenaBoxScore table\{\s*width:520px;\s*min-width:520px;/);
