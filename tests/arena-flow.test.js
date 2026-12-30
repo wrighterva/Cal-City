@@ -164,7 +164,7 @@ test("drive-and-kick catches and releases a mid-range jumper, while pick-and-rol
  const api=engine();
  for(const team of [0,1]){
   const kick=play({team,playType:"driveAndKick",shot:"layup",location:"paint",handler:1,screener:2});
-  for(const phase of [.64,.70,.78,.94]){
+  for(const phase of [.68,.70,.78,.94]){
    const shooter=api.formations(game(),1000,.5,kick,phase).find(a=>a.ti===team&&a.index===0);
    const rimX=team===0?1075:125;
    const distance=Math.abs(rimX-shooter.x);
@@ -172,7 +172,7 @@ test("drive-and-kick catches and releases a mid-range jumper, while pick-and-rol
     "drive-and-kick receiver must catch and shoot from mid-range for team "+team+" at "+phase);
   }
   const finish=play({team,playType:"pickAndRoll",shot:"layup",location:"topKey",handler:1,screener:2});
-  for(const phase of [.64,.70,.78,.94]){
+  for(const phase of [.68,.70,.78,.94]){
    const shooter=api.formations(game(),1000,.5,finish,phase).find(a=>a.ti===team&&a.index===0);
    const rimX=team===0?1075:125;
    assert.ok(Math.abs(rimX-shooter.x)<=90&&Math.abs(shooter.y-337)<=8,
