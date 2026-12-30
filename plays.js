@@ -1,4 +1,4 @@
-/* Cal City play engine
+/* Cal City play engine — v5.8.487 catch-and-set presentation timing.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
