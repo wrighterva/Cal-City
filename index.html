@@ -25855,7 +25855,8 @@ var hash=2166136261;for(var hi=0;hi<identity.length;hi++){hash^=identity.charCod
 var seed=(hash>>>0)/4294967295*1000;
 var appearance=p.visualAppearance||{};
 var phase=frame/500+seed,gait=Math.sin(phase*2.1);
-var stride=gait*(active?7:5),bob=Math.abs(Math.sin(phase*1.05))*1.2;
+var locomotion=active||kind==="run"||kind==="bringUp"||kind==="useScreen"||kind==="cut"||kind==="dribble"||kind==="drive"||kind==="defend"||kind==="contest"||kind==="rebound";
+var stride=gait*(locomotion?10:1.8),bob=Math.abs(Math.sin(phase*1.05))*(locomotion?2.1:.45);
 /* v5.8.426: give the original procedural athletes a clearer opposing arm
  swing during movement; action-specific pass, shot, rebound and dribble
  poses below still take priority. */
@@ -26591,6 +26592,9 @@ if(a===handler)actorAction=stage<.25?"bringUp":stage<.49?"useScreen":stage<.69?"
 if(a===screener&&stage>=.25&&stage<.69)actorAction="screen";
 if(a===shooter&&stage>=(play.scoringType==="freeThrow"?.50:.49))actorAction=play.scoringType==="freeThrow"?"freeThrow":(stage<.69?"cut":play.shot);
 if(a.ti!==play.team)actorAction=stage>.78?"contest":"defend";
+/* Keep off-ball players visibly jogging through the possession instead of
+   dropping into an idle pose while their court coordinates continue moving. */
+if(!actorAction&&play.scoringType!=="freeThrow"&&stage<.69)actorAction="run";
 }
 else if(play&&play.kind==="rebound"&&a.ti===play.team){
 if(a.index===play.player)actorAction=actionPhase<.22?"rebound":(actionPhase<.43?"reboundCatch":(play.outletMode==="pass"?"pass":"dribble"));
