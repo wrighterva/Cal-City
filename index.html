@@ -12136,7 +12136,10 @@ players.forEach((shooter,shooterIndex)=>{
     if(!event||event.type!=="fieldGoal"||event.made!==true||event.syntheticSecondChance)return;
     const playIndex=sequence+periodIndex+teamIndex;
     const playType=(event.shot==="layup"&&playIndex%4===0)?"isoDrive":playTypes[playIndex%playTypes.length];
-    if(playType==="isoDrive")return;
+    /* A drive-and-kick three is assisted by the handler who penetrates
+       and delivers the kick-out. A drive-ending layup/dunk is the scorer's
+       own rim attack, not a kick-out pass, so it earns no assist here. */
+    if(playType==="isoDrive"||(playType==="driveAndKick"&&event.shot!=="three"))return;
     const candidates=players.map((p,i)=>i).filter(i=>i!==shooterIndex);
     if(!candidates.length)return;
     const passerIndex=candidates[(sequence+periodIndex+teamIndex)%candidates.length];
