@@ -123,8 +123,18 @@ test("stolen attempts remain in the event stream for replay but do not create re
  const d=load(()=>0),a={team:"A",players:[player("A1",[{type:"fieldGoal",shot:"layup",made:true,points:2}])]},b={team:"B",players:[player("B1",[])]};
  d.resolveGameDefense(a,b,{awards:[]});
  const ev=a.players[0].quarters[0].scoringEvents[0];
- assert.equal(ev.cancelled,true);assert.equal(ev.stolen,true);assert.equal(ev.points,0);
+ assert.equal(ev.cancelled,true);assert.equal(ev.stolen,true);assert.equal(ev.points,0);assert.equal(a.players[0].pts,0);assert.equal(a.players[0].quarters[0].pts,0);
  assert.equal(a.players[0].quarters[0].scoringEvents.length,1);
  const html=fs.readFileSync("index.html","utf8");
  assert.ok(html.includes("ev.cancelled===true"));
+});
+
+test("play timeline retains a turnover without creating a rebound",()=>{
+ const context={window:{}};vm.runInNewContext(fs.readFileSync("plays.js","utf8"),context);
+ const p=(events)=>({quarters:[{scoringEvents:events,reboundEvents:[]}],overtime:[]});
+ const data={teams:[{players:[p([{type:"fieldGoal",shot:"layup",made:false,points:0,cancelled:true,stolen:true,stolenBy:"B1",stolenByIndex:0}])]}, {players:[p([])]}]};
+ const events=context.window.CalCityPlays.buildPlays(data);
+ assert.equal(events.filter(e=>e.kind==="turnover").length,1);
+ assert.equal(events.filter(e=>e.kind==="rebound").length,0);
+ assert.equal(events.find(e=>e.kind==="turnover").stolenBy,"B1");
 });
