@@ -13,7 +13,9 @@ data.teams.forEach(function(team,ti){
 var quarter=(p.quarters||[])[q]||{},events=Array.isArray(quarter.scoringEvents)?quarter.scoringEvents:[];
 events.forEach(function(ev,seq){
 if(ev&&ev.syntheticSecondChance)return;
+if(!ev)return;
 queues[ti].push({player:pi,shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,
+cancelled:ev.cancelled===true,stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,turnoverBy:ev.turnoverBy||null,
 scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
 andOne:!!ev.andOne,andOneId:ev.andOneId||null,blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,
 defenderIndex:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
@@ -35,8 +37,9 @@ var playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutM
   the set. The playbook is not randomly selected. */
 var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
 ?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
-quarterEvents.push({team:ti,player:shooter,kind:"possession",shot:basket.shot,points:basket.points,
-made:basket.made,scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
+quarterEvents.push({team:ti,player:shooter,kind:basket.cancelled?"turnover":"possession",shot:basket.shot,points:basket.points,
+made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:basket.stolenBy||null,turnoverBy:basket.turnoverBy||null,
+scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
 andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,
 assistByIndex:basket.assistByIndex,assistBy:basket.assistBy||null,
 location:basket.location,handler:(Number.isInteger(basket.assistByIndex)?basket.assistByIndex:(playType==="isoDrive"?shooter:handler)),screener:screener,target:shooter,
@@ -92,6 +95,8 @@ if(ev.kind==="rebound"){
 /* Only a defensive rebound starts a transition break. An offensive
   rebound must outlet the ball and flow into a fresh half-court set. */
 pendingFastBreakTeam=ev.team!==ev.shotTeam?ev.team:null;
+}else if(ev.kind==="turnover"){
+pendingFastBreakTeam=1-ev.team;
 }else if(ev.kind==="possession"){
 if(pendingFastBreakTeam===ev.team){
 ev.fastBreak=true;
