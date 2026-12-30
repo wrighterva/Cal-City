@@ -87,7 +87,8 @@ function resolveGameDefense(teamA,teamB,options){
     ["quarters","overtime"].forEach(function(bucket){
      (player[bucket]||[]).forEach(function(period){
       ["steals","blocks","turnovers"].forEach(function(key){period[key]=0;});
-      (period.scoringEvents||[]).forEach(function(event){if(event&&event.type==="fieldGoal")event.defenseResolved=false;});\n      (period.defensiveEvents||[]).forEach(function(event){if(event&&event.type==="ballHandling")event.defenseResolved=false;});
+      (period.scoringEvents||[]).forEach(function(event){if(event&&event.type==="fieldGoal")event.defenseResolved=false;});
+      (period.defensiveEvents||[]).forEach(function(event){if(event&&event.type==="ballHandling")event.defenseResolved=false;});
      });
     });
    });
