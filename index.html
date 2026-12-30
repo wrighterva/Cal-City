@@ -26065,7 +26065,7 @@ var hash=2166136261;for(var hi=0;hi<identity.length;hi++){hash^=identity.charCod
 var seed=(hash>>>0)/4294967295*1000;
 var appearance=p.visualAppearance||{};
 var phase=frame/500+seed,gait=Math.sin(phase*2.1);
-var locomotion=active||kind==="run"||kind==="bringUp"||kind==="useScreen"||kind==="cut"||kind==="dribble"||kind==="drive"||kind==="defend"||kind==="contest"||kind==="rebound";
+var locomotion=active||kind==="run"||kind==="bringUp"||kind==="useScreen"||kind==="cut"||kind==="dribble"||kind==="drive"||kind==="defend"||kind==="contest"||kind==="rebound"||kind==="block"||kind==="steal";
 var stride=gait*(locomotion?10:1.8),bob=Math.abs(Math.sin(phase*1.05))*(locomotion?2.1:.45);
 /* v5.8.426: give the original procedural athletes a clearer opposing arm
  swing during movement; action-specific pass, shot, rebound and dribble
@@ -26094,7 +26094,7 @@ var dribbleVariant=Math.floor(seed*977)%2; /* 0 = control dribble, 1 = crossover
 var shotStart=kind==="freeThrow"?.50:.69;
 var shotPhase=shooting?Math.max(0,Math.min(1,(rawPhase-shotStart)/(1-shotStart))):0;
 var shotJumpHeight=(kind==="layup"||kind==="dunk")?19:(shotStyleVariant===1?5:13);
-var jump=active&&(shooting||kind==="jumpBall"||kind==="tipBall")?Math.sin((shooting?shotPhase:rawPhase)*Math.PI)*(shooting?shotJumpHeight:24):0;
+var jump=active&&(shooting||kind==="jumpBall"||kind==="tipBall"||kind==="block")?Math.sin((shooting?shotPhase:rawPhase)*Math.PI)*(shooting?shotJumpHeight:(kind==="block"?27:24)):0;
 var dribble=kind==="dribble"||kind==="drive"||kind==="bringUp"||kind==="useScreen";
 var baseX=Math.round(x),baseY=Math.round(y+bob-jump);
 ctx.save();ctx.translate(baseX,baseY);ctx.scale(widthScale,heightScale);x=0;y=0;
@@ -26200,6 +26200,26 @@ directionalArmPose=true;
  arm stays lowered beside the body for balance. */
 rightEl={x:x+dir*20,y:y-48};rightHand={x:x+dir*25,y:y-75};
 leftEl={x:x-dir*18,y:y-13};leftHand={x:x-dir*19,y:y+2};
+}
+else if(kind==="block"){
+directionalArmPose=true;
+/* Timed defensive swat: load, explode upward with the near hand, then
+   recoil into a balanced landing. The pose is only selected for an
+   officially recorded blocked shot and its credited defender. */
+var blockLift=Math.max(0,Math.min(1,(rawPhase-.12)/.58));
+var blockReach=Math.sin(blockLift*Math.PI*.5);
+rightEl={x:x+dir*(18+blockReach*5),y:y-34-blockReach*13};
+rightHand={x:x+dir*(23+blockReach*8),y:y-48-blockReach*35};
+leftEl={x:x-dir*17,y:y-25};leftHand={x:x-dir*24,y:y-12};
+}
+else if(kind==="steal"){
+directionalArmPose=true;
+/* Quick reach across the dribble lane, then pull the ball into the body. */
+var stealReach=Math.max(0,Math.min(1,(rawPhase-.12)/.48));
+var stealRecover=Math.max(0,Math.min(1,(rawPhase-.60)/.40));
+rightEl={x:x+dir*(14+stealReach*13-stealRecover*7),y:y-20-stealReach*7+stealRecover*8};
+rightHand={x:x+dir*(22+stealReach*22-stealRecover*18),y:y-7-stealReach*13+stealRecover*8};
+leftEl={x:x-dir*17,y:y-20};leftHand={x:x-dir*23,y:y-8};
 }
 else if(kind==="drive"||kind==="dunk"){
 directionalArmPose=true;
@@ -26801,7 +26821,11 @@ var stage=actionPhase;
 if(a===handler)actorAction=stage<.25?"bringUp":stage<.49?"useScreen":stage<.69?"pass":"";
 if(a===screener&&stage>=.25&&stage<.69)actorAction="screen";
 if(a===shooter&&stage>=(play.scoringType==="freeThrow"?.50:.49))actorAction=play.scoringType==="freeThrow"?"freeThrow":(stage<.69?"cut":play.shot);
-if(a.ti!==play.team)actorAction=stage>.78?"contest":"defend";
+if(a.ti!==play.team){
+var creditedBlocker=Number.isInteger(play.defenderIndex)?play.defenderIndex:play.defender;
+var isRecordedBlock=play.blocked===true&&a.index===creditedBlocker;
+actorAction=isRecordedBlock?"block":(stage>.78?"contest":"defend");
+}
 /* Keep off-ball players visibly jogging through the possession instead of
    dropping into an idle pose while their court coordinates continue moving. */
 if(!actorAction&&play.scoringType!=="freeThrow"&&stage<.69)actorAction="run";
@@ -26809,8 +26833,8 @@ if(!actorAction&&play.scoringType!=="freeThrow"&&stage<.69)actorAction="run";
 else if(play&&play.kind==="turnover"){
 var defenderIndex=Number.isInteger(play.stolenByIndex)?play.stolenByIndex:(Number.isInteger(play.turnoverByIndex)?play.turnoverByIndex:play.defender);
 var isStealDefender=a.ti!==play.team&&a.index===defenderIndex;
-if(isStealDefender)actorAction=actionPhase<.55?"defend":"run";
-else if(a.ti===play.team&&a.index===play.player)actorAction=actionPhase<.55?"dribble":"run";
+if(isStealDefender)actorAction=play.stolen?"steal":(actionPhase<.55?"defend":"run");
+else if(a.ti===play.team&&a.index===play.player)actorAction=play.stolen?(actionPhase<.55?"dribble":"run"):(actionPhase<.55?"dribble":"run");
 else if(a.ti!==play.team)actorAction="defend";
 else actorAction="run";
 }
@@ -26889,7 +26913,22 @@ var startX=shooterActor.x+teamDir*13,startY=shooterActor.y-42;
 bx=startX+(hoopX-startX)*shotEase;
 var arcHeight=play.shot==="freeThrow"?112:(play.shot==="three"?168:132);
 by=startY+(hoopY-startY)*shotEase-arcHeight*Math.sin(shotEase*Math.PI);
-if(phase>.92){
+if(play.blocked){
+/* The official block interrupts the shot flight. The ball visibly snaps
+   away from the credited defender's hand and caroms into open court;
+   this is presentation-only and does not alter the recorded rebound. */
+var blockDefIndex=Number.isInteger(play.defenderIndex)?play.defenderIndex:play.defender;
+var blockDefender=actors.find(function(a){return a.ti!==play.team&&a.index===blockDefIndex;})||actors.find(function(a){return a.ti!==play.team;})||active;
+var blockT=Math.max(0,Math.min(1,(phase-.77)/.19));
+var blockEase=blockT*blockT*(3-2*blockT);
+var blockStartX=startX+(hoopX-startX)*Math.min(1,(.77-.69)/.23);
+var blockStartY=startY+(hoopY-startY)*Math.min(1,(.77-.69)/.23)-arcHeight*Math.sin(Math.min(1,(.77-.69)/.23)*Math.PI);
+var blockEndX=blockDefender.x-teamDir*18;
+var blockEndY=blockDefender.y-58;
+if(phase<.86){bx=blockStartX+(blockEndX-blockStartX)*blockEase;by=blockStartY+(blockEndY-blockStartY)*blockEase-20*Math.sin(blockT*Math.PI);}
+else{var ricochet=Math.min(1,(phase-.86)/.06);bx=blockEndX-teamDir*(ricochet*92);by=blockEndY+ricochet*78-24*Math.sin(ricochet*Math.PI);}
+}
+if(phase>.92&&!play.blocked){
 var drop=Math.max(0,Math.min(1,(phase-.92)/.08));
 if(play.made){
 bx=hoopX-teamDir*2;
