@@ -159,7 +159,7 @@ reboundPlayers:[{team:rt,player:rp}],shotTeam:miss.team,shotPlayer:miss.player,s
 shotStyle:miss.shot||"layup",shotLocation:miss.location||"paint",shotQ:3,overtime:true,overtimePeriod:oi+1,
 outletTarget:(rp+1+Number(miss.sequence||0)%2)%Math.max(1,data.teams[rt].players.length),
 outletMode:rt===miss.team?"pass":"dribble",
-outletX:rt===miss.team?600+((miss.team===0?1:-1))*70:null,
+outletX:rt===miss.team?600-((miss.team===0?1:-1))*70:null,
 reboundDefender:(Number(miss.sequence||0)+oi+miss.team)%Math.max(1,data.teams[1-miss.team].players.length)});
 var follow=record.secondChance;
 if(!follow)return;
