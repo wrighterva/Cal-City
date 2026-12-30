@@ -8,7 +8,7 @@
    never inherit a drive/cut-to-rim set; those remain available for finishes. */
 function choosePlayType(shot,sequence,period,teamIndex){
 var base=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];
-var perimeter=["screenCurveThree","pickAndRoll","driveAndKick","fiveOutMotion"];
+var perimeter=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"];
 if(shot==="three")return perimeter[(sequence+period+teamIndex)%perimeter.length];
 if(shot==="jumper")return "offBallScreen";
 return shot==="layup"&&(sequence+period+teamIndex)%4===0
@@ -343,7 +343,7 @@ if(i===handler){x=mix(rimX-teamDir*190,rimX-teamDir*90,pnrFinish);y=337;}
 else if(i===screener){x=mix(rollX,rimX-teamDir*48,pnrFinish);y=mix(337+(farCornerY===505?1:-1)*28,337,pnrFinish);}
 else{x=pnrSlotX;y=farCornerY===505?455:219;}
 }
-}else if(playType==="screenCurveThree"){
+}else if(playType==="screenCurveThree"||(playType==="offBallScreen"&&play.shot==="three")){
 /* SCREEN-CURVE THREE: the designated shooter curls around an outside
    screen, receives the pass on the perimeter, and stays planted there.
    This action never sends the shooter through the paint or toward the rim. */
