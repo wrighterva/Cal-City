@@ -937,6 +937,28 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>.32){
    }
  }
 }
+/* v5.8.495 — Kick-outs go to the teammate with the clearest passing window.
+   Compare the nearest defender to each eligible perimeter teammate and
+   penalize crowded lanes; the handler is never considered as the receiver. */
+if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&
+   (play.playType==="driveAndKick"||play.playType==="postUpKick")&&
+   (play.shot==="three"||play.shot==="jumper")&&phase>=.42&&!play.kickoutTargetSelected){
+ var kickCandidates=result.filter(function(a){return a.ti===play.team&&a.index!==play.handler;});
+ var kickDefenders=result.filter(function(a){return a.ti!==play.team;});
+ var bestKick=null,bestOpenScore=-Infinity;
+ kickCandidates.forEach(function(candidate){
+   var nearest=Infinity,nearby=0;
+   kickDefenders.forEach(function(defender){
+     var dx=defender.x-candidate.x,dy=defender.y-candidate.y;
+     var distance=Math.sqrt(dx*dx+dy*dy);
+     if(distance<nearest)nearest=distance;
+     if(distance<170)nearby++;
+   });
+   var openScore=nearest-nearby*58;
+   if(openScore>bestOpenScore){bestOpenScore=openScore;bestKick=candidate;}
+ });
+ if(bestKick){play.player=bestKick.index;play.kickoutTargetSelected=true;}
+}
 /* v5.8.489 — Preserve each play's screen/curl/cut until the receiver
    reaches the catch window. Then settle at the shot-type-specific court
    spot: threes outside the arc, jumpers in mid-range, and layups/dunks at
