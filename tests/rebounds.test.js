@@ -119,7 +119,7 @@ test("a blocked second-chance basket records a block and creates its rebound",()
  const [A,B]=makeTeams([{type:"fieldGoal",shot:"layup",made:false,points:0,defenderIndex:2}],[]);
  A.players=A.players.slice(0,1);
  B.players=B.players.slice(0,1);
- const values=[0.9,0,0.9,0.9,0.1,0,0.99,0,0,0.1,0];
+ const values=[0.9,0,0.9,0.9,0.1,0,0,0,0.1,0];
  const context={
   state:{individualSeasonAwards:[]},
   console:{warn(){}},
