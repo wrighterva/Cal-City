@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Cal City v5.8.487: pass receivers plant, visibly catch and secure the ball, set their feet, then begin the shot; visual timing only. -->
 <!-- Cal City v5.8.481: overtime is explicitly gated by a tied regulation score; non-tied games end after Q4, and OT continues only while scores remain tied. -->
 <!-- Cal City v5.8.470: removes malformed content after the document close, corrects the visible version, and retains the external plays.js engine. -->
 <!-- v5.8.468: Restore centered CalBank popup; remove header X and add bottom close control. -->
@@ -26109,9 +26110,9 @@ var animationVariant=(Math.floor(seed*997)+Math.floor(rawPhase*4))%2;
 var shotStyleVariant=Math.floor(seed*991)%2; /* 0 = jump shot, 1 = quicker set shot */
 var layupHandVariant=Math.floor(seed*983)%2; /* 0 = right-hand, 1 = left-hand */
 var dribbleVariant=Math.floor(seed*977)%2; /* 0 = control dribble, 1 = crossover */
-/* Ball flight begins at .69 in drawFrame; keep the shooting motion
- synchronized with that exact release boundary. */
-var shotStart=kind==="freeThrow"?.50:.69;
+/* v5.8.487 — A field-goal shooter plants and secures the pass before the
+   shooting animation begins at the same .78 release boundary as the ball. */
+var shotStart=kind==="freeThrow"?.50:.78;
 var shotPhase=shooting?Math.max(0,Math.min(1,(rawPhase-shotStart)/(1-shotStart))):0;
 var shotJumpHeight=(kind==="layup"||kind==="dunk")?19:(shotStyleVariant===1?5:13);
 var jump=active&&(shooting||kind==="jumpBall"||kind==="tipBall"||kind==="block")?Math.sin((shooting?shotPhase:rawPhase)*Math.PI)*(shooting?shotJumpHeight:(kind==="block"?27:24)):0;
@@ -26183,7 +26184,7 @@ else if(kind==="receive"){
 directionalArmPose=true;
 /* Receiver presents both hands, tracks the incoming pass, then closes
  the arms around the ball as it reaches the target. */
-var receivePhase=Math.max(0,Math.min(1,(rawPhase-.43)/.21));
+var receivePhase=Math.max(0,Math.min(1,(rawPhase-.64)/.06));
 if(receivePhase<.72){
 rightEl={x:x+dir*17,y:y-29};rightHand={x:x+dir*27,y:y-23};
 leftEl={x:x-dir*17,y:y-29};leftHand={x:x-dir*27,y:y-23};
@@ -26851,9 +26852,14 @@ actorAction="";
 }
 else if(play&&play.kind==="possession"){
 var stage=actionPhase;
-if(a===handler)actorAction=stage<.25?"bringUp":stage<.49?"useScreen":stage<.69?"pass":"";
-if(a===screener&&stage>=.25&&stage<.69)actorAction="screen";
-if(a===shooter&&stage>=(play.scoringType==="freeThrow"?.50:.49))actorAction=play.scoringType==="freeThrow"?"freeThrow":(stage<.58?"cut":(stage<.69?"setShot":play.shot));
+if(a===handler)actorAction=stage<.25?"bringUp":stage<.49?"useScreen":(stage<.64&&a!==shooter?"pass":"");
+if(a===screener&&stage>=.25&&stage<.64)actorAction="screen";
+if(a===shooter){
+ if(play.scoringType==="freeThrow"&&stage>=.50)actorAction="freeThrow";
+ else if(play.scoringType!=="freeThrow"&&a!==handler&&stage>=.64&&stage<.70)actorAction="receive";
+ else if(play.scoringType!=="freeThrow"&&stage>=.70&&stage<.78)actorAction="setShot";
+ else if(play.scoringType!=="freeThrow"&&stage>=.78)actorAction=play.shot;
+}
 if(a.ti!==play.team){
 var creditedBlocker=Number.isInteger(play.blockedByIndex)?play.blockedByIndex:(Number.isInteger(play.defenderIndex)?play.defenderIndex:play.defender);
 var isRecordedBlock=play.blocked===true&&a.index===creditedBlocker;
@@ -26935,13 +26941,19 @@ else if(phase<.49){
 var screenT=(phase-.25)/.24;
 bx=carrier.x+teamDir*(25+screenT*16);by=carrier.y+7+Math.sin(screenT*Math.PI)*13;
 }
-else if(phase<.69){
-var passT=(phase-.49)/.20,passEase=passT*passT*(3-2*passT);
+else if(phase<.64&&carrier!==shooterActor){
+var passT=(phase-.49)/.15,passEase=passT*passT*(3-2*passT);
 bx=carrier.x+(shooterActor.x-carrier.x)*passEase;
 by=carrier.y-5+(shooterActor.y-carrier.y)*passEase-30*Math.sin(passEase*Math.PI);
 }
+else if(phase<.78){
+/* The receiver has the ball: hold it at chest height while the player
+   secures the catch, plants both feet, and settles into the set-shot pose. */
+bx=shooterActor.x+teamDir*7;
+by=shooterActor.y-27;
+}
 else{
-var shotT=Math.min(1,(phase-.69)/.23),shotEase=shotT*shotT*(3-2*shotT);
+var shotT=Math.min(1,(phase-.78)/.14),shotEase=shotT*shotT*(3-2*shotT);
 var startX=shooterActor.x+teamDir*13,startY=shooterActor.y-42;
 bx=startX+(hoopX-startX)*shotEase;
 var arcHeight=play.shot==="freeThrow"?112:(play.shot==="three"?168:132);
@@ -26952,14 +26964,15 @@ if(play.blocked){
    this is presentation-only and does not alter the recorded rebound. */
 var blockDefIndex=Number.isInteger(play.blockedByIndex)?play.blockedByIndex:(Number.isInteger(play.defenderIndex)?play.defenderIndex:play.defender);
 var blockDefender=actors.find(function(a){return a.ti!==play.team&&a.index===blockDefIndex;})||actors.find(function(a){return a.ti!==play.team;})||active;
-var blockT=Math.max(0,Math.min(1,(phase-.77)/.19));
+var blockT=Math.max(0,Math.min(1,(phase-.86)/.06));
 var blockEase=blockT*blockT*(3-2*blockT);
-var blockStartX=startX+(hoopX-startX)*Math.min(1,(.77-.69)/.23);
-var blockStartY=startY+(hoopY-startY)*Math.min(1,(.77-.69)/.23)-arcHeight*Math.sin(Math.min(1,(.77-.69)/.23)*Math.PI);
+var blockStartT=(.86-.78)/.14;
+var blockStartX=startX+(hoopX-startX)*blockStartT;
+var blockStartY=startY+(hoopY-startY)*blockStartT-arcHeight*Math.sin(blockStartT*Math.PI);
 var blockEndX=blockDefender.x-teamDir*18;
 var blockEndY=blockDefender.y-58;
-if(phase<.86){bx=blockStartX+(blockEndX-blockStartX)*blockEase;by=blockStartY+(blockEndY-blockStartY)*blockEase-20*Math.sin(blockT*Math.PI);}
-else{var ricochet=Math.min(1,(phase-.86)/.06);bx=blockEndX-teamDir*(ricochet*92);by=blockEndY+ricochet*78-24*Math.sin(ricochet*Math.PI);}
+if(phase<.92){bx=blockStartX+(blockEndX-blockStartX)*blockEase;by=blockStartY+(blockEndY-blockStartY)*blockEase-20*Math.sin(blockT*Math.PI);}
+else{var ricochet=Math.min(1,(phase-.92)/.04);bx=blockEndX-teamDir*(ricochet*92);by=blockEndY+ricochet*78-24*Math.sin(ricochet*Math.PI);}
 }
 if(phase>.92&&!play.blocked){
 var drop=Math.max(0,Math.min(1,(phase-.92)/.08));
