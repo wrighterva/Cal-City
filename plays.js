@@ -864,9 +864,8 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>.32){
    }
  }
 }
-/* v5.8.486 — Catch, square, and set before a field-goal release.
-   All jumpers and threes ease into a stable shooting spot from .58 to .68,
-   then hold that position through the .69 ball-release boundary. Drives
+/* v5.8.487 — The receiver finishes moving into the catch window by .64,
+   then remains planted through the catch, set, and shot release. Drives
    retain their rim finish rather than being pulled out to a jump-shot spot. */
 if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.58){
  var shooterActor=result.find(function(a){return a.ti===play.team&&a.index===play.player;});
@@ -886,7 +885,7 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.58){
      if(midLoc.indexOf("left")>=0)setY=420;
      else if(midLoc.indexOf("right")>=0)setY=254;
    }
-   var setProgress=ease(Math.min(1,(phase-.58)/.10));
+   var setProgress=ease(Math.min(1,(phase-.58)/.06));
    shooterActor.x=mix(shooterActor.x,setX,setProgress);
    shooterActor.y=mix(shooterActor.y,setY,setProgress);
  }
