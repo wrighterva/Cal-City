@@ -11867,7 +11867,7 @@ function rollPlayer(periodCount,playerNameValue){
 let pts=0,rebs=0,quarters=[],fgm=0,fga=0,tpm=0,tpa=0,ftm=0,fta=0;
 const periods=Math.max(1,Math.min(4,Number(periodCount)||4));
 for(let q=1;q<=periods;q++){
-const qRebs=0,events=[];
+const qRebs=0,events=[],defensiveEvents=[{type:"ballHandling"},{type:"ballHandling"}];
 let qPts=0,qFgm=0,qFga=0,qTpm=0,qTpa=0,qFtm=0,qFta=0;
 /* A compact three-player team gets roughly 75-90 field-goal attempts
 per game. Every attempt is recorded as a made or missed 2/3-point shot. */
@@ -11903,7 +11903,7 @@ freeThrowGroups.forEach(function(group){group.forEach(function(ev){insertArgs.pu
 events.splice.apply(events,insertArgs);
 }
 pts+=qPts;rebs+=qRebs;fgm+=qFgm;fga+=qFga;tpm+=qTpm;tpa+=qTpa;ftm+=qFtm;fta+=qFta;
-quarters.push({pts:qPts,rebs:qRebs,scoringEvents:events,fgm:qFgm,fga:qFga,tpm:qTpm,tpa:qTpa,ftm:qFtm,fta:qFta});
+quarters.push({pts:qPts,rebs:qRebs,scoringEvents:events,defensiveEvents:defensiveEvents,fgm:qFgm,fga:qFga,tpm:qTpm,tpa:qTpa,ftm:qFtm,fta:qFta});
 }
 return{pts,rebs,quarters,fgm,fga,tpm,tpa,ftm,fta};
 }
@@ -12151,8 +12151,8 @@ ot++;POSITIONS.forEach((p,i)=>{
 const oa=rollPlayer(1,A.players[i].name),ob=rollPlayer(1,B.players[i].name),ap=oa.pts,ar=oa.rebs,bp=ob.pts,br=ob.rebs;
 A.players[i].pts+=ap;A.players[i].rebs+=ar;B.players[i].pts+=bp;B.players[i].rebs+=br;
 ["fgm","fga","tpm","tpa","ftm","fta"].forEach(k=>{A.players[i][k]=(Number(A.players[i][k])||0)+(Number(oa[k])||0);B.players[i][k]=(Number(B.players[i][k])||0)+(Number(ob[k])||0);});
-A.players[i].overtime=(A.players[i].overtime||[]).concat([{pts:ap,rebs:ar,scoringEvents:oa.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
-B.players[i].overtime=(B.players[i].overtime||[]).concat([{pts:bp,rebs:br,scoringEvents:ob.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
+A.players[i].overtime=(A.players[i].overtime||[]).concat([{pts:ap,rebs:ar,scoringEvents:oa.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[]),defensiveEvents:oa.quarters.reduce((all,x)=>all.concat(x.defensiveEvents||[]),[])}]);
+B.players[i].overtime=(B.players[i].overtime||[]).concat([{pts:bp,rebs:br,scoringEvents:ob.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[]),defensiveEvents:ob.quarters.reduce((all,x)=>all.concat(x.defensiveEvents||[]),[])}]);
 });A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);A.rebs=A.players.reduce((x,p)=>x+p.rebs,0);B.rebs=B.players.reduce((x,p)=>x+p.rebs,0)}
 maybeAddTeamGameAndOne(A);maybeAddTeamGameAndOne(B);
 assignGameMatchups(A,B);assignGameMatchups(B,A);
