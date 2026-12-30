@@ -1,4 +1,4 @@
-/* Cal City play engine — v5.8.490 dedicated screen-curve three perimeter positioning.
+/* Cal City play engine — v5.8.491 screen-curve threes receive and release on the perimeter.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
