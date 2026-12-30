@@ -7141,8 +7141,8 @@ if(game.stage!=="Championship"&&game.winner){var legacyWinnerPlayers=game.player
 game.playerGameStats.forEach(function(p){
 if(!p||String(p.name||"").trim().toLowerCase()!==name.toLowerCase())return;
 var team=String(p.team||"Unrecorded"),key=year+"|"+team;
-var row=seasons[key]||(seasons[key]={year:year,team:team,gp:0,pts:0,reb:0,ast:0,steals:0,blocks:0,potg:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0});
-row.gp++;row.pts+=Number(p.points)||0;row.reb+=Number(p.rebounds)||0;row.ast+=Number(p.assists)||0;row.steals+=Number(p.steals)||0;row.blocks+=Number(p.blocks)||0;row.potg+=(p.potg===true||(p.potg==null&&String(p.name||"")===legacyPotgName))?1:0;
+var row=seasons[key]||(seasons[key]={year:year,team:team,gp:0,pts:0,reb:0,ast:0,steals:0,blocks:0,turnovers:0,potg:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0});
+row.gp++;row.pts+=Number(p.points)||0;row.reb+=Number(p.rebounds)||0;row.ast+=Number(p.assists)||0;row.steals+=Number(p.steals)||0;row.blocks+=Number(p.blocks)||0;row.turnovers+=Number(p.turnovers)||0;row.potg+=(p.potg===true||(p.potg==null&&String(p.name||"")===legacyPotgName))?1:0;
 ["fgm","fga","tpm","tpa","ftm","fta"].forEach(function(k){row[k]+=Number(p[k])||0;});
 });
 });
@@ -7162,11 +7162,11 @@ var fgm=n(citizen.careerFGM),fga=n(citizen.careerFGA),tpm=n(citizen.careerTPM),t
 var html='<div id="playerCareerStatsModal" role="dialog" aria-modal="true" aria-labelledby="playerCareerStatsTitle" style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:14px"><div style="width:min(92vw,520px);max-height:78vh;overflow:auto;background:#111a27;color:#edf2f8;border:1px solid #43536a;border-radius:13px;padding:14px;box-shadow:0 18px 60px rgba(0,0,0,.5)">';
 html+='<div style="text-align:center"><h2 id="playerCareerStatsTitle" style="margin:0;font-size:19px;text-align:center">'+escCareer(name)+'</h2></div><div style="height:1px;background:#52647a;margin:10px 0 12px"></div>';
 html+='<h3 style="margin:5px 0 7px;font-size:14px">Career Averages</h3><div class="team-table-wrap" style="overflow-x:hidden"><table class="team-table" style="width:100%;min-width:0!important;table-layout:fixed;font-size:11px"><colgroup><col style="width:12.5%"><col style="width:12.5%"><col style="width:12.5%"><col style="width:12.5%"><col style="width:12.5%"><col style="width:12.5%"><col style="width:12.5%"><col style="width:12.5%"></colgroup><tr><th style="padding:6px 1px;text-align:center;white-space:nowrap">GP</th><th style="padding:6px 1px;text-align:center;white-space:nowrap">PTS/G</th><th style="padding:6px 1px;text-align:center;white-space:nowrap">REB/G</th><th style="padding:6px 1px;text-align:center;white-space:nowrap">STL/G</th><th style="padding:6px 1px;text-align:center;white-space:nowrap">BLK/G</th><th style="padding:6px 1px;text-align:center;white-space:nowrap">FG%</th><th style="padding:6px 1px;text-align:center;white-space:nowrap">3P%</th><th style="padding:6px 1px;text-align:center;white-space:nowrap">FT%</th></tr><tr><td style="padding:6px 1px;text-align:center;white-space:nowrap">'+gp+'</td><td style="padding:6px 1px;text-align:center;white-space:nowrap">'+(gp?fmt(pts/gp):"—")+'</td><td style="padding:6px 1px;text-align:center;white-space:nowrap">'+(gp?fmt(reb/gp):"—")+'</td><td style="padding:6px 1px;text-align:center;white-space:nowrap">'+(gp?fmt(steals/gp):"—")+'</td><td style="padding:6px 1px;text-align:center;white-space:nowrap">'+(gp?fmt(blocks/gp):"—")+'</td><td style="padding:6px 1px;text-align:center;white-space:nowrap">'+pct(fgm,fga)+'</td><td style="padding:6px 1px;text-align:center;white-space:nowrap">'+pct(tpm,tpa)+'</td><td style="padding:6px 1px;text-align:center;white-space:nowrap">'+pct(ftm,fta)+'</td></tr></table></div>';
-html+='<p class="team-note">GP, PTS/G and REB/G reflect official games played under the current system (Season 53 onward). Full career totals preserve saved history: '+n(citizen.careerPts)+' PTS • '+n(citizen.careerRebs)+' REB • '+n(citizen.careerAssists)+' AST • '+n(citizen.careerSteals)+' STL • '+n(citizen.careerBlocks)+' BLK • '+fgm+'/'+fga+' FG • '+tpm+'/'+tpa+' 3PT • '+ftm+'/'+fta+' FT • '+n(citizen.careerPOTG)+' POTG</p><h3 style="margin:13px 0 7px;font-size:14px">Season-by-Season History</h3>';
+html+='<p class="team-note">GP, PTS/G and REB/G reflect official games played under the current system (Season 53 onward). Full career totals preserve saved history: '+n(citizen.careerPts)+' PTS • '+n(citizen.careerRebs)+' REB • '+n(citizen.careerAssists)+' AST • '+n(citizen.careerSteals)+' STL • '+n(citizen.careerBlocks)+' BLK • '+n(citizen.careerTurnovers)+' TO • '+fgm+'/'+fga+' FG • '+tpm+'/'+tpa+' 3PT • '+ftm+'/'+fta+' FT • '+n(citizen.careerPOTG)+' POTG</p><h3 style="margin:13px 0 7px;font-size:14px">Season-by-Season History</h3>';
 if(!seasonRows.length)html+='<p class="muted">No individual season game logs are available for this player yet. Saved career totals above are still shown.</p>';
 else{
-html+='<div class="team-table-wrap"><table class="team-table"><tr><th>Season</th><th>Team</th><th>GP</th><th>PTS/G</th><th>REB/G</th><th>AST/G</th><th>STL</th><th>BLK</th><th>FG%</th><th>3P%</th><th>FT%</th><th>POTG</th></tr>';
-seasonRows.forEach(function(r){html+='<tr><td>'+r.year+'</td><td>'+escCareer(r.team)+'</td><td>'+r.gp+'</td><td>'+fmt(r.pts/r.gp)+'</td><td>'+fmt(r.reb/r.gp)+'</td><td>'+fmt(r.ast/r.gp)+'</td><td>'+r.steals+'</td><td>'+r.blocks+'</td><td>'+pct(r.fgm,r.fga)+'</td><td>'+pct(r.tpm,r.tpa)+'</td><td>'+pct(r.ftm,r.fta)+'</td><td>'+r.potg+'</td></tr>';});
+html+='<div class="team-table-wrap"><table class="team-table"><tr><th>Season</th><th>Team</th><th>GP</th><th>PTS/G</th><th>REB/G</th><th>AST/G</th><th>STL</th><th>BLK</th><th>TO</th><th>FG%</th><th>3P%</th><th>FT%</th><th>POTG</th></tr>';
+seasonRows.forEach(function(r){html+='<tr><td>'+r.year+'</td><td>'+escCareer(r.team)+'</td><td>'+r.gp+'</td><td>'+fmt(r.pts/r.gp)+'</td><td>'+fmt(r.reb/r.gp)+'</td><td>'+fmt(r.ast/r.gp)+'</td><td>'+r.steals+'</td><td>'+r.blocks+'</td><td>'+r.turnovers+'</td><td>'+pct(r.fgm,r.fga)+'</td><td>'+pct(r.tpm,r.tpa)+'</td><td>'+pct(r.ftm,r.fta)+'</td><td>'+r.potg+'</td></tr>';});
 html+='</table></div><p class="team-note">Season rows are calculated from available official player game logs. Older seasons with incomplete game-log coverage may not appear in full.</p>';
 }
 html+='<div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closePlayerCareerStatsBottom">Close</button></div></div></div>';
@@ -26457,8 +26457,14 @@ if(otTime<=within){total+=Number(ev.points)||0;hasEvents=true;}
 });
 return hasEvents?total:total+Math.floor(qPoints(team,q)*within);
 }
-function drawScore(data,progress,periodLabel){
+function gameClockProgress(progress,plays){
+var position=Math.max(0,Math.min(1,Number(progress)||0)),quarter=Math.min(3,Math.floor(position*4)),within=position*4-quarter,frozen=0;
+for(var q=0;q<4;q++){var prior=0;for(var i=0;i<plays.length;i++){var ev=plays[i];if(!ev||Number(ev.q)!==q)continue;var end=Math.max(prior,Math.min(1,Number(ev.localTime)||0));if(ev.kind==="possession"&&ev.scoringType==="freeThrow"){var overlap=q<quarter?end-prior:(q===quarter?Math.max(0,Math.min(end,within)-prior):0);frozen+=Math.max(0,overlap);}prior=end;}}
+return Math.max(0,position-frozen/4);
+}
+function drawScore(data,progress,periodLabel,clockProgress){
 var a=data.teams[0],b=data.teams[1],sa=scoreAt(a,progress),sb=scoreAt(b,progress);
+clockProgress=Number.isFinite(Number(clockProgress))?Math.max(0,Math.min(1,Number(clockProgress))):progress;
 if(progress>=1){sa=a.score;sb=b.score;}
 /* Compact horizontal broadcast scoreboard. Keep the existing top-center
 placement, with each team logo beside its name and score. */
@@ -26503,8 +26509,8 @@ text(String(sb),682,59,24,"#ffffff","left");
 rect(548,27,104,64,"#101923");
 text(periodLabel,600,42,16,"#f3d39e","center");
 rect(565,53,70,2,"#8d9bad");
-var quarterIndex=Math.max(0,Math.min(3,Math.floor(progress*4)));
-var quarterProgress=progress>=1?1:(progress*4-quarterIndex);
+var quarterIndex=Math.max(0,Math.min(3,Math.floor(clockProgress*4)));
+var quarterProgress=clockProgress>=1?1:(clockProgress*4-quarterIndex);
 var quarterSeconds=Math.max(0,180*(1-quarterProgress));
 var clockMinutes=Math.floor(quarterSeconds/60);
 var clockWholeSeconds=Math.floor(quarterSeconds%60);
@@ -26813,7 +26819,7 @@ actionPhase=Math.max(0,Math.min(1,(qProgress-previousTime)/span));
 }
 var overtimeStarted=plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;});
 var periodLabel=progress>=1?"FINAL":(overtimeStarted?"OT":("Q"+(q+1)));
-drawCourt(data.teams[0].name,data);drawScore(data,progress,periodLabel);drawLiveStats(data,plays,progress);renderBox(data,plays,progress);
+drawCourt(data.teams[0].name,data);drawScore(data,progress,periodLabel,gameClockProgress(progress,plays));drawLiveStats(data,plays,progress);renderBox(data,plays,progress);
 var actors=window.CalCityPlays.formations(data,elapsed,progress,play,actionPhase);
 var active=actors.find(function(a){
 return play&&a.ti===play.team&&a.index===play.player;})||actors[0];
@@ -27107,14 +27113,14 @@ championshipMvpName:stage==="Championship"?(savedMvp||(awardPlayer?awardPlayer.n
 ;}
 function renderBox(data,plays,progress){
 var totals={};data.teams.forEach(function(t,ti){(t.players||[]).forEach(function(p,pi){
-totals[ti+":"+pi]={pts:0,reb:0,steals:0,blocks:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};
+totals[ti+":"+pi]={pts:0,reb:0,steals:0,blocks:0,turnovers:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};
 });});
 if(plays){for(var n=0;n<plays.length;n++){
 var ev=plays[n],ep=(ev.q+ev.localTime)/4;if(ep>progress)continue;
 var k=ev.team+":"+ev.player;if(!totals[k])continue;
 /* Defensive box-score credit belongs to the actual defender, not the shooter or assigned matchup. */
 if(ev.blocked===true&&Number.isInteger(ev.blockedByIndex)){var blockKey=(1-Number(ev.team))+":"+ev.blockedByIndex;if(totals[blockKey])totals[blockKey].blocks++;}
-if(ev.kind==="turnover"&&ev.stolen===true&&Number.isInteger(ev.stolenByIndex)){var stealKey=(1-Number(ev.team))+":"+ev.stolenByIndex;if(totals[stealKey])totals[stealKey].steals++;}
+if(ev.kind==="turnover"){totals[k].turnovers++;if(ev.stolen===true&&Number.isInteger(ev.stolenByIndex)){var stealKey=(1-Number(ev.team))+":"+ev.stolenByIndex;if(totals[stealKey])totals[stealKey].steals++;}}
 if(ev.kind==="rebound"){
 if(ev.reboundPlayers&&ev.reboundPlayers.length){ev.reboundPlayers.forEach(function(rb){var rk=rb.team+":"+rb.player;if(totals[rk])totals[rk].reb+=Number(rb.count)||1;});}
 else totals[k].reb++;
@@ -27135,6 +27141,7 @@ pts:Number(player.pts)||0,
 reb:Number(player.rebs!=null?player.rebs:player.reb)||0,
 steals:Number(player.steals)||0,
 blocks:Number(player.blocks)||0,
+turnovers:Number(player.turnovers)||0,
 fgm:Number(player.fgm)||0,
 fga:Number(player.fga)||0,
 tpm:Number(player.tpm)||0,
@@ -27147,12 +27154,12 @@ fta:Number(player.fta)||0
 }
 var html="<h3 class=\"cc-arena-box-title\">OFFICIAL BOX SCORE</h3><p class=\"cc-arena-box-period\">"+safe(data.stage)+"</p>";
 data.teams.forEach(function(t,ti){
-var teamPts=0;html+='<div class="cc-arena-box-team"><div class="cc-arena-team-score">'+safe(t.name)+'</div><table><colgroup><col style="width:30%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:13%"><col style="width:13%"></colgroup><thead><tr><th>Player</th><th>PTS</th><th>REB</th><th>STL</th><th>BLK</th><th>FG</th><th>3PT</th><th>FT</th></tr></thead><tbody>';
-t.players.forEach(function(p,pi){var v=totals[ti+":"+pi]||{pts:0,reb:0,steals:0,blocks:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};teamPts+=v.pts;
+var teamPts=0;html+='<div class="cc-arena-box-team"><div class="cc-arena-team-score">'+safe(t.name)+'</div><table><colgroup><col style="width:30%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:13%"><col style="width:13%"></colgroup><thead><tr><th>Player</th><th>PTS</th><th>REB</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>3PT</th><th>FT</th></tr></thead><tbody>';
+t.players.forEach(function(p,pi){var v=totals[ti+":"+pi]||{pts:0,reb:0,steals:0,blocks:0,turnovers:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};teamPts+=v.pts;
 var playerLabel="";
 if(progress>=1&&t.name===data.winner&&data.stage==="Championship"&&data.championshipMvpName===p.name)playerLabel=' <b class="cc-box-award-label" style="color:#f5c85f">🏆 MVP</b>';
 else if(progress>=1&&t.name===data.winner&&data.stage!=="Championship"&&data.potgName===p.name)playerLabel=' <b class="cc-box-award-label" style="color:#55d6a0">★ POTG</b>';
-html+="<tr><td>"+safe(p.name)+playerLabel+"</td><td>"+v.pts+"</td><td>"+v.reb+"</td><td>"+v.steals+"</td><td>"+v.blocks+"</td><td>"+v.fgm+"/"+v.fga+"</td><td>"+v.tpm+"/"+v.tpa+"</td><td>"+v.ftm+"/"+v.fta+"</td></tr>";
+html+="<tr><td>"+safe(p.name)+playerLabel+"</td><td>"+v.pts+"</td><td>"+v.reb+"</td><td>"+v.steals+"</td><td>"+v.blocks+"</td><td>"+v.turnovers+"</td><td>"+v.fgm+"/"+v.fga+"</td><td>"+v.tpm+"/"+v.tpa+"</td><td>"+v.ftm+"/"+v.fta+"</td></tr>";
 });
 html+="</tbody></table><strong class=\"cc-arena-team-total\">"+teamPts+" points so far</strong></div>";
 });
