@@ -12017,7 +12017,7 @@ const made=Math.random()<(isThree?0.35:0.52),value=isThree?3:2;
 const locations=isThree?["leftCorner","rightCorner","leftWing","rightWing","topKey"]:["leftMid","rightMid","paint","leftElbow","rightElbow"];
 const location=locations[Math.floor(Math.random()*locations.length)];
 const sequence=(targetPeriod.scoringEvents||[]).length;
-const secondChance={type:"fieldGoal",shot:shot,points:made?value:0,made:made,three:isThree,location:location,defenderIndex:rebounderIndex,syntheticSecondChance:true,secondChanceFrom:{shotTeam:miss.teamIndex,shotPlayer:miss.playerIndex,shotSequence:miss.eventIndex}};
+const secondChance={type:"fieldGoal",shot:shot,points:made?value:0,made:made,three:isThree,location:location,defenderIndex:Number.isInteger(miss.event.defenderIndex)?miss.event.defenderIndex:miss.playerIndex,syntheticSecondChance:true,secondChanceFrom:{shotTeam:miss.teamIndex,shotPlayer:miss.playerIndex,shotSequence:miss.eventIndex}};
 targetPeriod.scoringEvents=Array.isArray(targetPeriod.scoringEvents)?targetPeriod.scoringEvents:[];
 targetPeriod.scoringEvents.push(secondChance);
 rebounder.fga=(Number(rebounder.fga)||0)+1;
@@ -12035,7 +12035,7 @@ if(typeof window!=="undefined"&&window.CalCityDefense&&typeof window.CalCityDefe
  window.CalCityDefense.resolveGameDefense(teamA,teamB,{awards:state.individualSeasonAwards||[],incremental:true,onlyEvent:secondChance});
 }
 if(!secondChance.cancelled){
-reboundRecord.secondChance={team:reboundTeamIndex,player:rebounderIndex,sequence:sequence,shot:shot,points:Number(secondChance.points)||0,made:secondChance.made===true,three:isThree,location:location,defenderIndex:rebounderIndex,blocked:!!secondChance.blocked,blockedBy:secondChance.blockedBy||null};
+reboundRecord.secondChance={team:reboundTeamIndex,player:rebounderIndex,sequence:sequence,shot:shot,points:Number(secondChance.points)||0,made:secondChance.made===true,three:isThree,location:location,defenderIndex:Number.isInteger(secondChance.defenderIndex)?secondChance.defenderIndex:miss.playerIndex,blocked:!!secondChance.blocked,blockedBy:secondChance.blockedBy||null};
 }
 if(!secondChance.made&&!secondChance.cancelled){
 queue.push({team:reboundTeam,teamIndex:reboundTeamIndex,period:targetPeriod,player:rebounder,playerIndex:rebounderIndex,event:secondChance,eventIndex:sequence});
