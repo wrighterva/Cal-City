@@ -1,4 +1,4 @@
-/* Cal City play engine — v5.8.494 drive finishes attack the rim and threes kick out.
+/* Cal City play engine — v5.8.495 balances scoring targets and screen choreography.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
@@ -51,8 +51,22 @@ var nextTeam=q%2,quarterEvents=[],guard=0;
 while((queues[0].length||queues[1].length)&&guard++<600){
 if(!queues[nextTeam].length)nextTeam=1-nextTeam;
 if(!queues[nextTeam].length)break;
-var ti=nextTeam,team=data.teams[ti],basket=queues
-[ti].shift(),count=Math.max(1,(team.players||[]).length),shooter=basket.player;
+var ti=nextTeam,team=data.teams[ti],count=Math.max(1,(team.players||[]).length);
+var targetPoints=[0,0,0],scoredPoints=[0,0,0];
+queues[ti].forEach(function(item){if(item.player>=0&&item.player<3)targetPoints[item.player]+=Math.max(0,Number(item.points)||0);});
+quarterEvents.filter(function(item){return item.team===ti;}).forEach(function(item){if(item.player>=0&&item.player<3&&item.made)scoredPoints[item.player]+=Math.max(0,Number(item.points)||0);});
+/* Preserve each player's original event order, but choose the next player's
+   pending event by progress toward that player's generated quarter target. */
+var firstByPlayer={},chosenIndex=-1,bestProgress=Infinity;
+queues[ti].forEach(function(item,index){
+ if(firstByPlayer[item.player]!==undefined)return;
+ firstByPlayer[item.player]=index;
+ var target=targetPoints[item.player]||0;
+ var progress=target>0?scoredPoints[item.player]/target:1;
+ if(progress<bestProgress){bestProgress=progress;chosenIndex=index;}
+});
+if(chosenIndex<0)chosenIndex=0;
+var basket=queues[ti].splice(chosenIndex,1)[0],shooter=basket.player;
 var handler=(shooter+1)%count,screener=(shooter+2)%count;
 /* Deterministic rotation remains stable, but shot type constrains the set:
    threes stay on perimeter actions; jumpers curl to mid-range. */
@@ -383,21 +397,21 @@ var catchY=play.shot==="three"||play.shot==="jumper"?shotReleaseSpot.y:wingY;
 if(possessionPhase<.25){
 var setupScreen=ease(possessionPhase/.25);
 if(i===shooter){x=shooterStartX;y=farCornerY;}
-else if(i===screener){x=mix(rimX-teamDir*520,screenSpotX,setupScreen);y=mix(wingY,wingY,setupScreen);}
+else if(i===screener){x=mix(rimX-teamDir*520,screenSpotX,setupScreen);y=mix(wingY,wingY+14,setupScreen);}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.53){
 var curl=ease((possessionPhase-.25)/.28);
 if(i===shooter){x=mix(shooterStartX,catchX,curl);y=mix(farCornerY,wingY,curl);}
-else if(i===screener){x=screenSpotX;y=wingY;}
+else if(i===screener){x=screenSpotX;y=wingY+14;}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.78){
 var receive=ease((possessionPhase-.53)/.25);
 if(i===shooter){x=mix(catchX,catchX,receive);y=mix(wingY,catchY,receive);}
-else if(i===screener){x=mix(screenSpotX,screenSpotX-teamDir*35,receive);y=mix(wingY,wingY+18,receive);}
+else if(i===screener){x=mix(screenSpotX,screenSpotX-teamDir*35,receive);y=mix(wingY+14,wingY+24,receive);}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else{
 x=i===shooter?catchX:(i===screener?screenSpotX-teamDir*35:rimX-teamDir*115);
-y=i===shooter?catchY:(i===screener?wingY+18:nearCornerY);
+y=i===shooter?catchY:(i===screener?wingY+24:nearCornerY);
 }
 }else if(playType==="giveAndGo"){
 /* MOTION / GIVE-AND-GO: pass to the wing, make a sharp basket cut,
