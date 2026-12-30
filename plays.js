@@ -97,6 +97,16 @@ attempt:ev.attempt||null,trip:ev.trip||null,handler:(pi+1)%3,screener:(pi+2)%3,s
 playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"][(ei+oi+ti)%8],defender:pi,matchups:[0,1,2],
 defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),
 overtime:true,overtimePeriod:oi+1});
+var otRebound=(Array.isArray(ot.reboundEvents)?ot.reboundEvents:[]).find(function(reb){return Number(reb.shotPlayer)===pi&&Number(reb.shotSequence)===ei;});
+if(otRebound&&data.teams[Number(otRebound.team)]&&data.teams[Number(otRebound.team)].players&&data.teams[Number(otRebound.team)].players[Number(otRebound.player)]){
+var reboundTeam=Number(otRebound.team),reboundPlayer=Number(otRebound.player);
+plays.push({q:3,localTime:Math.min(.99,.90+(oi*.03)+(ei*.002)+.001),team:reboundTeam,player:reboundPlayer,kind:"rebound",points:0,
+reboundPlayers:[{team:reboundTeam,player:reboundPlayer}],shotTeam:ti,shotPlayer:pi,shotSequence:ei,
+shotStyle:ev.shot||"layup",shotLocation:ev.location||"paint",shotQ:3,overtime:true,overtimePeriod:oi+1,
+outletTarget:(reboundPlayer+1+ei%2)%Math.max(1,data.teams[reboundTeam].players.length),
+outletMode:reboundTeam===ti?"pass":"dribble",
+reboundDefender:(ei+oi+ti)%Math.max(1,data.teams[1-ti].players.length)});
+}
 });
 });
 });
