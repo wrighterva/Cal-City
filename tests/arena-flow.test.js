@@ -71,7 +71,7 @@ test("arena renderer shows a catch and planted set before starting the shooting 
 
 test("three-point shots select perimeter-safe plays and never use drive-to-rim choreography",()=>{
  const api=engine();
- const allowed=["screenCurveThree","pickAndRoll","driveAndKick","fiveOutMotion"];
+ const allowed=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"];
  const g=game();
  g.teams[0].players[0].quarters=[{scoringEvents:Array.from({length:12},()=>({shot:"three",points:3,made:true,location:"topKey"}))}];
  const built=api.buildPlays(g).filter(e=>e.team===0&&e.player===0&&e.kind==="possession");
