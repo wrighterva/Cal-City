@@ -26091,6 +26091,7 @@ var hash=2166136261;for(var hi=0;hi<identity.length;hi++){hash^=identity.charCod
 var seed=(hash>>>0)/4294967295*1000;
 var appearance=p.visualAppearance||{};
 var phase=frame/500+seed,gait=Math.sin(phase*2.1);
+var kind=action||"",shooting=["three","jumper","layup","dunk","freeThrow"].indexOf(kind)>=0;
 var locomotion=active||kind==="run"||kind==="bringUp"||kind==="useScreen"||kind==="cut"||kind==="dribble"||kind==="drive"||kind==="defend"||kind==="contest"||kind==="rebound"||kind==="block"||kind==="steal";
 var stride=gait*(locomotion?10:1.8),bob=Math.abs(Math.sin(phase*1.05))*(locomotion?2.1:.45);
 /* v5.8.426: give the original procedural athletes a clearer opposing arm
@@ -26107,7 +26108,6 @@ var build=String(appearance.build||p.bodyBuild||["lean","average","muscular","st
 var widthScale=build==="lean"?.91:(build==="muscular"?1.09:(build==="stocky"?1.12:1));
 var heightInches=Number(appearance.heightInches||p.heightInches||p.height)||0;
 var heightScale=heightInches?Math.max(.91,Math.min(1.17,1+(heightInches-76)*.012)):([.94,1,1.04,1.08][Math.floor(seed*19)%4]);
-var kind=action||"",shooting=["three","jumper","layup","dunk","freeThrow"].indexOf(kind)>=0;
 var rawPhase=Math.max(0,Math.min(1,Number(actionPhase)||0));
 /* v5.8.433 — Procedural animation variants. Variants are stable per player
  identity, so the same athlete keeps a recognizable movement style. */
@@ -26438,13 +26438,18 @@ var shoeYLeft=Math.round(leftFootY-shoeH+7);
 var shoeYRight=Math.round(rightFootY-shoeH+7);
 var shoeLX=Math.round(leftFootX-shoeW/2);
 var shoeRX=Math.round(rightFootX-shoeW/2);
-/* Source artwork points left: left shoe keeps that direction; right shoe is mirrored. */
-ctx.drawImage(shoeImage,shoeSX,shoeSY,128,64,shoeLX,shoeYLeft,shoeW,shoeH);
+/* Both shoes must point in the athlete's travel direction. The source
+   artwork points left, so mirror both feet together only for a rightward
+   attack; never mirror one shoe against the other. This preserves the
+   matched-foot look at tip-off while making up-court running directional. */
+function drawFacingShoe(destX,destY){
 ctx.save();
-ctx.translate(shoeRX+shoeW,0);
-ctx.scale(-1,1);
-ctx.drawImage(shoeImage,shoeSX,shoeSY,128,64,0,shoeYRight,shoeW,shoeH);
+if(dir>0){ctx.translate(destX+shoeW,0);ctx.scale(-1,1);ctx.drawImage(shoeImage,shoeSX,shoeSY,128,64,0,destY,shoeW,shoeH);}
+else{ctx.drawImage(shoeImage,shoeSX,shoeSY,128,64,destX,destY,shoeW,shoeH);}
 ctx.restore();
+}
+drawFacingShoe(shoeLX,shoeYLeft);
+drawFacingShoe(shoeRX,shoeYRight);
 }else{
 outlined(legL-x-10,25,19,8,shoeBase,"#101722");
 outlined(legR-x-9,25,19,8,shoeBase,"#101722");
@@ -26896,7 +26901,12 @@ else if(play.outletMode==="pass"&&a.index===play.outletTarget&&actionPhase>=.43)
 else if(a===active&&play){
 actorAction=play.kind==="rebound"?"rebound":play.kind;}
 /* Simulation coordinates are mapped onto the perspective-correct court footprint. */
-var backToCamera=["three","jumper","layup","dunk"].indexOf(actorAction)>=0&&a.y>337;
+/* During the backcourt-to-frontcourt advance, orient the whole athlete
+   toward the attacking basket (back of head to the broadcast camera). Once
+   the player crosses midcourt, return to the normal half-court play-facing
+   presentation. Shot finishes retain their existing hoop-facing treatment. */
+var runningUpcourt=(actorAction==="run"||actorAction==="bringUp")&&((a.x-600)*(a.dir||1)<-18);
+var backToCamera=(["three","jumper","layup","dunk"].indexOf(actorAction)>=0&&a.y>337)||runningUpcourt;
 sprite(a.p,arenaX(a.x),arenaY(a.y),a.team,elapsed,a===active&&actorAction!=="setShot",actorAction,a.dir,actionPhase,backToCamera);
 });
 /* Quick center-court And-1 celebration: appear on the made basket's finish
