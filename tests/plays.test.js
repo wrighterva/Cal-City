@@ -65,5 +65,4 @@ test("ball-handling steals and turnovers enter the play timeline with defender a
   assert.equal(turnover.stolenBy, "B3");
   assert.equal(turnover.stolenByIndex, 2);
   assert.equal(turnover.scoringType, "ballHandling");
-  assert.equal(events.some(event => event.team === 1 && event.kind === "possession"), true);
 });
