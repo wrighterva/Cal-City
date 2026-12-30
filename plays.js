@@ -98,7 +98,7 @@ spacedEvents.forEach(function(ev,index){
  withInbounds.push(ev);
  if(ev.kind!=="possession"||!ev.made||ev.cancelled)return;
  var next=spacedEvents[index+1];
- var sameFreeThrowTrip=ev.scoringType==="freeThrow"&&next&&next.kind==="possession"&&
+ var sameFreeThrowTrip=(ev.scoringType==="freeThrow"||ev.andOne)&&next&&next.kind==="possession"&&
    next.scoringType==="freeThrow"&&next.team===ev.team&&next.trip===ev.trip;
  if(sameFreeThrowTrip)return;
  var inboundTeam=1-ev.team;
