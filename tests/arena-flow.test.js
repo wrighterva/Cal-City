@@ -248,3 +248,29 @@ test("three-point catch and release spots clear the arc with controlled depth",(
   }
  }
 });
+
+
+test("quarter scoring events are scheduled toward each player's generated scoring target without changing attribution",()=>{
+ const api=engine(),g=game();
+ g.teams[0].players.forEach((p,i)=>p.quarters=[{scoringEvents:Array.from({length:[4,2,1][i]},()=>({type:"fieldGoal",shot:"jumper",points:2,made:true}))}]);
+ const built=api.buildPlays(g).filter(e=>e.team===0&&e.kind==="possession");
+ assert.deepEqual(built.slice(0,3).map(e=>e.player),[0,1,2],
+  "players with less progress toward their own generated totals should get earlier opportunities");
+ assert.deepEqual(g.teams[0].players.map(p=>p.quarters[0].scoringEvents.reduce((n,e)=>n+e.points,0)),[8,4,2],
+  "the scheduling layer must not move or rewrite official scoring events");
+ assert.equal(built.length,7,"every original scoring event must remain in the arena timeline");
+});
+test("screeners hold a staggered planted body position while the shooter curls and sets",()=>{
+ const api=engine(),p=play({playType:"offBallScreen",shot:"jumper",location:"leftMid",handler:1,screener:2,sequence:1});
+ const setup=api.formations(game(),1000,.5,p,.42);
+ const curl=api.formations(game(),1000,.5,p,.50);
+ const shooter=setup.find(a=>a.ti===0&&a.index===p.player);
+ const screenSetup=setup.find(a=>a.ti===0&&a.index===p.screener);
+ const screenCurl=curl.find(a=>a.ti===0&&a.index===p.screener);
+ assert.ok(shooter&&screenSetup&&screenCurl);
+ assert.ok(dist(shooter,screenSetup)>=58,"the screener and cutter must have visible body separation");
+ assert.ok(Math.abs(screenCurl.y-screenSetup.y)>=5,"the screener should angle/stagger rather than overlap the cutter's path");
+ const release=api.formations(game(),1000,.5,p,.94).find(a=>a.ti===0&&a.index===p.player);
+ const set=api.formations(game(),1000,.5,p,.70).find(a=>a.ti===0&&a.index===p.player);
+ assert.ok(dist(release,set)<0.001,"the shooter must remain planted through the release");
+});
