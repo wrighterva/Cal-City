@@ -9,7 +9,7 @@ const html = fs.readFileSync("index.html", "utf8");
 function loadTiePredicate() {
   const match = html.match(/function isGameTied\(scoreA,scoreB\)\{return Number\(scoreA\)===Number\(scoreB\);\}/);
   assert.ok(match, "the shared regulation tie predicate must exist");
-  return vm.runInNewContext(match[0] + "; isGameTied;");
+  return vm.runInNewContext("(" + match[0] + ")");
 }
 
 test("overtime is not triggered when regulation ends with a winner", () => {
