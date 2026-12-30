@@ -71,7 +71,7 @@ test("arena renderer shows a catch and planted set before starting the shooting 
 
 test("three-point shots select perimeter-safe plays and never use drive-to-rim choreography",()=>{
  const api=engine();
- const allowed=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"];
+ const allowed=["screenCurveThree","pickAndRoll","driveAndKick","fiveOutMotion"];
  const g=game();
  g.teams[0].players[0].quarters=[{scoringEvents:Array.from({length:12},()=>({shot:"three",points:3,made:true,location:"topKey"}))}];
  const built=api.buildPlays(g).filter(e=>e.team===0&&e.player===0&&e.kind==="possession");
@@ -89,6 +89,31 @@ test("curl threes stay outside the arc through the catch, set, and release",()=>
     const rimX=team===0?1075:125;
     assert.ok(Math.hypot(rimX-shooter.x,337-shooter.y)>=270,
      "curl three must stay outside the arc at "+location+" phase "+phase);
+   }
+  }
+ }
+});
+test("screen-curve three catches the pass at the three-point line and never in the paint",()=>{
+ const api=engine();
+ for(const team of [0,1]){
+  for(const location of ["topKey","leftWing","rightWing","leftCorner","rightCorner"]){
+   const p=play({shot:"three",playType:"screenCurveThree",location,team,handler:1,screener:2,q:0});
+   for(const phase of [.30,.45,.55,.64,.70,.78,.94]){
+    const actors=api.formations(game(),1000,.5,p,phase);
+    const receiver=actors.find(a=>a.ti===team&&a.index===p.player);
+    const rimX=team===0?1075:125;
+    assert.ok(Math.hypot(rimX-receiver.x,337-receiver.y)>=270,
+     "screen-curve receiver must stay outside the arc at "+location+" phase "+phase);
+    if(phase>=.64){
+     const targetX=location==="leftCorner"?rimX-(team===0?1:-1)*275:
+      location==="rightCorner"?rimX-(team===0?1:-1)*275:
+      location==="leftWing"?rimX-(team===0?1:-1)*315:
+      location==="rightWing"?rimX-(team===0?1:-1)*315:rimX-(team===0?1:-1)*390;
+     const targetY=location==="leftCorner"?465:location==="rightCorner"?209:
+      location==="leftWing"?430:location==="rightWing"?244:337;
+     assert.ok(Math.hypot(receiver.x-targetX,receiver.y-targetY)<1,
+      "receiver should catch and shoot from the designated perimeter spot");
+    }
    }
   }
  }
