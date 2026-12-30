@@ -14847,6 +14847,7 @@ recordMap[c.name]={
 name:c.name,
 careerPts:Number(existing.careerPts??c.careerPts??0)||0,
 careerRebs:Number(existing.careerRebs??c.careerRebs??0)||0,
+careerAssists:Number(existing.careerAssists??c.careerAssists??0)||0,
 careerPOTG:Number(existing.careerPOTG??c.careerPOTG??0)||0,
 mvps:Number(existing.mvps??c.mvps??0)||0,
 championships:Number(existing.championships??c.championships??0)||0,
@@ -14863,6 +14864,7 @@ recordMap[c.name]={
 name:c.name,
 careerPts:Number(c.careerPts??existing.careerPts??0)||0,
 careerRebs:Number(c.careerRebs??existing.careerRebs??0)||0,
+careerAssists:Number(c.careerAssists??existing.careerAssists??0)||0,
 careerPOTG:Number(c.careerPOTG??existing.careerPOTG??0)||0,
 mvps:Number(c.mvps??existing.mvps??0)||0,
 championships:Number(c.championships??existing.championships??0)||0,
@@ -14878,6 +14880,7 @@ if(a)a.textContent=r.length;if(b)b.textContent=g.length;if(cc)cc.textContent=(st
 const body=document.getElementById("recordsBody");if(!body)return;
 const points=recordPlayers.slice().sort((x,y)=>(y.careerPts||0)-(x.careerPts||0)).slice(0,10);
 const rebounds=recordPlayers.slice().sort((x,y)=>(y.careerRebs||0)-(x.careerRebs||0)).slice(0,10);
+const assists=recordPlayers.filter(p=>Number(p.careerAssists)>0).slice().sort((x,y)=>(Number(y.careerAssists)||0)-(Number(x.careerAssists)||0)).slice(0,10);
 const steals=recordPlayers.filter(p=>Number(p.careerSteals)>0).slice().sort((x,y)=>(Number(y.careerSteals)||0)-(Number(x.careerSteals)||0)).slice(0,10);
 const blocks=recordPlayers.filter(p=>Number(p.careerBlocks)>0).slice().sort((x,y)=>(Number(y.careerBlocks)||0)-(Number(x.careerBlocks)||0)).slice(0,10);
 const turnovers=recordPlayers.filter(p=>Number(p.careerTurnovers)>0).slice().sort((x,y)=>(Number(y.careerTurnovers)||0)-(Number(x.careerTurnovers)||0)).slice(0,10);
@@ -14919,8 +14922,8 @@ completed games in this season. A player may accumulate stats across teams. */
 const currentSeason=Number(state.year)||0;const seasonTotals=new Map();
 g.filter(game=>Number(game&&game.year)===currentSeason).forEach(game=>(Array.isArray(game&&game.playerGameStats)?game.playerGameStats:[]).forEach(p=>{
 if(!p||!p.name)return;const key=String(p.name).trim();if(!key)return;
-const row=seasonTotals.get(key)||{name:key,points:0,rebounds:0,tpm:0,tpa:0,fgm:0,fga:0,ftm:0,fta:0,teams:new Set()};
-['points','rebounds','tpm','tpa','fgm','fga','ftm','fta'].forEach(k=>row[k]+=Number(p[k])||0);
+const row=seasonTotals.get(key)||{name:key,points:0,rebounds:0,assists:0,tpm:0,tpa:0,fgm:0,fga:0,ftm:0,fta:0,teams:new Set()};
+['points','rebounds','assists','tpm','tpa','fgm','fga','ftm','fta'].forEach(k=>row[k]+=Number(p[k])||0);
 if(p.team)row.teams.add(String(p.team));seasonTotals.set(key,row);
 }));
 const seasonLeaderRows=Array.from(seasonTotals.values());
@@ -14929,7 +14932,7 @@ if(!rows.length)return h+'<p class="muted">No completed player statistics record
 h+='<table><tr><th>#</th><th>Player</th><th>Team(s)</th><th>'+unit+'</th></tr>';
 rows.forEach((r,i)=>h+='<tr><td>'+(i+1)+'</td><td><b>'+String(r.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+Array.from(r.teams).join(', ')+'</td><td>'+Number(r[key]||0)+'</td></tr>');return h+'</table>';}
 function seasonShootingLeaderPanel(title,madeKey,attemptKey,mode){const rows=seasonLeaderRows.filter(r=>Number(r[attemptKey])>0).sort((a,b)=>{const av=mode==='pct'?(Number(a[madeKey])||0)/(Number(a[attemptKey])||1):(Number(a[madeKey])||0);const bv=mode==='pct'?(Number(b[madeKey])||0)/(Number(b[attemptKey])||1):(Number(b[madeKey])||0);return bv-av||(Number(b[attemptKey])||0)-(Number(a[attemptKey])||0);}).slice(0,10);let h='<h3>'+title+'</h3>';if(!rows.length)return h+'<p class="muted">No shooting totals recorded for this category yet.</p>';h+='<table><tr><th>#</th><th>Player</th><th>Team(s)</th><th>Made / Att.</th><th>'+(mode==='pct'?'Percentage':'Makes')+'</th></tr>';rows.forEach((r,i)=>{const made=Number(r[madeKey])||0,att=Number(r[attemptKey])||0;h+='<tr><td>'+(i+1)+'</td><td><b>'+String(r.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+Array.from(r.teams).join(', ')+'</td><td>'+made+'/'+att+'</td><td>'+(mode==='pct'?(att?(made/att*100).toFixed(1)+'%':'—'):made)+'</td></tr>';});return h+'</table>';}
-const seasonLeadersHtml='<div id="recordSeasonLeaders" class="record-panel"><h3>Season Leaders — Season '+currentSeason+'</h3><p class="tiny">Totals include all completed regular-season and playoff games recorded for the current season. Leaders update as games are completed. Shooting percentages are calculated from combined makes and attempts across the season.</p>'+seasonLeaderPanel('Scoring Leaders','points','PTS')+seasonLeaderPanel('Rebound Leaders','rebounds','REB')+seasonShootingLeaderPanel('Field Goals Made Leaders','fgm','fga','made')+seasonShootingLeaderPanel('Field-Goal Percentage Leaders','fgm','fga','pct')+seasonShootingLeaderPanel('Three-Pointers Made Leaders','tpm','tpa','made')+seasonShootingLeaderPanel('Three-Point Percentage Leaders','tpm','tpa','pct')+seasonShootingLeaderPanel('Free Throws Made Leaders','ftm','fta','made')+seasonShootingLeaderPanel('Free-Throw Percentage Leaders','ftm','fta','pct')+'</div>';
+const seasonLeadersHtml='<div id="recordSeasonLeaders" class="record-panel"><h3>Season Leaders — Season '+currentSeason+'</h3><p class="tiny">Totals include all completed regular-season and playoff games recorded for the current season. Leaders update as games are completed. Shooting percentages are calculated from combined makes and attempts across the season.</p>'+seasonLeaderPanel('Scoring Leaders','points','PTS')+seasonLeaderPanel('Rebound Leaders','rebounds','REB')+seasonLeaderPanel('Assist Leaders','assists','AST')+seasonShootingLeaderPanel('Field Goals Made Leaders','fgm','fga','made')+seasonShootingLeaderPanel('Field-Goal Percentage Leaders','fgm','fga','pct')+seasonShootingLeaderPanel('Three-Pointers Made Leaders','tpm','tpa','made')+seasonShootingLeaderPanel('Three-Point Percentage Leaders','tpm','tpa','pct')+seasonShootingLeaderPanel('Free Throws Made Leaders','ftm','fta','made')+seasonShootingLeaderPanel('Free-Throw Percentage Leaders','ftm','fta','pct')+'</div>';
 const seasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
 function seasonAwardPanel(id,title,category){const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||'').localeCompare(String(b.player||'')));let h='<div id="'+id+'" class="record-panel"><h3>'+title+'</h3><p class="tiny">Official individual award given to the player or players who finish the season leading the league in this category. Ties are shared.</p>';
 if(!rows.length)h+='<p class="muted">No '+title.toLowerCase()+' awarded yet. Awards are recorded when a season ends.</p>';
@@ -15131,6 +15134,7 @@ seasonAwardPanel("recordBlocksTitles","Blocks Titles","Blocks Title")+
 singleGameHtml+
 panel("recordPoints","All-Time Points Leaders — Top 10",points,"careerPts","PTS")+
 panel("recordRebounds","All-Time Rebounds Leaders — Top 10",rebounds,"careerRebs","REB")+
+panel("recordAssists","All-Time Assists Leaders — Top 10",assists,"careerAssists","AST")+
 panel("recordSteals","All-Time Steals Leaders — Top 10",steals,"careerSteals","STL")+
 panel("recordBlocks","All-Time Blocks Leaders — Top 10",blocks,"careerBlocks","BLK")+
 panel("recordTurnovers","All-Time Turnover Leaders — Top 10",turnovers,"careerTurnovers","TO")+
@@ -15165,6 +15169,7 @@ recordTabSingleGame:"recordSingleGame",
 recordTabPPL:"recordPPL",
 recordTabPoints:"recordPoints",
 recordTabRebounds:"recordRebounds",
+recordTabAssists:"recordAssists",
 recordTabSteals:"recordSteals",
 recordTabBlocks:"recordBlocks",
 recordTabTurnovers:"recordTurnovers",
@@ -16021,7 +16026,7 @@ calls the existing global openTeamPage() directly. */
 <div class="modal" id="contractVerifyModal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div class="contract-verify-summary" id="contractVerifySummary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button class="goodbtn" id="contractVerifyYes" type="button">Yes — Verify</button><button class="secondary" id="contractVerifyNo" type="button">No</button></div></div></div>
 <div class="modal" id="recordsModal"><div class="modalbox"><h2>📚 Cal City Records</h2>
 <div class="record-tabs">
-<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button class="active" id="recordTabPoints" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabSteals" type="button">STL</button><button id="recordTabBlocks" type="button">BLK</button><button id="recordTabTurnovers" type="button">TO</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button><button id="recordTabChamps" type="button">CHAMPS</button>
+<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button class="active" id="recordTabPoints" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabAssists" type="button">AST</button><button id="recordTabSteals" type="button">STL</button><button id="recordTabBlocks" type="button">BLK</button><button id="recordTabTurnovers" type="button">TO</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button><button id="recordTabChamps" type="button">CHAMPS</button>
 </div>
 <div class="record-special-tabs"><button class="secondary" id="recordTabSeasonAwards" type="button">SEASON AWARDS</button></div>
 <div class="season-award-tabs" id="seasonAwardSubtabs" style="display:none"><button id="recordTabScoringTitles" type="button">SCORING TITLES</button><button id="recordTabReboundTitles" type="button">REBOUND TITLES</button><button id="recordTab3PTTitles" type="button">3PT TITLES</button><button id="recordTabStealsTitles" type="button">STEALS TITLES</button><button id="recordTabBlocksTitles" type="button">BLOCKS TITLES</button></div>
