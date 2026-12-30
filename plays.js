@@ -15,7 +15,7 @@ events.forEach(function(ev,seq){
 if(ev&&ev.syntheticSecondChance)return;
 queues[ti].push({player:pi,shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,
 scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
-andOne:!!ev.andOne,andOneId:ev.andOneId||null,
+andOne:!!ev.andOne,andOneId:ev.andOneId||null,blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,
 location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
 });
 (Array.isArray(quarter.reboundEvents)?quarter.reboundEvents:[]).forEach(function(reb){reboundLookup.set(String(reb.shotTeam)+":"+String(reb.shotPlayer)+":"+String(reb.shotSequence),reb);});
@@ -35,7 +35,7 @@ var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
 ?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
 quarterEvents.push({team:ti,player:shooter,kind:"possession",shot:basket.shot,points:basket.points,
 made:basket.made,scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
-andOne:!!basket.andOne,andOneId:basket.andOneId||null,
+andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,
 location:basket.location,handler:(playType==="isoDrive"?shooter:handler),screener:screener,target:shooter,
 defender:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
 defenseType:((basket.sequence+q+ti)%3===0?"twoOneZone":"manToMan")});
