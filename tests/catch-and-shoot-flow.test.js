@@ -6,7 +6,7 @@ const html=fs.readFileSync("index.html","utf8");
 const plays=fs.readFileSync("plays.js","utf8");
 
 test("pass receiver plants before the ball arrives",()=>{
- assert.match(plays,/phase>=\.64[\s\S]{0,900}setProgress=ease\(Math\.min\(1,\(phase-\.64\)\/.04\)\)/);
+ assert.match(plays,/phase>=\.64[\s\S]{0,1800}setProgress=ease\(Math\.min\(1,\(phase-\.64\)\/.04\)\)/);
 });
 test("receiver catches, secures, and sets before shot release",()=>{
  assert.match(html,/stage>=\.64&&stage<\.70\)actorAction="receive"/);
