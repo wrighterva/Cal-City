@@ -1243,10 +1243,13 @@ font-size:13px}
 #seasonAwardSubtabs button{margin:0;padding:9px 11px;font-size:11px}
 .record-tabs{
 display:grid;
-grid-template-columns:repeat(6,1fr);
+grid-template-columns:repeat(6,minmax(0,1fr));
 gap:6px;
 margin:10px 0 12px}
 .record-tabs button{
+width:100%;
+min-width:0;
+box-sizing:border-box;
 margin:0;
 padding:9px 4px;
 background:#344255;
@@ -16032,8 +16035,9 @@ calls the existing global openTeamPage() directly. */
 <div class="modal" id="contractVerifyModal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div class="contract-verify-summary" id="contractVerifySummary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button class="goodbtn" id="contractVerifyYes" type="button">Yes — Verify</button><button class="secondary" id="contractVerifyNo" type="button">No</button></div></div></div>
 <div class="modal" id="recordsModal"><div class="modalbox"><h2>📚 Cal City Records</h2>
 <div class="record-tabs">
-<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button class="active" id="recordTabPoints" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabAssists" type="button">AST</button><button id="recordTabSteals" type="button">STL</button><button id="recordTabBlocks" type="button">BLK</button><button id="recordTabTurnovers" type="button">TO</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button><button id="recordTabChamps" type="button">CHAMPS</button>
+<button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button class="active" id="recordTabPoints" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabAssists" type="button">AST</button><button id="recordTabSteals" type="button">STL</button><button id="recordTabBlocks" type="button">BLK</button><button id="recordTabTurnovers" type="button">TO</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button>
 </div>
+<div class="record-special-tabs"><button class="goodbtn" id="recordTabChamps" type="button">🏆 CHAMPIONSHIPS</button></div>
 <div class="record-special-tabs"><button class="secondary" id="recordTabSeasonAwards" type="button">SEASON AWARDS</button></div>
 <div class="season-award-tabs" id="seasonAwardSubtabs" style="display:none"><button id="recordTabScoringTitles" type="button">SCORING TITLES</button><button id="recordTabReboundTitles" type="button">REBOUND TITLES</button><button id="recordTab3PTTitles" type="button">3PT TITLES</button><button id="recordTabStealsTitles" type="button">STEALS TITLES</button><button id="recordTabBlocksTitles" type="button">BLOCKS TITLES</button></div>
 <div class="record-special-tabs"><button class="goodbtn" id="recordTabSeasonLeaders" type="button">SEASON LEADERS</button></div>
@@ -27058,6 +27062,7 @@ p.reb=Number(source.rebs!=null?source.rebs:source.reb)||0;
 p.rebs=p.reb;
 p.quarters=Array.isArray(source.quarters)?source.quarters:[];
 p.overtime=Array.isArray(source.overtime)?source.overtime:[];
+p.steals=Number(source.steals)||0;p.blocks=Number(source.blocks)||0;
 p.fgm=Number(source.fgm)||0;p.fga=Number(source.fga)||0;
 p.tpm=Number(source.tpm)||0;p.tpa=Number(source.tpa)||0;
 p.ftm=Number(source.ftm)||0;p.fta=Number(source.fta)||0;
@@ -27092,11 +27097,14 @@ championshipMvpName:stage==="Championship"?(savedMvp||(awardPlayer?awardPlayer.n
 ;}
 function renderBox(data,plays,progress){
 var totals={};data.teams.forEach(function(t,ti){(t.players||[]).forEach(function(p,pi){
-totals[ti+":"+pi]={pts:0,reb:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};
+totals[ti+":"+pi]={pts:0,reb:0,steals:0,blocks:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};
 });});
 if(plays){for(var n=0;n<plays.length;n++){
 var ev=plays[n],ep=(ev.q+ev.localTime)/4;if(ep>progress)continue;
 var k=ev.team+":"+ev.player;if(!totals[k])continue;
+/* Defensive box-score credit belongs to the actual defender, not the shooter or assigned matchup. */
+if(ev.blocked===true&&Number.isInteger(ev.blockedByIndex)){var blockKey=(1-Number(ev.team))+":"+ev.blockedByIndex;if(totals[blockKey])totals[blockKey].blocks++;}
+if(ev.kind==="turnover"&&ev.stolen===true&&Number.isInteger(ev.stolenByIndex)){var stealKey=(1-Number(ev.team))+":"+ev.stolenByIndex;if(totals[stealKey])totals[stealKey].steals++;}
 if(ev.kind==="rebound"){
 if(ev.reboundPlayers&&ev.reboundPlayers.length){ev.reboundPlayers.forEach(function(rb){var rk=rb.team+":"+rb.player;if(totals[rk])totals[rk].reb+=Number(rb.count)||1;});}
 else totals[k].reb++;
@@ -27115,6 +27123,8 @@ data.teams.forEach(function(team,ti){
 totals[ti+":"+pi]={
 pts:Number(player.pts)||0,
 reb:Number(player.rebs!=null?player.rebs:player.reb)||0,
+steals:Number(player.steals)||0,
+blocks:Number(player.blocks)||0,
 fgm:Number(player.fgm)||0,
 fga:Number(player.fga)||0,
 tpm:Number(player.tpm)||0,
@@ -27127,12 +27137,12 @@ fta:Number(player.fta)||0
 }
 var html="<h3 class=\"cc-arena-box-title\">OFFICIAL BOX SCORE</h3><p class=\"cc-arena-box-period\">"+safe(data.stage)+"</p>";
 data.teams.forEach(function(t,ti){
-var teamPts=0;html+='<div class="cc-arena-box-team"><div class="cc-arena-team-score">'+safe(t.name)+'</div><table><colgroup><col style="width:42%"><col style="width:12%"><col style="width:12%"><col style="width:14%"><col style="width:10%"><col style="width:10%"></colgroup><thead><tr><th>Player</th><th>PTS</th><th>REB</th><th>FG</th><th>3PT</th><th>FT</th></tr></thead><tbody>';
-t.players.forEach(function(p,pi){var v=totals[ti+":"+pi]||{pts:0,reb:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};teamPts+=v.pts;
+var teamPts=0;html+='<div class="cc-arena-box-team"><div class="cc-arena-team-score">'+safe(t.name)+'</div><table><colgroup><col style="width:30%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:13%"><col style="width:13%"></colgroup><thead><tr><th>Player</th><th>PTS</th><th>REB</th><th>STL</th><th>BLK</th><th>FG</th><th>3PT</th><th>FT</th></tr></thead><tbody>';
+t.players.forEach(function(p,pi){var v=totals[ti+":"+pi]||{pts:0,reb:0,steals:0,blocks:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0};teamPts+=v.pts;
 var playerLabel="";
 if(progress>=1&&t.name===data.winner&&data.stage==="Championship"&&data.championshipMvpName===p.name)playerLabel=' <b class="cc-box-award-label" style="color:#f5c85f">🏆 MVP</b>';
 else if(progress>=1&&t.name===data.winner&&data.stage!=="Championship"&&data.potgName===p.name)playerLabel=' <b class="cc-box-award-label" style="color:#55d6a0">★ POTG</b>';
-html+="<tr><td>"+safe(p.name)+playerLabel+"</td><td>"+v.pts+"</td><td>"+v.reb+"</td><td>"+v.fgm+"/"+v.fga+"</td><td>"+v.tpm+"/"+v.tpa+"</td><td>"+v.ftm+"/"+v.fta+"</td></tr>";
+html+="<tr><td>"+safe(p.name)+playerLabel+"</td><td>"+v.pts+"</td><td>"+v.reb+"</td><td>"+v.steals+"</td><td>"+v.blocks+"</td><td>"+v.fgm+"/"+v.fga+"</td><td>"+v.tpm+"/"+v.tpa+"</td><td>"+v.ftm+"/"+v.fta+"</td></tr>";
 });
 html+="</tbody></table><strong class=\"cc-arena-team-total\">"+teamPts+" points so far</strong></div>";
 });
@@ -27160,7 +27170,8 @@ return true;
 }
 function completeGame(){
 if(finished)return;
-finished=true;paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=true;pauseButton.textContent="⏸ Pause";}setSkipEnabled(false);box.hidden=false;
+finished=true;
+try{localStorage.removeItem(ARENA_REPLAY_KEY);}catch(replayStorageError){}paused=false;pauseStartedAt=0;if(pauseButton){pauseButton.disabled=true;pauseButton.textContent="⏸ Pause";}setSkipEnabled(false);box.hidden=false;
 /* This function is reached only after the final result is non-tied and all
 recorded overtime plays have completed. Lock in the official records while
 the arena clock is visibly at 00:00.0. */
@@ -27178,8 +27189,8 @@ play.disabled=false;play.textContent="▶ PLAY NEXT SCHEDULED GAME";
 status.textContent=gameData.winner+" game complete. Final records are saved; players are reset at center court and ready for the next jump ball.";
 },650);
 }
-function animate(data){
-gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now();if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out at a slower, consistent presentation pace.";frameLoop=function(now){
+function animate(data,resumeElapsed){
+gameData=data;finished=false;paused=false;pauseStartedAt=0;startedAt=performance.now()-Math.max(0,Number(resumeElapsed)||0);if(pauseButton){pauseButton.disabled=false;pauseButton.textContent="⏸ Pause";}if(animationId)cancelAnimationFrame(animationId);box.hidden=false;box.innerHTML="<h3>Live official box score</h3><p class=\"tiny\">Player totals update as the game plays.</p>";play.disabled=true;play.textContent="GAME IN PROGRESS…";setSkipEnabled(true);status.textContent="Tip-off! "+data.teams[0].name+" vs "+data.teams[1].name+". The dice-generated quarter results are being played out at a slower, consistent presentation pace.";frameLoop=function(now){
 if(paused)return;var elapsed=now-startedAt;drawFrame(data,elapsed);var progress=Math.max(0,Math.min(1,(elapsed-3600)/720000)),q=Math.min(4,Math.floor(progress*4)+1);var overtimeActive=!!(gameData&&gameData._plays&&gameData._plays.some(function(ev){return ev.overtime&&((ev.q+ev.localTime)/4)<=progress;}));status.textContent=(progress>=1?"Final whistle":(overtimeActive?"OT in progress":"Quarter "+q+" in progress"))+" — "+data.teams[0].name+" "+scoreAt(data.teams[0],progress)+", "+data.teams[1].name+" "+scoreAt(data.teams[1],progress)+".";if(elapsed<duration)animationId=requestAnimationFrame(frameLoop);else{
 drawFrame(data,duration);
 if(gameFullyResolved(data,elapsed))completeGame();
@@ -27210,8 +27221,13 @@ skipButtons.forEach(function(b){
 b.addEventListener("click",function(){
 if(!gameData||finished)return;var mode=b.getAttribute("data-cc-skip"),q=Number(b.getAttribute("data-quarter"))||0;if(mode==="quarter")seek(q/4,"Skipped to end of Q"+q);else if(mode==="halftime")seek(.5,"Skipped to halftime");else if(mode==="finalminute")seek(59/60,"Skipped to the final minute");});});
 var waitingForResult=false,replayStarted=false;
+var ARENA_REPLAY_KEY="calcity_arena_pending_replay_v1";
+function saveArenaReplay(data,elapsed){
+try{localStorage.setItem(ARENA_REPLAY_KEY,JSON.stringify({version:1,data:data,elapsed:Math.max(0,Number(elapsed)||0)}));return true;}
+catch(err){console.warn("Cal City could not save the pending arena replay for refresh recovery.",err);return false;}
+}
 function acceptNewResult(){
-if(!waitingForResult||replayStarted)return false;var result=parseResult();if(!result)return false;waitingForResult=false;replayStarted=true;animate(result);return true;}
+if(!waitingForResult||replayStarted)return false;var result=parseResult();if(!result)return false;waitingForResult=false;replayStarted=true;saveArenaReplay(result,0);animate(result);return true;}
 play.addEventListener("click",function(){
 if(play.disabled||waitingForResult||(!finished&&gameData))return;var official=document.getElementById("playNextGame");if(!official){
 status.textContent="The existing Cal City Play Game control could not be found. No game was started.";return;}
@@ -27238,6 +27254,21 @@ var target=e.target&&e.target.closest?e.target.closest("#playNextGame"):null;if(
 if(!play.disabled)play.click();},80);},true);
 window.addEventListener("resize",function(){
 if(!gameData)drawIdle();});drawIdle();
+window.addEventListener("pagehide",function(){
+if(!gameData||finished)return;
+var elapsed=paused&&pauseStartedAt?pauseStartedAt-startedAt:performance.now()-startedAt;
+saveArenaReplay(gameData,elapsed);
+});
+try{
+var savedReplayRaw=localStorage.getItem(ARENA_REPLAY_KEY);
+if(savedReplayRaw){
+var savedReplay=JSON.parse(savedReplayRaw);
+if(savedReplay&&savedReplay.version===1&&savedReplay.data&&Array.isArray(savedReplay.data.teams)&&savedReplay.data.teams.length===2){
+openArena();animate(savedReplay.data,savedReplay.elapsed);
+status.textContent="Restored the interrupted game replay. The same official game is continuing; no new matchup was generated.";
+}else{localStorage.removeItem(ARENA_REPLAY_KEY);}
+}
+}catch(replayRestoreError){console.warn("Cal City could not restore the pending arena replay.",replayRestoreError);}
 })();
 </script>
 <!-- v5.70.0: Added permanent Open Records leaderboards for career field goals made and field-goal percentage, retaining all prior records. Percentages are derived from career makes/attempts. -->

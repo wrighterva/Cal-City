@@ -171,7 +171,7 @@ plays.push({q:3,localTime:baseTime,team:ti,player:pi,kind:"possession",
 shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,scoringType:ev.type||"fieldGoal",
 attempt:ev.attempt||null,trip:ev.trip||null,assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,handler:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
 playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"][(ei+oi+ti)%8],defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:pi,matchups:[0,1,2],
-defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),overtime:true,overtimePeriod:oi+1});
+defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,blockedByIndex:Number.isInteger(ev.blockedByIndex)?ev.blockedByIndex:null,overtime:true,overtimePeriod:oi+1});
 if(ev&&!ev.made&&(ev.type!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip)){
 appendOTRebound({team:ti,player:pi,sequence:ei,shot:ev.shot,location:ev.location},0,baseTime);
 }

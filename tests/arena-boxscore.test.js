@@ -1,0 +1,49 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const html=fs.readFileSync("index.html","utf8");
+function loadRenderer(){
+ const start=html.indexOf("function renderBox(data,plays,progress){");
+ const end=html.indexOf("\nfunction setSkipEnabled(on){",start);
+ assert.ok(start>=0&&end>start,"arena box-score renderer must exist");
+ const context={box:{innerHTML:""},safe:v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))};
+ vm.runInNewContext(html.slice(start,end)+"\nthis.renderBox=renderBox;",context);
+ return context;
+}
+function teams(){
+ const players=()=>Array.from({length:3},(_,i)=>({name:"Player "+i,pts:0,rebs:0,steals:0,blocks:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0}));
+ return [{name:"Lions",players:players()},{name:"Rims",players:players()}];
+}
+test("live official box score credits steals and blocks to the actual defender",()=>{
+ const c=loadRenderer(),data={teams:teams(),stage:"Regular Season"};
+ const plays=[
+  {q:0,localTime:.25,team:0,player:0,kind:"possession",blocked:true,blockedByIndex:2},
+  {q:0,localTime:.40,team:0,player:1,kind:"turnover",stolen:true,stolenByIndex:1}
+ ];
+ c.renderBox(data,plays,.5);
+ assert.match(c.box.innerHTML,/<th>STL<\/th><th>BLK<\/th>/);
+ assert.match(c.box.innerHTML,/<td>Player 1<\/td><td>0<\/td><td>0<\/td><td>1<\/td><td>0<\/td>/);
+ assert.match(c.box.innerHTML,/<td>Player 2<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td>/);
+});
+test("final official box score uses the saved player steals and blocks totals",()=>{
+ const c=loadRenderer(),data={teams:teams(),stage:"Regular Season"};
+ data.teams[1].players[0].steals=3;data.teams[1].players[2].blocks=2;
+ c.renderBox(data,[],1);
+ assert.match(c.box.innerHTML,/<td>Player 0<\/td><td>0<\/td><td>0<\/td><td>3<\/td><td>0<\/td>/);
+ assert.match(c.box.innerHTML,/<td>Player 2<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>2<\/td>/);
+});
+test("arena refresh recovery stores and restores the pending replay without starting a new game",()=>{
+ assert.match(html,/calcity_arena_pending_replay_v1/);
+ assert.match(html,/window\.addEventListener\("pagehide"/);
+ assert.match(html,/Restored the interrupted game replay/);
+ assert.match(html,/animate\(savedReplay\.data,savedReplay\.elapsed\)/);
+});
+test("championship history is a centered prestige tab separate from statistical record buttons",()=>{
+ assert.match(html,/<div class="record-special-tabs"><button class="goodbtn" id="recordTabChamps" type="button">🏆 CHAMPIONSHIPS<\/button><\/div>/);
+ const grid=html.slice(html.indexOf('<div class="record-tabs">'),html.indexOf('<div class="record-special-tabs">'));
+ assert.doesNotMatch(grid,/recordTabChamps/);
+ assert.match(html,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+ assert.match(html,/\.record-tabs button\{\s*width:100%;\s*min-width:0;/);
+});
