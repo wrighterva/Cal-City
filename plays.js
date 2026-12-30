@@ -1,9 +1,19 @@
-/* Cal City play engine — v5.8.487 catch-and-set presentation timing.
+/* Cal City play engine — v5.8.489 shot-aware perimeter and curl positioning.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
 (function(global){
 "use strict";
+/* Match choreography to the recorded shot type. Perimeter shots must
+   never inherit a drive/cut-to-rim set; those remain available for finishes. */
+function choosePlayType(shot,sequence,period,teamIndex){
+var base=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];
+var perimeter=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion"];
+if(shot==="three")return perimeter[(sequence+period+teamIndex)%perimeter.length];
+if(shot==="jumper")return "offBallScreen";
+return shot==="layup"&&(sequence+period+teamIndex)%4===0
+?"isoDrive":base[(sequence+period+teamIndex)%base.length];
+}
 function buildPlays(data){
 var plays=[];
 for(var q=0;q<4;q++){
@@ -44,11 +54,9 @@ if(!queues[nextTeam].length)break;
 var ti=nextTeam,team=data.teams[ti],basket=queues
 [ti].shift(),count=Math.max(1,(team.players||[]).length),shooter=basket.player;
 var handler=(shooter+1)%count,screener=(shooter+2)%count;
-var playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];
-/* Deterministic rotation: the possession sequence, quarter and team select
-  the set. The playbook is not randomly selected. */
-var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
-?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
+/* Deterministic rotation remains stable, but shot type constrains the set:
+   threes stay on perimeter actions; jumpers curl to mid-range. */
+var playType=choosePlayType(basket.shot,basket.sequence,q,ti);
 quarterEvents.push({team:ti,player:shooter,kind:basket.kind||(basket.cancelled?"turnover":"possession"),shot:basket.shot,points:basket.points,
 made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:basket.stolenBy||null,stolenByIndex:basket.stolenByIndex,turnoverBy:basket.turnoverBy||null,turnoverByIndex:basket.turnoverByIndex,
 scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
@@ -180,7 +188,7 @@ var baseTime=Math.min(.99,.90+(oi*.03)+(ei*.002));
 plays.push({q:3,localTime:baseTime,team:ti,player:pi,kind:"possession",
 shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,scoringType:ev.type||"fieldGoal",
 attempt:ev.attempt||null,trip:ev.trip||null,assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,handler:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
-playType:(ev.shot==="layup"&&(ei+oi+ti)%4===0)?"isoDrive":["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"][(ei+oi+ti)%8],defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:pi,matchups:[0,1,2],
+playType:choosePlayType(ev.shot||"layup",ei,oi,ti),defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:pi,matchups:[0,1,2],
 defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,blockedByIndex:Number.isInteger(ev.blockedByIndex)?ev.blockedByIndex:null,overtime:true,overtimePeriod:oi+1});
 if(ev&&!ev.made&&(ev.type!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip)){
 appendOTRebound({team:ti,player:pi,sequence:ei,shot:ev.shot,location:ev.location},0,baseTime);
@@ -209,6 +217,24 @@ var firstHalf=period<2,attack=play?play.team:Math.floor(t/14000)%2;
 var baseDir=(attack===0?1:-1)*(firstHalf?1:-1);
 var ease=function(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
 var mix=function(a,b,v){return a+(b-a)*ease(v);};
+/* Coordinates calibrated to the embedded 1200x675 arena photo through
+   arenaX()/arenaY(): top-of-arc, wings, corner 3 line and elbow windows.
+   A three release always lands on the perimeter side of the painted arc. */
+function shotSpotFor(shot,location,rimX,teamDir,wingY){
+var loc=String(location||"");
+if(shot==="three"){
+if(loc==="leftCorner")return {x:rimX-teamDir*275,y:465};
+if(loc==="rightCorner")return {x:rimX-teamDir*275,y:209};
+if(loc==="leftWing")return {x:rimX-teamDir*315,y:430};
+if(loc==="rightWing")return {x:rimX-teamDir*315,y:244};
+return {x:rimX-teamDir*390,y:337};
+}
+if(loc==="leftMid")return {x:rimX-teamDir*220,y:420};
+if(loc==="rightMid")return {x:rimX-teamDir*220,y:254};
+if(loc==="leftElbow")return {x:rimX-teamDir*220,y:400};
+if(loc==="rightElbow")return {x:rimX-teamDir*220,y:274};
+return {x:rimX-teamDir*220,y:wingY};
+}
 var laneY=[337,220,454];
 var clampX=function(v){return Math.max(105,Math.min(1095,v));};
 var clampY=function(v){return Math.max(145,Math.min(535,v));};
@@ -236,6 +262,7 @@ var rimX=teamDir>0?1075:125,farCornerY=(play.sequence%2===0?505:169),nearCornerY
 var wingY=farCornerY===505?430:244,oppositeWingY=wingY===430?244:430;
 var topX=rimX-teamDir*430,screenX=rimX-teamDir*390,rollX=rimX-teamDir*105;
 var playType=play.playType||"pickAndRoll";
+var shotReleaseSpot=shotSpotFor(play.shot,play.location,rimX,teamDir,wingY);
 var spotX,spotY;
 /* v5.8.437 — A regular half-court possession has three visible stages:
  advance from the backcourt, establish the half-court set, then execute
@@ -318,7 +345,9 @@ else{x=pnrSlotX;y=farCornerY===505?455:219;}
 }
 }else if(playType==="offBallScreen"||playType==="screenForThree"){
 /* Shooter curls tightly around a planted screener while the third player holds weak-side spacing. */
-var shooterStartX=rimX-teamDir*575,screenSpotX=rimX-teamDir*455,catchX=rimX-teamDir*345;
+var shooterStartX=rimX-teamDir*575,screenSpotX=rimX-teamDir*455;
+var catchX=play.shot==="three"||play.shot==="jumper"?shotReleaseSpot.x:rimX-teamDir*345;
+var catchY=play.shot==="three"||play.shot==="jumper"?shotReleaseSpot.y:wingY;
 if(possessionPhase<.25){
 var setupScreen=ease(possessionPhase/.25);
 if(i===shooter){x=shooterStartX;y=farCornerY;}
@@ -331,12 +360,12 @@ else if(i===screener){x=screenSpotX;y=wingY;}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else if(possessionPhase<.78){
 var receive=ease((possessionPhase-.53)/.25);
-if(i===shooter){x=mix(catchX,play.shot==="three"?rimX-teamDir*390:rimX-teamDir*180,receive);y=mix(wingY,wingY,receive);}
+if(i===shooter){x=mix(catchX,catchX,receive);y=mix(wingY,catchY,receive);}
 else if(i===screener){x=mix(screenSpotX,screenSpotX-teamDir*35,receive);y=mix(wingY,wingY+18,receive);}
 else{x=rimX-teamDir*115;y=nearCornerY;}
 }else{
-x=i===shooter?rimX-teamDir*390:(i===screener?screenSpotX-teamDir*35:rimX-teamDir*115);
-y=i===shooter?wingY:(i===screener?wingY+18:nearCornerY);
+x=i===shooter?catchX:(i===screener?screenSpotX-teamDir*35:rimX-teamDir*115);
+y=i===shooter?catchY:(i===screener?wingY+18:nearCornerY);
 }
 }else if(playType==="giveAndGo"){
 /* MOTION / GIVE-AND-GO: pass to the wing, make a sharp basket cut,
@@ -864,28 +893,25 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>.32){
    }
  }
 }
-/* v5.8.487 — The receiver finishes moving into the catch window by .64,
-   then remains planted through the catch, set, and shot release. Drives
-   retain their rim finish rather than being pulled out to a jump-shot spot. */
-if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.58){
+/* v5.8.489 — Preserve each play's screen/curl/cut until the receiver
+   reaches the catch window. Then settle at the shot-type-specific court
+   spot: threes outside the arc, jumpers in mid-range, and layups/dunks at
+   the rim. The catch-set transition completes before release at .78. */
+if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
  var shooterActor=result.find(function(a){return a.ti===play.team&&a.index===play.player;});
  if(shooterActor){
    var hoopX=baseDir>0?1075:125;
-   var setX,setY=337;
+   var releaseWingY=(play.sequence%2===0?430:244);
+   var shotReleaseSpot=shotSpotFor(play.shot,play.location,hoopX,baseDir,releaseWingY);
+   var setX,setY;
    if(play.shot==="layup"||play.shot==="dunk"){
-     setX=hoopX-baseDir*58;
-   }else if(play.shot==="three"){
-     setX=hoopX-baseDir*390;
-     var loc=String(play.location||"");
-     setY=loc.indexOf("Corner")>=0?(play.sequence%2===0?505:169):
-       (loc.indexOf("Wing")>=0?(play.sequence%2===0?430:244):337);
+     setX=hoopX-baseDir*58;setY=337;
+   }else if(play.shot==="three"||play.shot==="jumper"){
+     setX=shotReleaseSpot.x;setY=shotReleaseSpot.y;
    }else{
-     setX=hoopX-baseDir*220;
-     var midLoc=String(play.location||"");
-     if(midLoc.indexOf("left")>=0)setY=420;
-     else if(midLoc.indexOf("right")>=0)setY=254;
+     setX=hoopX-baseDir*220;setY=337;
    }
-   var setProgress=ease(Math.min(1,(phase-.58)/.06));
+   var setProgress=ease(Math.min(1,(phase-.64)/.06));
    shooterActor.x=mix(shooterActor.x,setX,setProgress);
    shooterActor.y=mix(shooterActor.y,setY,setProgress);
  }
