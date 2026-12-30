@@ -24,6 +24,11 @@ test("every inline and deferred JavaScript block parses independently", () => {
   assert.deepEqual(failures, [], "inline script syntax errors: " + JSON.stringify(failures));
 });
 
+test("external defensive engine parses as JavaScript", () => {
+  const source = fs.readFileSync("defense.js", "utf8");
+  assert.doesNotThrow(() => new vm.Script(source, { filename: "defense.js" }));
+});
+
 test("external play engine parses as JavaScript", () => {
   const source = fs.readFileSync("plays.js", "utf8");
   assert.ok(source.length > 0, "plays.js should not be empty");
