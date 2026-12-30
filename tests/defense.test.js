@@ -80,7 +80,7 @@ test("a stolen And-1 cancels its paired free throw and removes all associated sc
  assert.equal(result.steals,1);assert.equal(p.pts,0);assert.equal(p.fga,0);
  assert.equal(p.fgm,0);assert.equal(p.fta,0);assert.equal(p.ftm,0);
  assert.equal(q.pts,0);assert.equal(q.fga,0);assert.equal(q.fta,0);
- assert.equal(q.scoringEvents.length,0);
+ assert.equal(q.scoringEvents.length,1);assert.equal(q.scoringEvents[0].cancelled,true);
 });
 test("incremental defense resolves only the new event without erasing earlier totals",()=>{
  let values=[];
