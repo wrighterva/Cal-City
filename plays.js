@@ -12,6 +12,7 @@ data.teams.forEach(function(team,ti){
 (team.players||[]).forEach(function(p,pi){
 var quarter=(p.quarters||[])[q]||{},events=Array.isArray(quarter.scoringEvents)?quarter.scoringEvents:[];
 events.forEach(function(ev,seq){
+if(ev&&ev.syntheticSecondChance)return;
 queues[ti].push({player:pi,shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,
 scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
 andOne:!!ev.andOne,andOneId:ev.andOneId||null,
@@ -49,7 +50,8 @@ spacedEvents.push(ev);
 var isMiss=!ev.made&&(ev.scoringType!=="freeThrow"||Number(ev.attempt)>=2||!ev.trip);
 if(isMiss)missedAttempts.push(ev);
 });
-missedAttempts.forEach(function(miss){
+function appendReboundChain(miss,depth){
+if(depth>10000)return;
 var record=reboundLookup[miss.team].get(String(miss.player)+":"+String(miss.sequence));
 if(!record)return;
 var credit={team:Number(record.team),player:Number(record.player)};
@@ -61,8 +63,24 @@ outletTarget:(credit.player+1+(Number(miss.sequence)||0)%2)%Math.max(1,(data.tea
 outletMode:credit.team===miss.team?"pass":"dribble",
 reboundDefender:(Number(miss.sequence||0)+q+miss.team)%Math.max(1,(data.teams[1-miss.team].players||[]).length)};
 var at=spacedEvents.indexOf(miss);
-if(at>=0)spacedEvents.splice(at+1,0,reboundEvent);
-});
+if(at<0)return;
+spacedEvents.splice(at+1,0,reboundEvent);
+var follow=record.secondChance;
+if(!follow)return;
+var secondChanceEvent={team:Number(follow.team),player:Number(follow.player),kind:"possession",
+shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,
+scoringType:"fieldGoal",location:follow.location||"paint",sequence:Number(follow.sequence),
+handler:(Number(follow.player)+1)%Math.max(1,data.teams[Number(follow.team)].players.length),
+screener:(Number(follow.player)+2)%Math.max(1,data.teams[Number(follow.team)].players.length),
+target:Number(follow.player),defender:Number(follow.player),matchups:[0,1,2],
+playType:"secondChance",secondChance:true,defenseType:"manToMan"};
+spacedEvents.splice(at+2,0,secondChanceEvent);
+if(!secondChanceEvent.made){
+appendReboundChain({team:secondChanceEvent.team,player:secondChanceEvent.player,
+sequence:secondChanceEvent.sequence,shot:secondChanceEvent.shot,location:secondChanceEvent.location},depth+1);
+}
+}
+missedAttempts.forEach(function(miss){appendReboundChain(miss,0);});
 /* A defensive rebound can launch a fast break on the next possession.
 Only the team that secured the rebound receives the transition label. */
 var pendingFastBreakTeam=null;
