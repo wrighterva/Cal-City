@@ -1,4 +1,4 @@
-/* Cal City play engine — v5.8.491 screen-curve threes receive and release on the perimeter.
+/* Cal City play engine — v5.8.492 kick-outs hit mid-range; pick-and-roll finishes attack the rim.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
@@ -929,7 +929,17 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
    var releaseWingY=(play.sequence%2===0?430:244);
    var shotReleaseSpot=shotSpotFor(play.shot,play.location,hoopX,baseDir,releaseWingY);
    var setX,setY;
-   if(play.shot==="layup"||play.shot==="dunk"){
+   /* v5.8.492 — Match the catch/release location to the play ending.
+      A drive-and-kick is a kick-out jumper unless the recorded shot is a
+      three; a pick-and-roll finish belongs at the rim, not at a perimeter
+      spot inherited from a mismatched shot-location tag. */
+   var playType=play.playType||"";
+   if(playType==="driveAndKick"&&play.shot!=="three"){
+     var kickSpot=shotSpotFor("jumper",play.location,hoopX,baseDir,releaseWingY);
+     setX=kickSpot.x;setY=kickSpot.y;
+   }else if(playType==="pickAndRoll"&&(play.shot==="layup"||play.shot==="dunk")){
+     setX=hoopX-baseDir*58;setY=337;
+   }else if(play.shot==="layup"||play.shot==="dunk"){
      setX=hoopX-baseDir*58;setY=337;
    }else if(play.shot==="three"||play.shot==="jumper"){
      setX=shotReleaseSpot.x;setY=shotReleaseSpot.y;
