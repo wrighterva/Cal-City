@@ -129,7 +129,7 @@ test("a blocked second-chance basket records a block and creates its rebound",()
  context.Math.random=()=>values.length?values.shift():0.5;
  context.window=context;
  vm.runInNewContext(defenseSource,context);
- vm.runInNewContext(resolverSource+"\\nresolveGameRebounds(A,B);",context);
+ vm.runInNewContext(resolverSource+"\nresolveGameRebounds(A,B);",context);
  const secondChance=A.players[0].quarters[0].scoringEvents.find(e=>e.syntheticSecondChance);
  assert.ok(secondChance);
  assert.equal(secondChance.defenseResolved,true);
