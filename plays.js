@@ -15,7 +15,7 @@ events.forEach(function(ev,seq){
 if(ev&&ev.syntheticSecondChance)return;
 if(!ev)return;
 queues[ti].push({player:pi,shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,
-cancelled:ev.cancelled===true,stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,turnoverBy:ev.turnoverBy||null,
+cancelled:ev.cancelled===true,stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,stolenByIndex:Number.isInteger(ev.stolenByIndex)?ev.stolenByIndex:null,turnoverBy:ev.turnoverBy||null,turnoverByIndex:Number.isInteger(ev.turnoverByIndex)?ev.turnoverByIndex:null,
 scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
 andOne:!!ev.andOne,andOneId:ev.andOneId||null,blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,
 defenderIndex:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
@@ -38,7 +38,7 @@ var playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutM
 var playType=(basket.shot==="layup"&&(basket.sequence+q+ti)%4===0)
 ?"isoDrive":playTypes[(basket.sequence+q+ti)%playTypes.length];
 quarterEvents.push({team:ti,player:shooter,kind:basket.cancelled?"turnover":"possession",shot:basket.shot,points:basket.points,
-made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:basket.stolenBy||null,turnoverBy:basket.turnoverBy||null,
+made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:basket.stolenBy||null,stolenByIndex:basket.stolenByIndex,turnoverBy:basket.turnoverBy||null,turnoverByIndex:basket.turnoverByIndex,
 scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
 andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,
 assistByIndex:basket.assistByIndex,assistBy:basket.assistBy||null,
