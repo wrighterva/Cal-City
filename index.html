@@ -11960,7 +11960,7 @@ return added>0;
    and a missed And-1 FT are live. Team chance is 75% defense / 25% offense. */
 function resolveGameRebounds(teamA,teamB){
 const teams=[teamA,teamB];
-function weight(player){const bonus=(Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[]).reduce(function(total,a){if(!a||String(a.category||"")!=="Rebound Title"||String(a.player||"").trim().toLowerCase()!==String(player&&player.name||"").trim().toLowerCase())return total;const credit=Number(a.credit);return total+(Number.isFinite(credit)&&credit>0?credit:1);},0);return 1+Math.min(4,bonus);}
+function weight(player){const bonus=(Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[]).reduce(function(total,a){if(!a||String(a.category||"")!=="Rebound Title"||String(a.player||"").trim().toLowerCase()!==String(player&&player.name||"").trim().toLowerCase())return total;const credit=Number(a.credit);return total+(Number.isFinite(credit)?Math.max(0,credit):1);},0);return 1+Math.min(4,bonus);}
 function choosePlayer(team){
 const players=team.players||[],weights=players.map(weight),total=weights.reduce(function(a,b){return a+b;},0);
 if(!players.length)return null;
@@ -12015,9 +12015,14 @@ const made=Math.random()<(isThree?0.35:0.52),value=isThree?3:2;
 const locations=isThree?["leftCorner","rightCorner","leftWing","rightWing","topKey"]:["leftMid","rightMid","paint","leftElbow","rightElbow"];
 const location=locations[Math.floor(Math.random()*locations.length)];
 const sequence=(targetPeriod.scoringEvents||[]).length;
-const secondChance={type:"fieldGoal",shot:shot,points:made?value:0,made:made,three:isThree,location:location,syntheticSecondChance:true,secondChanceFrom:{shotTeam:miss.teamIndex,shotPlayer:miss.playerIndex,shotSequence:miss.eventIndex}};
+const secondChance={type:"fieldGoal",shot:shot,points:made?value:0,made:made,three:isThree,location:location,defenderIndex:rebounderIndex,syntheticSecondChance:true,secondChanceFrom:{shotTeam:miss.teamIndex,shotPlayer:miss.playerIndex,shotSequence:miss.eventIndex}};
 targetPeriod.scoringEvents=Array.isArray(targetPeriod.scoringEvents)?targetPeriod.scoringEvents:[];
 targetPeriod.scoringEvents.push(secondChance);
+/* Resolve the newly-created second-chance shot before deciding whether it
+   creates another rebound. The original game events were already resolved. */
+if(typeof window!=="undefined"&&window.CalCityDefense&&typeof window.CalCityDefense.resolveGameDefense==="function"){
+ window.CalCityDefense.resolveGameDefense(teamA,teamB,{awards:state.individualSeasonAwards||[],incremental:true,onlyEvent:secondChance});
+}
 reboundRecord.secondChance={team:reboundTeamIndex,player:rebounderIndex,sequence:sequence,shot:shot,points:made?value:0,made:made,three:isThree,location:location};
 rebounder.fga=(Number(rebounder.fga)||0)+1;
 targetPeriod.fga=(Number(targetPeriod.fga)||0)+1;
@@ -12083,6 +12088,22 @@ return true;
 }
 function tvBroadcastingEligibleForSeason(season){
 const yr=Number(season)||Number(state.year)||29;const deals=Array.isArray(state.tvBroadcastingDeals)?state.tvBroadcastingDeals:[];const active=new Set(deals.filter(d=>d&&["Lions","Rims","Dunks"].includes(String(d.team||""))&&d.status!=="cancelled"&&Number(d.startSeason)<=yr&&Number(d.endSeason)>=yr).map(d=>String(d.team||"")));return active.size>=2;}
+/* Assign one stable on-ball matchup per shooter. The same defender index
+   is consumed by the defensive resolver and the arena play animation. */
+function assignGameMatchups(offense,defense){
+const defenders=defense&&Array.isArray(defense.players)?defense.players:[];
+if(!defenders.length)return;
+(offense.players||[]).forEach((shooter,shooterIndex)=>{
+const defenderIndex=shooterIndex%defenders.length;
+["quarters","overtime"].forEach(bucket=>{
+(shooter[bucket]||[]).forEach(period=>{
+(period.scoringEvents||[]).forEach(event=>{
+if(event&&event.type==="fieldGoal")event.defenderIndex=defenderIndex;
+});
+});
+});
+});
+}
 function playGame(a,b){
 let A=playTeam(a),B=playTeam(b),ot=0;while(A.score===B.score){
 ot++;POSITIONS.forEach((p,i)=>{
@@ -12093,6 +12114,7 @@ A.players[i].overtime=(A.players[i].overtime||[]).concat([{pts:ap,rebs:ar,scorin
 B.players[i].overtime=(B.players[i].overtime||[]).concat([{pts:bp,rebs:br,scoringEvents:ob.quarters.reduce((all,x)=>all.concat(x.scoringEvents||[]),[])}]);
 });A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);A.rebs=A.players.reduce((x,p)=>x+p.rebs,0);B.rebs=B.players.reduce((x,p)=>x+p.rebs,0)}
 maybeAddTeamGameAndOne(A);maybeAddTeamGameAndOne(B);
+assignGameMatchups(A,B);assignGameMatchups(B,A);
 if(window.CalCityDefense&&typeof window.CalCityDefense.resolveGameDefense==="function")window.CalCityDefense.resolveGameDefense(A,B,{awards:state.individualSeasonAwards||[]});
 resolveGameRebounds(A,B);
 A.score=A.players.reduce((x,p)=>x+p.pts,0);B.score=B.players.reduce((x,p)=>x+p.pts,0);
@@ -12506,17 +12528,68 @@ calculated from official completed game box scores, including postseason.
 Ties are shared; each player receives a separate permanent award entry. */
 function recordSeasonStatTitles(season){
 state.individualSeasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
-const y=Number(season)||0,existing=new Set(state.individualSeasonAwards.filter(a=>Number(a&&a.season)===y).map(a=>String(a.category||"")));
+const y=Number(season)||0;
+const existing=new Set(state.individualSeasonAwards.filter(a=>Number(a&&a.season)===y).map(a=>String(a.category||"")));
+const priorAwards=state.individualSeasonAwards.filter(a=>Number(a&&a.season)<y);
 const totals=new Map();
-(state.records&&Array.isArray(state.records.gameRecords)?state.records.gameRecords:[]).filter(g=>Number(g&&g.year)===y).forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{
-if(!p||!p.name)return;const key=String(p.name).trim();if(!key)return;
-const row=totals.get(key)||{player:key,points:0,rebounds:0,threes:0,threeAttempts:0,steals:0,blocks:0,turnovers:0,teams:new Set()};
-row.points+=Number(p.points)||0;row.rebounds+=Number(p.rebounds)||0;row.threes+=Number(p.tpm)||0;row.threeAttempts+=Number(p.tpa)||0;row.steals+=Number(p.steals)||0;row.blocks+=Number(p.blocks)||0;row.turnovers+=Number(p.turnovers)||0;
-if(p.team)row.teams.add(String(p.team));totals.set(key,row);
+(state.records&&Array.isArray(state.records.gameRecords)?state.records.gameRecords:[])
+.filter(g=>Number(g&&g.year)===y)
+.forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{
+ if(!p||!p.name)return;
+ const key=String(p.name).trim();if(!key)return;
+ const row=totals.get(key)||{player:key,points:0,rebounds:0,threes:0,threeAttempts:0,steals:0,blocks:0,turnovers:0,teams:new Set()};
+ row.points+=Number(p.points)||0;
+ row.rebounds+=Number(p.rebounds)||0;
+ row.threes+=Number(p.tpm)||0;
+ row.threeAttempts+=Number(p.tpa)||0;
+ row.steals+=Number(p.steals)||0;
+ row.blocks+=Number(p.blocks)||0;
+ row.turnovers+=Number(p.turnovers)||0;
+ if(p.team)row.teams.add(String(p.team));
+ totals.set(key,row);
 }));
-const rows=Array.from(totals.values());rows.forEach(r=>r.threePct=r.threeAttempts>0?r.threes/r.threeAttempts:0);
-const defs=[{category:"Scoring Title",key:"points",secondary:["rebounds"]},{category:"Rebound Title",key:"rebounds",secondary:["blocks","steals"]},{category:"3PT Title",key:"threes",secondary:["threePct","points"]},{category:"Steals Title",key:"steals",secondary:["rebounds","blocks"]},{category:"Blocks Title",key:"blocks",secondary:["rebounds","steals"]}];
-defs.forEach(def=>{if(existing.has(def.category))return;let candidates=rows.filter(r=>(Number(r[def.key])||0)>0);if(!candidates.length)return;const fields=[def.key].concat(def.secondary);for(let i=0;i<fields.length&&candidates.length>1;i++){const best=Math.max.apply(null,candidates.map(r=>Number(r[fields[i]])||0));candidates=candidates.filter(r=>(Number(r[fields[i]])||0)===best);}const credit=1/candidates.length;candidates.forEach(r=>state.individualSeasonAwards.push({season:y,category:def.category,player:r.player,value:r[def.key],credit:credit,teams:Array.from(r.teams),tiebreakers:fields.slice(1)}));});
+const rows=Array.from(totals.values());
+rows.forEach(r=>r.threePct=r.threeAttempts>0?r.threes/r.threeAttempts:0);
+const defs=[
+ {category:"Scoring Title",key:"points",secondary:["rebounds","assists"]},
+ {category:"Rebound Title",key:"rebounds",secondary:["blocks","steals"]},
+ {category:"3PT Title",key:"threes",secondary:["threePct","points"]},
+ {category:"Steals Title",key:"steals",secondary:["rebounds","blocks"]},
+ {category:"Blocks Title",key:"blocks",secondary:["rebounds","steals"]}
+];
+defs.forEach(def=>{
+ if(existing.has(def.category))return;
+ let candidates=rows.filter(r=>(Number(r[def.key])||0)>0);
+ if(!candidates.length)return;
+ const fields=[def.key].concat(def.secondary);
+ for(let i=0;i<fields.length&&candidates.length>1;i++){
+  const best=Math.max.apply(null,candidates.map(r=>Number(r[fields[i]])||0));
+  candidates=candidates.filter(r=>(Number(r[fields[i]])||0)===best);
+ }
+ let titleholderTiebreaker=false;
+ if(candidates.length>1){
+  const soleWins=new Map();
+  candidates.forEach(r=>{
+   const playerKey=String(r.player||"").trim().toLowerCase();
+   const wins=priorAwards.filter(a=>{
+    if(!a||String(a.category||"")!==def.category||String(a.player||"").trim().toLowerCase()!==playerKey)return false;
+    const credit=Number(a.credit);
+    return !Number.isFinite(credit)||credit>=0.999999;
+   }).length;
+   soleWins.set(r.player,wins);
+  });
+  const bestPrior=Math.max.apply(null,Array.from(soleWins.values()));
+  if(bestPrior>0){
+   candidates=candidates.filter(r=>(soleWins.get(r.player)||0)===bestPrior);
+   titleholderTiebreaker=true;
+  }
+ }
+ const credit=1/candidates.length;
+ candidates.forEach(r=>state.individualSeasonAwards.push({
+  season:y,category:def.category,player:r.player,value:r[def.key],credit:credit,
+  teams:Array.from(r.teams),tiebreakers:fields.slice(1),titleholderTiebreaker:titleholderTiebreaker
+ }));
+});
 }
 function finishSeason(champ,runnerUp){
  
