@@ -26200,6 +26200,26 @@ var leftEl={x:x-18,y:y-18+stride*.12+armSwing*.35},leftHand={x:x-22+armSwing*.55
 var rightEl={x:x+18,y:y-18-stride*.12-armSwing*.35},rightHand={x:x+22-armSwing*.55,y:y-5-stride*.18-armSwing};
 var directionalArmPose=false;
 if(kind==="screen"){leftEl={x:x-23,y:y-31};leftHand={x:x-29,y:y-31};rightEl={x:x+23,y:y-31};rightHand={x:x+29,y:y-31};}
+else if(kind==="inbound"){
+directionalArmPose=true;
+/* v5.8.499 — Visible two-hand inbound pass: gather the ball at the chest,
+   extend the lead arm toward the court as the ball leaves, and finish with
+   a natural follow-through while the inbounder steps onto the floor. */
+if(rawPhase<.34){
+ rightEl={x:x+dir*13,y:y-30};rightHand={x:x+dir*5,y:y-22};
+ leftEl={x:x-dir*13,y:y-30};leftHand={x:x-dir*5,y:y-22};
+}else if(rawPhase<.59){
+ var inboundThrow=Math.max(0,Math.min(1,(rawPhase-.34)/.25));
+ var inboundEase=inboundThrow*inboundThrow*(3-2*inboundThrow);
+ rightEl={x:x+dir*(13+8*inboundEase),y:y-30-inboundEase*4};
+ rightHand={x:x+dir*(5+36*inboundEase),y:y-22-inboundEase*15};
+ leftEl={x:x-dir*(13+2*inboundEase),y:y-30+inboundEase*3};
+ leftHand={x:x-dir*(5+8*inboundEase),y:y-22+inboundEase*8};
+}else{
+ rightEl={x:x+dir*21,y:y-34};rightHand={x:x+dir*41,y:y-38};
+ leftEl={x:x-dir*15,y:y-27};leftHand={x:x-dir*20,y:y-17};
+}
+}
 else if(kind==="receive"){
 directionalArmPose=true;
 /* Receiver presents both hands, tracks the incoming pass, then closes
@@ -26619,11 +26639,11 @@ function drawGameBall(x,y,rotation){
 /* Shaded pixel-art basketball with curved channels, highlight and a grounded shadow. */
 ctx.save();ctx.translate(x,y);ctx.rotate(rotation||0);
 /* v5.66 dot diagnostic: removed the separate dark ball-ground shadow, which could render as a detached moving speck during fast ball/player animation. The ball body, outline, seams, and player shadows remain. */
-ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fillStyle="#a94f20";ctx.fill();
-ctx.strokeStyle="#512714";ctx.lineWidth=2;ctx.stroke();
-ctx.beginPath();ctx.arc(-2,-2,8,Math.PI*1.05,Math.PI*1.82);ctx.strokeStyle="#e78a43";ctx.lineWidth=2;ctx.stroke();
-ctx.beginPath();ctx.moveTo(-9,0);ctx.quadraticCurveTo(0,-4,9,0);ctx.moveTo(0,-10);ctx.quadraticCurveTo(-5,0,0,10);ctx.moveTo(0,-10);ctx.quadraticCurveTo(5,0,0,10);ctx.strokeStyle="#3b2118";ctx.lineWidth=1.7;ctx.stroke();
-ctx.fillStyle="#ffd09a";ctx.fillRect(-5,-7,3,2);ctx.fillRect(-7,-4,2,2);
+ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fillStyle="#e87524";ctx.fill();
+ctx.strokeStyle="#713313";ctx.lineWidth=2;ctx.stroke();
+ctx.beginPath();ctx.arc(-2,-2,8,Math.PI*1.05,Math.PI*1.82);ctx.strokeStyle="#ffad50";ctx.lineWidth=2;ctx.stroke();
+ctx.beginPath();ctx.moveTo(-9,0);ctx.quadraticCurveTo(0,-4,9,0);ctx.moveTo(0,-10);ctx.quadraticCurveTo(-5,0,0,10);ctx.moveTo(0,-10);ctx.quadraticCurveTo(5,0,0,10);ctx.strokeStyle="#4b2a1b";ctx.lineWidth=1.7;ctx.stroke();
+ctx.fillStyle="#ffd6a3";ctx.fillRect(-5,-7,3,2);ctx.fillRect(-7,-4,2,2);
 ctx.restore();
 }
 /* Possession presentation follows one authoritative event sequence:
@@ -26892,7 +26912,7 @@ if(play&&play.kind==="inbound"){
    var step=smooth((t-.55)/.45);
    a.x=baselineX+(courtX-baselineX)*step;
    a.y=414+(337-414)*step;
-   a.inboundAction=t<.55?"inbound":"run";
+   a.inboundAction=t<.62?"inbound":"run";
   }else if(a.index===play.receiverTarget){
    var cutX=courtX+advanceDir*105;
    var openX=courtX+advanceDir*(side<0?190:155);
