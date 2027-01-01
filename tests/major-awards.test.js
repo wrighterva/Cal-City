@@ -75,7 +75,7 @@ test("game-three popup shows winner and runner-up stats without scoring math or 
   {...makePlayer("Alpha",{points:20,rebounds:2,assists:5,steals:1,blocks:1}),ftm:8,fta:10,tpm:4,tpa:10},
   {...makePlayer("Beta",{points:10,rebounds:3,assists:3,steals:3,blocks:3}),ftm:7,fta:10,tpm:3,tpa:10}
  ]));
- const state=awardState(games);
+ const state=awardState(games);state.year=1;
  const body={innerHTML:""},modal={style:{display:"none"}};
  const context={state,document:{getElementById:id=>id==="seasonMajorAwardsBody"?body:id==="seasonMajorAwardsModal"?modal:null}};
  vm.runInNewContext(awardSource+"\nrecordSeasonMajorAwards(1);\nshowSeasonMajorAwardsPopup();",context);
