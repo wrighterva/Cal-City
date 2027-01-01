@@ -78,5 +78,8 @@ test("career statistics keep assists aligned with evenly spaced career and seaso
  assert.match(html,/<table id="playerCareerSeasonTable"[^>]*style="width:900px;min-width:900px;table-layout:fixed/);
  assert.match(html,/<colgroup><col style="width:7%"><col style="width:13%"><col style="width:20%">(?:<col style="width:5%">){12}<\/colgroup><tr><th>Season<\/th><th>Team<\/th><th>Awards<\/th><th>GP<\/th><th>PTS\/G<\/th><th>REB\/G<\/th><th>AST<\/th><th>AST\/G<\/th>/);
  assert.match(html,/#playerCareerSeasonTable th,#playerCareerSeasonTable td\{[^}]*text-align:center/);
+ assert.match(html,/\["Scoring Title","Rebound Title","3PT Title","Steals Title","Blocks Title"\]\.indexOf\(category\)>=0/);
+ assert.match(html,/var awardLabels=\{\s*"Scoring Title"/);
+ assert.doesNotMatch(html,/var awardLabels=\{[^}]*"Offensive Player of the Year"|"Defensive Player of the Year":/);
  assert.match(html,/<th>Player<\/th><th>PTS<\/th><th>REB<\/th><th>AST<\/th><th>STL<\/th><th>BLK<\/th><th>TO<\/th>/);
 });
