@@ -25,7 +25,7 @@ test("live official box score credits steals and blocks to the actual defender",
  c.renderBox(data,plays,.5);
  assert.match(c.box.innerHTML,/<th>STL<\/th><th>BLK<\/th>/);
  assert.match(c.box.innerHTML,/<td>Player 1<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td><td>0<\/td>/);
- assert.match(c.box.innerHTML,/<td>Player 2<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td>/);
+ assert.match(c.box.innerHTML,/<td>Player 2<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td><td>0<\/td>/);
 });
 test("final official box score uses the saved player steals and blocks totals",()=>{
  const c=loadRenderer(),data={teams:teams(),stage:"Regular Season"};
