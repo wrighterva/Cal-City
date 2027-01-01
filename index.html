@@ -1,3 +1,4 @@
+<!-- Cal City v5.8.504: OPOY/DPOY wins now add temporary CalSims shoe-demand boosts; permanent award recognition remains intact. -->
 <!-- Cal City v5.8.503: OPOY shooting bonuses award 3 points to the FT% and 3P% leaders in each of the first two player games. -->
 <!-- v5.8.502 regression expectations updated to match the weighted OPOY formula. -->
 <!-- Cal City v5.8.501: adds season-only Offensive and Defensive Player of the Year awards, calculated from the first three regular-season games only. -->
@@ -21880,7 +21881,7 @@ const id="SHOE-MODEL-"+season+"-"+Date.now(),createdAt=new Date().toISOString(),
 round((before-cost)*100)/100;
 st.businessCash[company]=developmentAfter;
 const playerMetrics=player?getPlayerMetrics(st,player,buildShoeLegacyIndex(st)):null;const model={
-id,company,name,playerAssociation:player,tier,developmentCost:cost,price:Math.round(price*100)/100,popularity:50,playerPopularity:playerMetrics?playerMetrics.popularity:50,lastObservedMVPs:playerMetrics?playerMetrics.mvps:0,lastObservedTitles:playerMetrics?playerMetrics.titles:0,playerEventBoosts:[],unitsSold:0,retailRevenue:0,createdSeason:season,createdAt,status:"active",isRetro:false}
+id,company,name,playerAssociation:player,tier,developmentCost:cost,price:Math.round(price*100)/100,popularity:50,playerPopularity:playerMetrics?playerMetrics.popularity:50,lastObservedMVPs:playerMetrics?playerMetrics.mvps:0,lastObservedTitles:playerMetrics?playerMetrics.titles:0,lastObservedOPOY:playerMetrics?playerMetrics.opoy:0,lastObservedDPOY:playerMetrics?playerMetrics.dpoy:0,playerEventBoosts:[],unitsSold:0,retailRevenue:0,createdSeason:season,createdAt,status:"active",isRetro:false}
 ;c.models.push(model);
 st.businessCashLedger.push({
 id:id+"-DEV",season,type:"Shoe Model Development Cost",company,amount:-cost,before,after:developmentAfter,reason:"Upfront development of "+tiers[tier].label+" shoe model: "+name,createdAt,accountType:"business"});
@@ -21928,9 +21929,9 @@ addRank(rows.filter(p=>Number(p.careerFTA)>0).sort((a,b)=>(Number(b.careerFTM)/N
 const playoff=new Map(),games=st.records&&Array.isArray(st.records.gameRecords)?st.records.gameRecords:[];
 games.filter(g=>g&&(g.stage==="Semifinal"||g.stage==="Championship")).forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{if(!p||!p.name)return;const n=String(p.name).trim();playoff.set(n,(playoff.get(n)||0)+(Number(p.points)||0));}));
 addRank(Array.from(playoff,([name,points])=>({name,points})).filter(p=>p.points>0).sort((a,b)=>b.points-a.points||b.games-a.games||a.name.localeCompare(b.name)).slice(0,10),"Playoff Points");
-const awards=Array.isArray(st.individualSeasonAwards)?st.individualSeasonAwards:[],awardCounts=new Map();
-awards.forEach(a=>{if(!a||!a.player)return;const n=String(a.player).trim();awardCounts.set(n,(awardCounts.get(n)||0)+1);});
-return {rankMap,awardCounts};
+const awards=Array.isArray(st.individualSeasonAwards)?st.individualSeasonAwards:[],awardCounts=new Map(),majorAwardCounts=new Map();
+awards.forEach(a=>{if(!a||!a.player)return;const n=String(a.player).trim(),key=n.toLowerCase();awardCounts.set(n,(awardCounts.get(n)||0)+1);const category=String(a.category||"");if(category==="Offensive Player of the Year"||category==="Defensive Player of the Year"){const counts=majorAwardCounts.get(key)||{opoy:0,dpoy:0};if(category==="Offensive Player of the Year")counts.opoy++;else counts.dpoy++;majorAwardCounts.set(key,counts);}});
+return {rankMap,awardCounts,majorAwardCounts};
 }
 function getPlayerMetrics(st,name,index){
 const norm=v=>String(v||"").trim().toLowerCase(),target=norm(name);
@@ -21943,9 +21944,10 @@ const titles=number(citizen&&citizen.championships,citizen&&citizen.titles,retir
 const pts=number(citizen&&citizen.careerPts,retired&&retired.careerPts,roster&&roster.careerPts);
 const rebs=number(citizen&&citizen.careerRebs,retired&&retired.careerRebs,roster&&roster.careerRebs);
 const recognition=index&&index.rankMap.get(String(name).trim()),awardCount=index&&index.awardCounts.get(String(name).trim())||0;
+const majorAwards=index&&index.majorAwardCounts.get(target)||{opoy:0,dpoy:0},opoy=majorAwards.opoy||0,dpoy=majorAwards.dpoy||0;
 const rankingBonus=Math.min(40,recognition?recognition.bonus:0),awardBonus=Math.min(12,awardCount*3);
 const targetPopularity=Math.max(35,Math.min(100,35+Math.min(32,mvps*8)+Math.min(15,titles*3)+Math.min(10,Math.floor(pts/100))+Math.min(8,Math.floor(rebs/100))+rankingBonus+awardBonus));
-return {mvps,titles,pts,rebs,popularity:targetPopularity,rankingBonus,awardBonus,rankings:recognition?recognition.categories:[]};
+return {mvps,titles,pts,rebs,opoy,dpoy,popularity:targetPopularity,rankingBonus,awardBonus,rankings:recognition?recognition.categories:[]};
 }
 function refreshModelPopularity(st,c,cycle){
 const index=buildShoeLegacyIndex(st);
@@ -21966,7 +21968,11 @@ if(Number.isFinite(Number(m.lastObservedMVPs))&&Number(m.lastObservedMVPs)>=0&&s
 const gained=stats.mvps-Number(m.lastObservedMVPs);m.playerEventBoosts.push({type:"MVP",amount:Math.min(30,12*gained),expiresCycle:cycle+3,createdCycle:cycle});}
 if(Number.isFinite(Number(m.lastObservedTitles))&&Number(m.lastObservedTitles)>=0&&stats.titles>Number(m.lastObservedTitles)){
 const gained=stats.titles-Number(m.lastObservedTitles);m.playerEventBoosts.push({type:"Championship",amount:Math.min(18,6*gained),expiresCycle:cycle+2,createdCycle:cycle});}
-m.lastObservedMVPs=stats.mvps;m.lastObservedTitles=stats.titles;
+if(!Number.isFinite(Number(m.lastObservedOPOY)))m.lastObservedOPOY=stats.opoy;
+if(!Number.isFinite(Number(m.lastObservedDPOY)))m.lastObservedDPOY=stats.dpoy;
+if(stats.opoy>Number(m.lastObservedOPOY)){const gained=stats.opoy-Number(m.lastObservedOPOY);m.playerEventBoosts.push({type:"OPOY",amount:Math.min(20,10*gained),expiresCycle:cycle+3,createdCycle:cycle});}
+if(stats.dpoy>Number(m.lastObservedDPOY)){const gained=stats.dpoy-Number(m.lastObservedDPOY);m.playerEventBoosts.push({type:"DPOY",amount:Math.min(20,10*gained),expiresCycle:cycle+3,createdCycle:cycle});}
+m.lastObservedMVPs=stats.mvps;m.lastObservedTitles=stats.titles;m.lastObservedOPOY=stats.opoy;m.lastObservedDPOY=stats.dpoy;
 });
 }
 function modelDemandWeight(m){
