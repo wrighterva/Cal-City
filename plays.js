@@ -1125,7 +1125,12 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
       three; a pick-and-roll finish belongs at the rim, not at a perimeter
       spot inherited from a mismatched shot-location tag. */
    var playType=play.playType||"";
-   if(playType==="stopAndPop"){
+   if(playType==="spotUpShooter"){
+     /* The spot-up shooter catches on the left wing and releases from there,
+        regardless of the original generic three-point location tag. */
+     var spotUpRelease=shotSpotFor("three","leftWing",hoopX,baseDir,releaseWingY);
+     setX=spotUpRelease.x;setY=spotUpRelease.y;
+   }else if(playType==="stopAndPop"){
      /* Stop-and-Pop releases at the same perimeter/midrange window used by
         the handler's approach, without changing the official shot result. */
      setX=play.shot==="three"?shotReleaseSpot.x:hoopX-baseDir*255;
