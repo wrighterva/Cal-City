@@ -190,7 +190,7 @@ for(var inboundIndex=0;inboundIndex<spacedEvents.length;inboundIndex++){
  for(var searchIndex=inboundIndex+1;searchIndex<spacedEvents.length;searchIndex++){
   var candidate=spacedEvents[searchIndex];
   if(candidate.team===inboundEvent.team&&
-     (candidate.kind==="possession"||candidate.kind==="turnover")){
+     candidate.kind==="possession"){
    ownNextIndex=searchIndex;break;
   }
  }
