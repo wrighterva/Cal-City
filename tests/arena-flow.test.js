@@ -72,13 +72,27 @@ test("arena renderer shows a catch and planted set before starting the shooting 
 
 test("three-point shots select perimeter-safe plays and never use drive-to-rim choreography",()=>{
  const api=engine();
- const allowed=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion","postUpKick","isoDrive"];
+ const allowed=["offBallScreen","pickAndRoll","driveAndKick","fiveOutMotion","postUpKick","isoDrive","stopAndPop","spotUpShooter"];
  const g=game();
  g.teams[0].players[0].quarters=[{scoringEvents:Array.from({length:12},()=>({shot:"three",points:3,made:true,location:"topKey"}))}];
  const built=api.buildPlays(g).filter(e=>e.team===0&&e.player===0&&e.kind==="possession");
  assert.equal(built.length,12,"all recorded three-point events should become plays");
  assert.deepEqual(Array.from(new Set(built.map(e=>e.playType))).sort(),allowed.slice().sort(),
   "three-point events should rotate only through perimeter-safe actions");
+});
+test("Spot Up Shooter uses the fixed passer, free-throw-line screen, and three defensive reactions",()=>{
+ const api=engine();
+ const p=play({team:0,player:2,handler:0,screener:1,shot:"three",location:"leftWing",playType:"spotUpShooter",sequence:7,q:0});
+ const actors=api.formations(game(),1000,.1,p,.58);
+ const offense=actors.filter(a=>a.ti===0);
+ const defense=actors.filter(a=>a.ti===1);
+ const passer=offense.find(a=>a.index===0),screen=offense.find(a=>a.index===1),shooter=offense.find(a=>a.index===2);
+ const middle=defense.find(a=>a.index===1),shooterDef=defense.find(a=>a.index===2),passerDef=defense.find(a=>a.index===0);
+ assert.ok(Math.abs(screen.x-815)<1&&Math.abs(screen.y-337)<1,"screen is at the top of the free-throw line");
+ assert.ok(dist(middle,screen)<100,"middle defender runs into the screen");
+ assert.ok(shooter&&shooterDef&&passer&&passerDef);
+ assert.ok(dist(shooterDef,shooter)<160,"shooter defender steps up to contest");
+ assert.ok(dist(passerDef,passer)<100,"passer defender stays attached to player 1");
 });
 test("curl threes stay outside the arc through the catch, set, and release",()=>{
  const api=engine();
