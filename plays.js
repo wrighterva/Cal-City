@@ -329,6 +329,10 @@ overtime:true,overtimePeriod:oi+1});
 });
 });
 }
+/* Regulation and every overtime period share one chronological replay list.
+   OT events are gathered by player, so sort by their own period-local time
+   before the renderer selects the next visible action. */
+plays.sort(function(a,b){return Number(a.q)-Number(b.q)||Number(a.localTime)-Number(b.localTime);});
 return plays;
 }
 function formations(data,t,progress,play,actionPhase){
