@@ -11,7 +11,7 @@ test("pass receiver plants before the ball arrives",()=>{
 test("receiver catches, secures, and sets before shot release",()=>{
  assert.match(html,/stage>=\.64&&stage<\.70\)actorAction="receive"/);
  assert.match(html,/stage>=\.70&&stage<\.78\)actorAction="setShot"/);
- assert.match(html,/stage>=\.78\)actorAction=play\.shot/);
+ assert.match(html,/stage>=\.78\)actorAction=play\.noShot\?"pass":play\.shot/);
  assert.match(html,/receivePhase=Math\.max\(0,Math\.min\(1,\(rawPhase-\.64\)\/\.06\)\)/);
 });
 test("ball pass ends before catch-and-set hold; shot begins at .78",()=>{
