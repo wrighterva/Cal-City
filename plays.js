@@ -199,7 +199,7 @@ for(var inboundIndex=0;inboundIndex<spacedEvents.length;inboundIndex++){
      inbounding side. Never skip its possession to satisfy the other team's
      pre-generated scoring queue: insert a non-stat half-court setup instead. */
   var inboundRoster=data.teams[inboundEvent.team].players||[];
-  var setupHandler=Number.isInteger(inboundEvent.receiverTarget)?inboundEvent.receiverTarget:1;
+  var setupHandler=Number.isInteger(inboundEvent.handoffTarget)?inboundEvent.handoffTarget:(Number.isInteger(inboundEvent.receiverTarget)?inboundEvent.receiverTarget:1);
   var setupCount=Math.max(1,inboundRoster.length);
   var setupPlay={team:inboundEvent.team,player:setupHandler,kind:"possession",
    points:0,made:false,cancelled:false,scoringType:"fieldGoal",shot:"jumper",
