@@ -45,6 +45,24 @@ test("each award requires production in all three of its qualifying statistics",
  assert.equal(awards.find(a=>a.category==="Offensive Player of the Year").player,"Eligible");
  assert.equal(awards.find(a=>a.category==="Defensive Player of the Year").player,"Eligible");
 });
+test("OPOY adds free-throw and three-point percentage bonuses from the same three regular-season games",()=>{
+ const games=[0,1,2].map(()=>makeGame("Regular Season",[
+  {...makePlayer("Efficient",{points:10,rebounds:2,assists:3}),ftm:8,fta:10,tpm:5,tpa:10},
+  {...makePlayer("Less Efficient",{points:10,rebounds:2,assists:3}),ftm:5,fta:10,tpm:2,tpa:10}
+ ]));
+ const awards=calculate(awardState(games));
+ const offense=awards.find(a=>a.category==="Offensive Player of the Year");
+ assert.equal(offense.player,"Efficient");
+ assert.equal(offense.ftPct,80);
+ assert.equal(offense.threePct,50);
+ assert.equal(offense.score,28);
+});
+test("OPOY and DPOY labels are short while award categories remain distinct",()=>{
+ assert.match(html,/id="recordTabOffensivePlayer"[^>]*>OPOY</);
+ assert.match(html,/id="recordTabDefensivePlayer"[^>]*>DPOY</);
+ assert.match(html,/majorSeasonAwardPanel\("recordOffensivePlayer","OPOY","Offensive Player of the Year"\)/);
+ assert.match(html,/majorSeasonAwardPanel\("recordDefensivePlayer","DPOY","Defensive Player of the Year"\)/);
+});
 test("major season awards are not created until all three regular-season games are recorded",()=>{
  const games=[0,1].map(()=>makeGame("Regular Season",[makePlayer("Player",{points:10,rebounds:2,assists:1,steals:1,blocks:1})]));
  assert.deepEqual(calculate(awardState(games)),[]);
