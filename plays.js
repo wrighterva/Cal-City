@@ -1,4 +1,4 @@
-/* Cal City play engine — v5.8.500 balances possession turns and smooth inbound/play transitions.
+/* Cal City play engine — v5.8.513 separates each overtime period from regulation and preserves quarter-specific replay timing.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
