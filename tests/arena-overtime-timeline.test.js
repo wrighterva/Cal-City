@@ -8,7 +8,7 @@ function makePeriod(points){
  return {scoringEvents:points.map((value,index)=>({shot:"layup",points:value,made:true,sequence:index})),defensiveEvents:[],reboundEvents:[]};
 }
 function makePlayer(ot=[]){
- return {quarters:Array.from({length:4},()=>({pts:0,scoringEvents:[],defensiveEvents:[],reboundEvents:[]})),overtime:ot};
+ return {quarters:Array.from({length:4},(_,q)=>({pts:1,scoringEvents:[{shot:"layup",points:1,made:true,sequence:q}],defensiveEvents:[],reboundEvents:[]})),overtime:ot};
 }
 function build(){
  const context={window:{}};
