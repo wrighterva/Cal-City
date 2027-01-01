@@ -7,10 +7,12 @@
 /* Match choreography to the recorded shot type. Perimeter shots must
    never inherit a drive/cut-to-rim set; those remain available for finishes. */
 function choosePlayType(shot,sequence,period,teamIndex){
-var seed=(sequence+period+teamIndex)%6;
-/* Match each play family to the kind of ending it is designed to create. */
-if(shot==="three")return ["pickAndRoll","offBallScreen","fiveOutMotion","postUpKick","driveAndKick","isoDrive"][seed];
-if(shot==="jumper")return ["pickAndRoll","offBallScreen","postUpKick","driveAndKick","isoDrive","fiveOutMotion"][seed];
+var seed=(sequence+period+teamIndex)%7;
+/* Match each play family to the kind of ending it is designed to create.
+   Stop-and-Pop is a handler-led pull-up: the official shot remains either
+   a three beyond the arc or a long-range two-point jumper just inside it. */
+if(shot==="three")return ["pickAndRoll","offBallScreen","fiveOutMotion","postUpKick","driveAndKick","isoDrive","stopAndPop"][seed];
+if(shot==="jumper")return ["pickAndRoll","offBallScreen","postUpKick","driveAndKick","isoDrive","fiveOutMotion","stopAndPop"][seed];
 if(shot==="layup"||shot==="dunk")return ["pickAndRoll","giveAndGo","backdoorCut","isoDrive","driveAndKick","pickAndRoll"][seed];
 return "pickAndRoll";
 }
@@ -76,7 +78,7 @@ made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:ba
 scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
 andOne:!!basket.andOne,andOneId:basket.andOneId||null,blocked:!!basket.blocked,blockedBy:basket.blockedBy||null,blockedByIndex:Number.isInteger(basket.blockedByIndex)?basket.blockedByIndex:null,
 assistByIndex:basket.assistByIndex,assistBy:basket.assistBy||null,
-location:basket.location,handler:(Number.isInteger(basket.assistByIndex)?basket.assistByIndex:(playType==="isoDrive"?shooter:handler)),screener:screener,target:shooter,
+location:basket.location,handler:(playType==="stopAndPop"?shooter:(Number.isInteger(basket.assistByIndex)?basket.assistByIndex:(playType==="isoDrive"?shooter:handler))),screener:screener,target:shooter,
 defender:Number.isInteger(basket.defenderIndex)?basket.defenderIndex:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
 defenseType:((basket.sequence+q+ti)%3===0?"twoOneZone":"manToMan")});
 var nextBasket=queues[ti][0];
@@ -386,6 +388,27 @@ var fbFinish=ease((possessionPhase-.48)/.52);
 if(i===handler){x=mix(fbLaneX,fbLaneX-teamDir*105,fbFinish);y=337;}
 else if(i===shooter){x=mix(fbLaneX+teamDir*35,fbFinishX,fbFinish);y=mix(337,337,fbFinish);}
 else{x=mix(fbLaneX-teamDir*95,rimX-teamDir*190,fbFinish);y=mix(fbLaneY,fbLaneY+(i===screener?48:-48),fbFinish);}
+}
+}else if(playType==="stopAndPop"){
+/* STOP AND POP: the same player who brings the ball up keeps possession,
+   advances to the perimeter, plants, and releases without a teammate pass.
+   Three-point events settle beyond the arc; jumper events settle at the
+   long-range midrange window just inside it. */
+var popStartX=play.fromInbound?600+teamDir*75:(teamDir>0?180:1020);
+var popRelease=shotSpotFor(play.shot,play.location,rimX,teamDir,wingY);
+var popTargetX=play.shot==="three"?popRelease.x:rimX-teamDir*255;
+var popTargetY=play.shot==="three"?popRelease.y:(popRelease.y===337?wingY:popRelease.y);
+if(i===handler){
+ if(possessionPhase<.72){
+  var popAdvance=ease(possessionPhase/.72);
+  x=mix(popStartX,popTargetX,popAdvance);y=mix(337,popTargetY,popAdvance);
+ }else{x=popTargetX;y=popTargetY;}
+}else if(i===screener){
+ x=mix(popStartX-teamDir*105,rimX-teamDir*115,ease(Math.min(1,possessionPhase/.45)));
+ y=nearCornerY;
+}else{
+ x=mix(popStartX-teamDir*70,rimX-teamDir*390,ease(Math.min(1,possessionPhase/.45)));
+ y=farCornerY;
 }
 }else if(playType==="isoDrive"){
 /* Isolation: the scorer controls the top, teammates clear to opposite
@@ -1055,7 +1078,12 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
       three; a pick-and-roll finish belongs at the rim, not at a perimeter
       spot inherited from a mismatched shot-location tag. */
    var playType=play.playType||"";
-   if(playType==="pickAndRoll"&&(play.shot==="layup"||play.shot==="dunk")){
+   if(playType==="stopAndPop"){
+     /* Stop-and-Pop releases at the same perimeter/midrange window used by
+        the handler's approach, without changing the official shot result. */
+     setX=play.shot==="three"?shotReleaseSpot.x:hoopX-baseDir*255;
+     setY=play.shot==="three"?shotReleaseSpot.y:(shotReleaseSpot.y===337?releaseWingY:shotReleaseSpot.y);
+   }else if(playType==="pickAndRoll"&&(play.shot==="layup"||play.shot==="dunk")){
      setX=hoopX-baseDir*58;setY=337;
    }else if(play.shot==="layup"||play.shot==="dunk"){
      setX=hoopX-baseDir*58;setY=337;
