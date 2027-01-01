@@ -394,7 +394,7 @@ else{x=mix(fbLaneX-teamDir*95,rimX-teamDir*190,fbFinish);y=mix(fbLaneY,fbLaneY+(
    advances to the perimeter, plants, and releases without a teammate pass.
    Three-point events settle beyond the arc; jumper events settle at the
    long-range midrange window just inside it. */
-var popStartX=play.fromInbound?600+teamDir*75:(teamDir>0?180:1020);
+var popStartX=topX;
 var popRelease=shotSpotFor(play.shot,play.location,rimX,teamDir,wingY);
 var popTargetX=play.shot==="three"?popRelease.x:rimX-teamDir*255;
 var popTargetY=play.shot==="three"?popRelease.y:(popRelease.y===337?wingY:popRelease.y);
