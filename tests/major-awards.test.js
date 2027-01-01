@@ -135,11 +135,12 @@ test("season awards close button uses the scoped delegated handler",()=>{
 
 test("OPOY and DPOY record panels show award winners and stats without descriptions or score breakdown",()=>{
  const start=html.indexOf("function majorSeasonAwardPanel(id,title,category){");
- const end=html.indexOf("\\nfunction seasonAwardPanel(",start);
+ const end=html.indexOf("\nfunction seasonAwardPanel(",start);
  const panel=html.slice(start,end);
- assert.doesNotMatch(panel,/Calculated from the first three regular-season games/);
- assert.doesNotMatch(panel,/Score breakdown/);
- assert.match(panel,/<th>Score<\\/th>/);
- for(const stat of ["PTS","REB","AST","STL","BLK","FT%","3P%","Team(s)"]) assert.match(panel,new RegExp("<th>"+stat.replace("%","%")+"<\\/th>"));
- assert.match(panel,/Number\\(a\\.score\\?\\?a\\.value\\?\\?0\\)/);
+ assert.ok(start>=0&&end>start);
+ assert.equal(panel.includes("Calculated from the first three regular-season games"),false);
+ assert.equal(panel.includes("Score breakdown"),false);
+ assert.equal(panel.includes("<th>Score</th>"),true);
+ for(const stat of ["PTS","REB","AST","STL","BLK","FT%","3P%","Team(s)"]) assert.equal(panel.includes("<th>"+stat+"</th>"),true);
+ assert.equal(panel.includes("a.score??a.value??0"),true);
 });
