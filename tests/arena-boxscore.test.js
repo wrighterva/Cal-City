@@ -38,6 +38,13 @@ test("official box score includes live turnovers",()=>{
  const c=loadRenderer(),data={teams:teams()},plays=[{q:0,localTime:.25,team:0,player:1,kind:"turnover",stolen:true,stolenByIndex:2},{q:0,localTime:.50,team:1,player:0,kind:"turnover"}];
  c.renderBox(data,plays,.75);assert.ok(c.box.innerHTML.includes("<th>TO</th>"));
 });
+test("a steal gives the ball-handler a turnover and the defender a steal in the live box score",()=>{
+ const c=loadRenderer(),data={teams:teams(),stage:"Regular Season"};
+ const plays=[{q:0,localTime:.25,team:0,player:1,kind:"possession",scoringType:"fieldGoal",cancelled:true,stolen:true,stolenByIndex:2,made:false,points:0}];
+ c.renderBox(data,plays,.5);
+ assert.match(c.box.innerHTML,/<td>Player 1<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td><td>0\/0<\/td>/);
+ assert.match(c.box.innerHTML,/<td>Player 2<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td><td>0<\/td><td>0<\/td>/);
+});
 test("final official box score uses saved player turnover totals",()=>{
  const c=loadRenderer(),data={teams:teams()};data.teams[0].players[2].turnovers=4;c.renderBox(data,[],1);
  assert.ok(c.box.innerHTML.includes("<td>Player 2</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>4</td>"));
