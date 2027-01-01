@@ -213,6 +213,7 @@ for(var inboundIndex=0;inboundIndex<spacedEvents.length;inboundIndex++){
  }
  var ownNext=spacedEvents[ownNextIndex];
  ownNext.fromInbound=true;
+ if(Number.isInteger(inboundEvent.handoffTarget))ownNext.handler=inboundEvent.handoffTarget;
  if(ownNextIndex>inboundIndex+1){
   spacedEvents.splice(ownNextIndex,1);
   spacedEvents.splice(inboundIndex+1,0,ownNext);
