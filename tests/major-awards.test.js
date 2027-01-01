@@ -83,13 +83,10 @@ test("OPOY awards FT% and 3P% bonuses independently after each player's first an
   makeGame("Regular Season",[])
  ];
  const awards=calculate(awardState(games));
- const winner=awards.find(a=>a.category==="Offensive Player of the Year"&&a.player==="Round One FT");
- const runner=awards.find(a=>a.category==="Offensive Player of the Year"&&a.player==="Round Two FT");
+ const winner=awards.find(a=>a.category==="Offensive Player of the Year"&&a.player==="Round Two FT");
+ assert.ok(winner,"the player winning the second FT% round and both 3P% rounds should win OPOY");
  assert.equal(winner.ftBonus,3);
- assert.equal(winner.threeBonus,0);
+ assert.equal(winner.threeBonus,6);
  assert.equal(winner.ftRoundWins,1);
- assert.equal(runner.ftBonus,3);
- assert.equal(runner.threeBonus,6);
- assert.equal(runner.ftRoundWins,1);
- assert.equal(runner.threeRoundWins,2);
+ assert.equal(winner.threeRoundWins,2);
 });
