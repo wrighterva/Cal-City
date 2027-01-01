@@ -178,7 +178,31 @@ spacedEvents.forEach(function(ev,index){
  });
 });
 spacedEvents=withInbounds;
-/* A defensive rebound can launch a fast break on the next possession.
+/* v5.8.504 — The team receiving a made-basket inbound must own the next
+   live sequence. The inbound is not a dead visual cutaway: carry that same
+   team's first pending possession/turnover directly after the inbound so
+   the receiver can advance into a half-court play before the opponent gets
+   another turn. This changes presentation order only, never scoring data. */
+for(var inboundIndex=0;inboundIndex<spacedEvents.length;inboundIndex++){
+ var inboundEvent=spacedEvents[inboundIndex];
+ if(!inboundEvent||inboundEvent.kind!=="inbound")continue;
+ var ownNextIndex=-1;
+ for(var searchIndex=inboundIndex+1;searchIndex<spacedEvents.length;searchIndex++){
+  var candidate=spacedEvents[searchIndex];
+  if(candidate.team===inboundEvent.team&&
+     (candidate.kind==="possession"||candidate.kind==="turnover")){
+   ownNextIndex=searchIndex;break;
+  }
+ }
+ if(ownNextIndex<0)continue;
+ var ownNext=spacedEvents[ownNextIndex];
+ ownNext.fromInbound=true;
+ if(ownNextIndex>inboundIndex+1){
+  spacedEvents.splice(ownNextIndex,1);
+  spacedEvents.splice(inboundIndex+1,0,ownNext);
+ }
+}
+ /* A defensive rebound can launch a fast break on the next possession.
 Only the team that secured the rebound receives the transition label. */
 var pendingFastBreakTeam=null;
 var timelineWeights=spacedEvents.map(function(ev){
