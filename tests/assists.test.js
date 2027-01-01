@@ -62,3 +62,12 @@ test("drive-and-kick threes credit the handler, while drive finishes do not crea
  assert.equal(kickOutThree.assistByIndex,1,"a made drive-and-kick three should credit the actual handler selected by the play engine");
  assert.equal(kickGame.players[1].assists,1);
 });
+
+
+test("career profiles and record books expose official assist totals and leaders",()=>{
+ assert.match(html,/careerAssists/);
+ assert.match(html,/AST\/G/);
+ assert.match(html,/<th>AST<\\/th><th>AST\/G<\\/th>/);
+ assert.match(html,/All-Time Assists Leaders/);
+ assert.match(html,/Assist Leaders/);
+});
