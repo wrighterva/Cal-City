@@ -12162,7 +12162,9 @@ players.forEach((shooter,shooterIndex)=>{
     if(playType==="isoDrive"||playType==="stopAndPop"||(playType==="driveAndKick"&&event.shot!=="three"))return;
     const candidates=players.map((p,i)=>i).filter(i=>i!==shooterIndex);
     if(!candidates.length)return;
-    const passerIndex=candidates[(sequence+periodIndex+teamIndex)%candidates.length];
+    /* Spot Up, Shooter has a fixed 3v3 alignment: player 1 passes,
+       player 2 screens, and player 3 is the shooter. */
+    const passerIndex=playType==="spotUpShooter"?(shooterIndex+1)%players.length:candidates[(sequence+periodIndex+teamIndex)%candidates.length];
     const passer=players[passerIndex];
     if(!passer)return;
     event.assistByIndex=passerIndex;
