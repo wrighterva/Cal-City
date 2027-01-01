@@ -130,3 +130,46 @@ test("blocked-shot animation preserves the actual helper defender, not only the 
   const html = fs.readFileSync("index.html", "utf8");
   assert.match(html, /Number\.isInteger\(play\.blockedByIndex\)\?play\.blockedByIndex/);
 });
+
+
+test("standard two-shot free throws play consecutively before the next possession", () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync("plays.js", "utf8"), context);
+  const player = scoringEvents => ({ quarters: [{ scoringEvents, reboundEvents: [] }], overtime: [] });
+  const teams = [
+    { players: [
+      player([
+        { type: "freeThrow", shot: "freeThrow", made: true, points: 1, attempt: 1, trip: 1 },
+        { type: "freeThrow", shot: "freeThrow", made: false, points: 0, attempt: 2, trip: 1 }
+      ]),
+      player([{ type: "fieldGoal", shot: "layup", made: true, points: 2 }]),
+      player([])
+    ] },
+    { players: [player([]), player([]), player([])] }
+  ];
+  const events = context.window.CalCityPlays.buildPlays({ teams });
+  const first = events.findIndex(event => event.team === 0 && event.scoringType === "freeThrow" && event.attempt === 1);
+  assert.ok(first >= 0, "first free throw should appear");
+  assert.equal(events[first + 1].team, 0);
+  assert.equal(events[first + 1].scoringType, "freeThrow");
+  assert.equal(events[first + 1].attempt, 2);
+  assert.equal(events[first + 1].trip, 1);
+  assert.notEqual(events[first + 1].kind, "inbound");
+});
+
+test("and-one free throws remain a single bonus attempt", () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync("plays.js", "utf8"), context);
+  const player = scoringEvents => ({ quarters: [{ scoringEvents, reboundEvents: [] }], overtime: [] });
+  const teams = [
+    { players: [player([
+      { type: "fieldGoal", shot: "layup", made: true, points: 2, andOne: true, andOneId: "and1-test" },
+      { type: "freeThrow", shot: "freeThrow", made: true, points: 1, attempt: 1, trip: "and1-test", andOne: true, andOneId: "and1-test" }
+    ]), player([]), player([])] },
+    { players: [player([]), player([]), player([])] }
+  ];
+  const events = context.window.CalCityPlays.buildPlays({ teams });
+  const bonus = events.filter(event => event.team === 0 && event.scoringType === "freeThrow");
+  assert.equal(bonus.length, 1);
+  assert.equal(bonus[0].andOne, true);
+});
