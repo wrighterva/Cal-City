@@ -162,7 +162,8 @@ spacedEvents.forEach(function(ev,index){
  var nextPossession=spacedEvents.slice(index+1).find(function(item){return item.kind==="possession"&&item.team===inboundTeam;});
  var receiverTarget=inboundCount>1?1:0;
  var handoffTarget=nextPossession&&Number.isInteger(nextPossession.handler)?nextPossession.handler:(receiverTarget+1)%inboundCount;
- if(handoffTarget===receiverTarget)handoffTarget=(receiverTarget+1)%inboundCount;
+ if(handoffTarget===receiverTarget||handoffTarget===0)handoffTarget=(receiverTarget+1)%inboundCount;
+ if(handoffTarget===0)handoffTarget=receiverTarget;
  if(nextPossession){
   nextPossession.handler=handoffTarget;
   nextPossession.fromInbound=true;
