@@ -1,4 +1,4 @@
-<!-- Cal City v5.8.502: weights OPOY scoring at 1.25 per point, 1.00 per rebound, and 1.10 per assist; shooting bonuses remain capped at 10 each from combined makes/attempts. -->
+<!-- Cal City v5.8.503: OPOY shooting bonuses award 3 points to the FT% and 3P% leaders in each of the first two player games. -->
 <!-- v5.8.502 regression expectations updated to match the weighted OPOY formula. -->
 <!-- Cal City v5.8.501: adds season-only Offensive and Defensive Player of the Year awards, calculated from the first three regular-season games only. -->
 <!-- Cal City v5.8.500: balances possession turns, smooths play pacing, and completes the inbound-to-half-court handoff; official dice results and records unchanged. -->
@@ -12662,9 +12662,10 @@ defs.forEach(def=>{
  }));
 });
 }
-/* v5.8.501: Major individual awards use only the first three completed
-regular-season game records for the season. Playoffs and Championship are
-excluded. Each award requires production in all three of its categories. */
+/* v5.8.503: OPOY keeps weighted production scoring, then awards 3 bonus
+points to the FT% and 3P% leader from each player's first and second
+regular-season appearances. Each round is scored independently; playoffs
+and the championship are excluded. */
 function recordSeasonMajorAwards(season){
  state.individualSeasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
  const y=Number(season)||0;
@@ -12674,6 +12675,8 @@ function recordSeasonMajorAwards(season){
   .filter(g=>Number(g&&g.year)===y&&String(g&&g.stage||"")==="Regular Season").slice(0,3);
  if(games.length!==3)return;
  const totals=new Map();
+ const appearances=new Map();
+ const shootingRounds=[{ft:[],three:[]},{ft:[],three:[]}];
  games.forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{
   if(!p||!String(p.name||"").trim())return;
   const name=String(p.name).trim();
@@ -12683,10 +12686,38 @@ function recordSeasonMajorAwards(season){
   row.tpm+=Number(p.tpm)||0;row.tpa+=Number(p.tpa)||0;row.ftm+=Number(p.ftm)||0;row.fta+=Number(p.fta)||0;
   if(p.team)row.teams.add(String(p.team));
   totals.set(name,row);
+  const appearance=(appearances.get(name)||0)+1;
+  appearances.set(name,appearance);
+  if(appearance<=2){
+   const ftm=Number(p.ftm)||0,fta=Number(p.fta)||0,tpm=Number(p.tpm)||0,tpa=Number(p.tpa)||0;
+   if(fta>0)shootingRounds[appearance-1].ft.push({player:name,pct:ftm/fta,attempts:fta});
+   if(tpa>0)shootingRounds[appearance-1].three.push({player:name,pct:tpm/tpa,attempts:tpa});
+  }
  }));
  const rows=Array.from(totals.values());
+ const bonuses=new Map();
+ function awardRoundLeader(candidates,key){
+  if(!candidates.length)return;
+  const bestPct=Math.max.apply(null,candidates.map(r=>r.pct));
+  let leaders=candidates.filter(r=>Math.abs(r.pct-bestPct)<1e-10);
+  const mostAttempts=Math.max.apply(null,leaders.map(r=>r.attempts));
+  leaders=leaders.filter(r=>r.attempts===mostAttempts);
+  leaders.forEach(r=>{
+   const bonus=bonuses.get(r.player)||{ftBonus:0,threeBonus:0,ftRoundWins:0,threeRoundWins:0};
+   bonus[key]+=3;
+   bonus[key==="ftBonus"?"ftRoundWins":"threeRoundWins"]++;
+   bonuses.set(r.player,bonus);
+  });
+ }
+ shootingRounds.forEach(round=>{
+  awardRoundLeader(round.ft,"ftBonus");
+  awardRoundLeader(round.three,"threeBonus");
+ });
  const defs=[
-  {category:categories[0],eligible:r=>r.points>0&&r.rebounds>0&&r.assists>0,score:r=>r.points*1.25+r.rebounds+r.assists*1.10+(r.fta>0?(r.ftm/r.fta)*10:0)+(r.tpa>0?(r.tpm/r.tpa)*10:0)},
+  {category:categories[0],eligible:r=>r.points>0&&r.rebounds>0&&r.assists>0,score:r=>{
+   const bonus=bonuses.get(r.player)||{ftBonus:0,threeBonus:0};
+   return r.points*1.25+r.rebounds+r.assists*1.10+bonus.ftBonus+bonus.threeBonus;
+  }},
   {category:categories[1],eligible:r=>r.steals>0&&r.blocks>0&&r.rebounds>0,score:r=>r.steals*3+r.blocks*3+r.rebounds}
  ];
  defs.forEach(def=>{
@@ -12695,14 +12726,18 @@ function recordSeasonMajorAwards(season){
   if(!candidates.length)return;
   candidates.forEach(r=>r.awardScore=def.score(r));
   const best=Math.max.apply(null,candidates.map(r=>r.awardScore));
-  const winners=candidates.filter(r=>r.awardScore===best);
+  const winners=candidates.filter(r=>Math.abs(r.awardScore-best)<1e-9);
   const credit=1/winners.length;
-  winners.forEach(r=>state.individualSeasonAwards.push({
-   season:y,category:def.category,player:r.player,value:r.awardScore,score:Number(r.awardScore.toFixed(2)),credit,
-   points:r.points,rebounds:r.rebounds,assists:r.assists,steals:r.steals,blocks:r.blocks,
-   ftm:r.ftm,fta:r.fta,tpm:r.tpm,tpa:r.tpa,ftPct:r.fta>0?(r.ftm/r.fta)*100:0,threePct:r.tpa>0?(r.tpm/r.tpa)*100:0,teams:Array.from(r.teams),
-   gamesCounted:3,scope:"First three regular-season games only"
-  }));
+  winners.forEach(r=>{
+   const bonus=bonuses.get(r.player)||{ftBonus:0,threeBonus:0,ftRoundWins:0,threeRoundWins:0};
+   state.individualSeasonAwards.push({
+    season:y,category:def.category,player:r.player,value:r.awardScore,score:Number(r.awardScore.toFixed(2)),credit,
+    points:r.points,rebounds:r.rebounds,assists:r.assists,steals:r.steals,blocks:r.blocks,
+    ftm:r.ftm,fta:r.fta,tpm:r.tpm,tpa:r.tpa,ftPct:r.fta>0?(r.ftm/r.fta)*100:0,threePct:r.tpa>0?(r.tpm/r.tpa)*100:0,
+    ftBonus:bonus.ftBonus,threeBonus:bonus.threeBonus,ftRoundWins:bonus.ftRoundWins,threeRoundWins:bonus.threeRoundWins,
+    teams:Array.from(r.teams),gamesCounted:3,scope:"First and second player appearances in the regular season only"
+   });
+  });
  });
 }
 function finishSeason(champ,runnerUp){
@@ -15013,7 +15048,7 @@ const seasonLeadersHtml='<div id="recordSeasonLeaders" class="record-panel"><h3>
 const seasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
 function majorSeasonAwardPanel(id,title,category){
  const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||"").localeCompare(String(b.player||"")));
- let h='<div id="'+id+'" class="record-panel major-award-panel"><div class="major-award-card"><h3>'+title+'</h3><p class="tiny">Calculated from the first three regular-season games only. Playoffs and the championship game do not count. '+(category==="Defensive Player of the Year"?"Steals and blocks are each worth 3 points; rebounds are worth 1 point. All three statistics are required.":"Points are worth 1.25 each, rebounds 1.00 each, and assists 1.10 each. Free-throw and three-point percentages each add up to 10 bonus points (combined makes ÷ combined attempts × 10). All three core statistics are required.")+'</p>';
+ let h='<div id="'+id+'" class="record-panel major-award-panel"><div class="major-award-card"><h3>'+title+'</h3><p class="tiny">Calculated from the first three regular-season games only. Playoffs and the championship game do not count. '+(category==="Defensive Player of the Year"?"Steals and blocks are each worth 3 points; rebounds are worth 1 point. All three statistics are required.":"Points are worth 1.25 each, rebounds 1.00 each, and assists 1.10 each. The FT% leader earns 3 bonus points in each of the first two player games; the 3P% leader earns the same. A player can earn 6 points in either category by leading both rounds. All three core statistics are required.")+'</p>';
  if(!rows.length)h+='<p class="muted">No '+title+' awarded yet. The award is recorded when the season ends.</p>';
  else{h+='<table><tr><th>Season</th><th>Player</th><th>Score</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FT%</th><th>3P%</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</b></td><td>'+Number(a.score??a.value??0)+'</td><td>'+Number(a.points||0)+'</td><td>'+Number(a.rebounds||0)+'</td><td>'+Number(a.assists||0)+'</td><td>'+Number(a.steals||0)+'</td><td>'+Number(a.blocks||0)+'</td><td>'+Number(a.ftPct||0).toFixed(1)+'%</td><td>'+Number(a.threePct||0).toFixed(1)+'%</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(", "):"—")+'</td></tr>');h+='</table>';}
  return h+'</div></div>';
