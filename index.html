@@ -1,3 +1,4 @@
+<!-- Cal City v5.8.502: weights OPOY scoring at 1.25 per point, 1.00 per rebound, and 1.10 per assist; shooting bonuses remain capped at 10 each from combined makes/attempts. -->
 <!-- Cal City v5.8.501: adds season-only Offensive and Defensive Player of the Year awards, calculated from the first three regular-season games only. -->
 <!-- Cal City v5.8.500: balances possession turns, smooths play pacing, and completes the inbound-to-half-court handoff; official dice results and records unchanged. -->
 <!DOCTYPE html>
@@ -12684,7 +12685,7 @@ function recordSeasonMajorAwards(season){
  }));
  const rows=Array.from(totals.values());
  const defs=[
-  {category:categories[0],eligible:r=>r.points>0&&r.rebounds>0&&r.assists>0,score:r=>r.points+r.rebounds+r.assists+(r.fta>0?(r.ftm/r.fta)*10:0)+(r.tpa>0?(r.tpm/r.tpa)*10:0)},
+  {category:categories[0],eligible:r=>r.points>0&&r.rebounds>0&&r.assists>0,score:r=>r.points*1.25+r.rebounds+r.assists*1.10+(r.fta>0?(r.ftm/r.fta)*10:0)+(r.tpa>0?(r.tpm/r.tpa)*10:0)},
   {category:categories[1],eligible:r=>r.steals>0&&r.blocks>0&&r.rebounds>0,score:r=>r.steals*3+r.blocks*3+r.rebounds}
  ];
  defs.forEach(def=>{
@@ -15011,7 +15012,7 @@ const seasonLeadersHtml='<div id="recordSeasonLeaders" class="record-panel"><h3>
 const seasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
 function majorSeasonAwardPanel(id,title,category){
  const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||"").localeCompare(String(b.player||"")));
- let h='<div id="'+id+'" class="record-panel major-award-panel"><div class="major-award-card"><h3>'+title+'</h3><p class="tiny">Calculated from the first three regular-season games only. Playoffs and the championship game do not count. '+(category==="Defensive Player of the Year"?"Steals and blocks are each worth 3 points; rebounds are worth 1 point. All three statistics are required.":"Points, rebounds, and assists each contribute equally. Free-throw and three-point percentages each add up to 10 bonus points (percentage × 0.10). All three core statistics are required.")+'</p>';
+ let h='<div id="'+id+'" class="record-panel major-award-panel"><div class="major-award-card"><h3>'+title+'</h3><p class="tiny">Calculated from the first three regular-season games only. Playoffs and the championship game do not count. '+(category==="Defensive Player of the Year"?"Steals and blocks are each worth 3 points; rebounds are worth 1 point. All three statistics are required.":"Points are worth 1.25 each, rebounds 1.00 each, and assists 1.10 each. Free-throw and three-point percentages each add up to 10 bonus points (combined makes ÷ combined attempts × 10). All three core statistics are required.")+'</p>';
  if(!rows.length)h+='<p class="muted">No '+title+' awarded yet. The award is recorded when the season ends.</p>';
  else{h+='<table><tr><th>Season</th><th>Player</th><th>Score</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FT%</th><th>3P%</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</b></td><td>'+Number(a.score??a.value??0)+'</td><td>'+Number(a.points||0)+'</td><td>'+Number(a.rebounds||0)+'</td><td>'+Number(a.assists||0)+'</td><td>'+Number(a.steals||0)+'</td><td>'+Number(a.blocks||0)+'</td><td>'+Number(a.ftPct||0).toFixed(1)+'%</td><td>'+Number(a.threePct||0).toFixed(1)+'%</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(", "):"—")+'</td></tr>');h+='</table>';}
  return h+'</div></div>';
