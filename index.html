@@ -1,3 +1,4 @@
+<!-- Cal City v5.8.501: adds season-only Offensive and Defensive Player of the Year awards, calculated from the first three regular-season games only. -->
 <!-- Cal City v5.8.500: balances possession turns, smooths play pacing, and completes the inbound-to-half-court handoff; official dice results and records unchanged. -->
 <!DOCTYPE html>
 <!-- Cal City v5.8.488: compact official box score with equal-width stat columns and a tighter player column. -->
@@ -1247,6 +1248,13 @@ font-size:13px}
 .record-special-tabs button{min-width:150px;max-width:190px;margin:0}
 #seasonAwardSubtabs{display:none;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;width:100%;margin:0 auto 12px}
 #seasonAwardSubtabs button{margin:0;padding:9px 11px;font-size:11px}
+.major-award-tabs{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;margin:0 auto 10px}
+.major-award-tabs button{width:calc(50% - 4px);max-width:155px;min-width:0;margin:0;padding:7px 5px;font-size:10px;background:#29394d}
+.major-award-tabs button.active{background:#2f6fed}
+.major-award-panel .major-award-card{max-width:760px;margin:0 auto 10px;padding:9px;border:1px solid #344255;border-radius:10px;background:rgba(35,48,66,.45);font-size:11px}
+.major-award-panel h3{font-size:14px;margin:2px 0 5px}
+.major-award-panel p.tiny{font-size:10px;margin:3px 0 8px}
+.major-award-panel table{font-size:10px}
 .record-tabs{
 display:grid;
 grid-template-columns:repeat(6,minmax(0,1fr));
@@ -12652,6 +12660,47 @@ defs.forEach(def=>{
  }));
 });
 }
+/* v5.8.501: Major individual awards use only the first three completed
+regular-season game records for the season. Playoffs and Championship are
+excluded. Each award requires production in all three of its categories. */
+function recordSeasonMajorAwards(season){
+ state.individualSeasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
+ const y=Number(season)||0;
+ const categories=["Offensive Player of the Year","Defensive Player of the Year"];
+ const existing=new Set(state.individualSeasonAwards.filter(a=>Number(a&&a.season)===y).map(a=>String(a.category||"")));
+ const games=(state.records&&Array.isArray(state.records.gameRecords)?state.records.gameRecords:[])
+  .filter(g=>Number(g&&g.year)===y&&String(g&&g.stage||"")==="Regular Season").slice(0,3);
+ if(games.length!==3)return;
+ const totals=new Map();
+ games.forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{
+  if(!p||!String(p.name||"").trim())return;
+  const name=String(p.name).trim();
+  const row=totals.get(name)||{player:name,points:0,rebounds:0,assists:0,steals:0,blocks:0,teams:new Set()};
+  row.points+=Number(p.points)||0;row.rebounds+=Number(p.rebounds)||0;row.assists+=Number(p.assists)||0;
+  row.steals+=Number(p.steals)||0;row.blocks+=Number(p.blocks)||0;
+  if(p.team)row.teams.add(String(p.team));
+  totals.set(name,row);
+ }));
+ const rows=Array.from(totals.values());
+ const defs=[
+  {category:categories[0],eligible:r=>r.points>0&&r.rebounds>0&&r.assists>0,score:r=>r.points+r.rebounds+r.assists},
+  {category:categories[1],eligible:r=>r.steals>0&&r.blocks>0&&r.rebounds>0,score:r=>r.steals*3+r.blocks*3+r.rebounds}
+ ];
+ defs.forEach(def=>{
+  if(existing.has(def.category))return;
+  const candidates=rows.filter(def.eligible);
+  if(!candidates.length)return;
+  candidates.forEach(r=>r.awardScore=def.score(r));
+  const best=Math.max.apply(null,candidates.map(r=>r.awardScore));
+  const winners=candidates.filter(r=>r.awardScore===best);
+  const credit=1/winners.length;
+  winners.forEach(r=>state.individualSeasonAwards.push({
+   season:y,category:def.category,player:r.player,value:r.awardScore,score:r.awardScore,credit,
+   points:r.points,rebounds:r.rebounds,assists:r.assists,steals:r.steals,blocks:r.blocks,teams:Array.from(r.teams),
+   gamesCounted:3,scope:"First three regular-season games only"
+  }));
+ });
+}
 function finishSeason(champ,runnerUp){
  
 /* 4.17.105: Game winner/runner-up are team-game objects. Store team names
@@ -12662,6 +12711,7 @@ const runnerUpTeam=(runnerUp&&typeof runnerUp==="object")?(runnerUp.team||runner
 const mvpPlayer=(champ&&Array.isArray(champ.players)?champ.players:[]).slice().sort((a,b)=>(Number(b.pts)||0)-(Number(a.pts)||0))[0];
 const mvp=mvpPlayer?mvpPlayer.name:"N/A";
 recordSeasonStatTitles(Number(state.year)||0);
+recordSeasonMajorAwards(Number(state.year)||0);
 recordChampionshipAwards(champ);
 applyChampionshipPayouts(championTeam,runnerUpTeam);
 state.lastSeason={
@@ -14957,6 +15007,13 @@ rows.forEach((r,i)=>h+='<tr><td>'+(i+1)+'</td><td><b>'+String(r.name).replace(/&
 function seasonShootingLeaderPanel(title,madeKey,attemptKey,mode){const rows=seasonLeaderRows.filter(r=>Number(r[attemptKey])>0).sort((a,b)=>{const av=mode==='pct'?(Number(a[madeKey])||0)/(Number(a[attemptKey])||1):(Number(a[madeKey])||0);const bv=mode==='pct'?(Number(b[madeKey])||0)/(Number(b[attemptKey])||1):(Number(b[madeKey])||0);return bv-av||(Number(b[attemptKey])||0)-(Number(a[attemptKey])||0);}).slice(0,10);let h='<h3>'+title+'</h3>';if(!rows.length)return h+'<p class="muted">No shooting totals recorded for this category yet.</p>';h+='<table><tr><th>#</th><th>Player</th><th>Team(s)</th><th>Made / Att.</th><th>'+(mode==='pct'?'Percentage':'Makes')+'</th></tr>';rows.forEach((r,i)=>{const made=Number(r[madeKey])||0,att=Number(r[attemptKey])||0;h+='<tr><td>'+(i+1)+'</td><td><b>'+String(r.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+Array.from(r.teams).join(', ')+'</td><td>'+made+'/'+att+'</td><td>'+(mode==='pct'?(att?(made/att*100).toFixed(1)+'%':'—'):made)+'</td></tr>';});return h+'</table>';}
 const seasonLeadersHtml='<div id="recordSeasonLeaders" class="record-panel"><h3>Season Leaders — Season '+currentSeason+'</h3><p class="tiny">Totals include all completed regular-season and playoff games recorded for the current season. Leaders update as games are completed. Shooting percentages are calculated from combined makes and attempts across the season.</p>'+seasonLeaderPanel('Scoring Leaders','points','PTS')+seasonLeaderPanel('Rebound Leaders','rebounds','REB')+seasonLeaderPanel('Assist Leaders','assists','AST')+seasonShootingLeaderPanel('Field Goals Made Leaders','fgm','fga','made')+seasonShootingLeaderPanel('Field-Goal Percentage Leaders','fgm','fga','pct')+seasonShootingLeaderPanel('Three-Pointers Made Leaders','tpm','tpa','made')+seasonShootingLeaderPanel('Three-Point Percentage Leaders','tpm','tpa','pct')+seasonShootingLeaderPanel('Free Throws Made Leaders','ftm','fta','made')+seasonShootingLeaderPanel('Free-Throw Percentage Leaders','ftm','fta','pct')+'</div>';
 const seasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
+function majorSeasonAwardPanel(id,title,category){
+ const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||"").localeCompare(String(b.player||"")));
+ let h='<div id="'+id+'" class="record-panel major-award-panel"><div class="major-award-card"><h3>'+title+'</h3><p class="tiny">Calculated from the first three regular-season games only. Playoffs and the championship game do not count.</p>';
+ if(!rows.length)h+='<p class="muted">No '+title+' awarded yet. The award is recorded when the season ends.</p>';
+ else{h+='<table><tr><th>Season</th><th>Player</th><th>Score</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</b></td><td>'+Number(a.score??a.value??0)+'</td><td>'+Number(a.points||0)+'</td><td>'+Number(a.rebounds||0)+'</td><td>'+Number(a.assists||0)+'</td><td>'+Number(a.steals||0)+'</td><td>'+Number(a.blocks||0)+'</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(", "):"—")+'</td></tr>');h+='</table>';}
+ return h+'</div></div>';
+}
 function seasonAwardPanel(id,title,category){const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||'').localeCompare(String(b.player||'')));let h='<div id="'+id+'" class="record-panel"><h3>'+title+'</h3><p class="tiny">Official individual award given to the player or players who finish the season leading the league in this category. Ties are shared.</p>';
 if(!rows.length)h+='<p class="muted">No '+title.toLowerCase()+' awarded yet. Awards are recorded when a season ends.</p>';
 else{h+='<table><tr><th>Season</th><th>Player</th><th>Winning total</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</b></td><td>'+Number(a.value||0)+'</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(', '):'—')+'</td></tr>');h+='</table>';}
@@ -15147,7 +15204,9 @@ singleGameHtml+='</div>';
  
 panel was intentionally removed; its stale variable reference caused a
 ReferenceError and prevented every Records/HOF panel from rendering. */
-body.innerHTML=seasonLeadersHtml+
+body.innerHTML=majorSeasonAwardPanel("recordOffensivePlayer","Offensive Player of the Year","Offensive Player of the Year")+
+majorSeasonAwardPanel("recordDefensivePlayer","Defensive Player of the Year","Defensive Player of the Year")+
+seasonLeadersHtml+
 playoffPointsHtml+
 seasonAwardPanel("recordScoringTitles","Scoring Titles","Scoring Title")+
 seasonAwardPanel("recordReboundTitles","Rebound Titles","Rebound Title")+
@@ -15206,6 +15265,8 @@ recordTab3PCT:"record3PCT",
 recordTabFTM:"recordFTM",
 recordTabFTPCT:"recordFTPCT",
 recordTabChamps:"recordChamps",
+recordTabOffensivePlayer:"recordOffensivePlayer",
+recordTabDefensivePlayer:"recordDefensivePlayer",
 recordTabScoringTitles:"recordScoringTitles",
 recordTabReboundTitles:"recordReboundTitles",
 recordTab3PTTitles:"record3PTTitles",
@@ -16049,6 +16110,7 @@ calls the existing global openTeamPage() directly. */
 <div class="modal" id="contractVerifyModal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div class="contract-verify-summary" id="contractVerifySummary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button class="goodbtn" id="contractVerifyYes" type="button">Yes — Verify</button><button class="secondary" id="contractVerifyNo" type="button">No</button></div></div></div>
 <div class="modal" id="recordsModal"><div class="modalbox"><h2>📚 Cal City Records</h2>
 <div class="record-special-tabs"><button class="goodbtn" id="recordTabChamps" type="button">🏆 CHAMPIONSHIPS</button></div>
+<div class="major-award-tabs"><button id="recordTabOffensivePlayer" type="button">OFFENSIVE PLAYER</button><button id="recordTabDefensivePlayer" type="button">DEFENSIVE PLAYER</button></div>
 <div class="record-tabs">
 <button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button class="active" id="recordTabPoints" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabAssists" type="button">AST</button><button id="recordTabSteals" type="button">STL</button><button id="recordTabBlocks" type="button">BLK</button><button id="recordTabTurnovers" type="button">TO</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button>
 </div>
