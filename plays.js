@@ -82,13 +82,28 @@ defenseType:((basket.sequence+q+ti)%3===0?"twoOneZone":"manToMan")});
 var nextBasket=queues[ti][0];
 var missedAttempt=!basket.cancelled&&!basket.made&&(basket.scoringType!=="freeThrow"||Number(basket.attempt)>=2||!!basket.andOne||!basket.trip);
 var reboundRecord=missedAttempt?reboundLookup.get(String(ti)+":"+String(basket.player)+":"+String(basket.sequence)):null;
-if(basket.kind==="turnover"){nextTeam=1-ti;}
-else if(basket.andOne&&basket.scoringType==="fieldGoal"){nextTeam=ti;}
-else if(reboundRecord&&Number.isInteger(Number(reboundRecord.team))&&(Number(reboundRecord.team)===0||Number(reboundRecord.team)===1)){
-/* A secured rebound determines the next possession. Keep the rebounder's
-   team on offense; only a later turnover/steal changes possession. */
-nextTeam=Number(reboundRecord.team);
-}else{nextTeam=(basket.scoringType==="freeThrow"&&nextBasket&&nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip)?ti:1-ti;}
+var sameFreeThrowTrip=basket.scoringType==="freeThrow"&&nextBasket&&
+ nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip;
+var reboundTeam=reboundRecord&&Number(reboundRecord.team);
+var validReboundTeam=Number.isInteger(reboundTeam)&&(reboundTeam===0||reboundTeam===1);
+var offensiveRebound=validReboundTeam&&reboundTeam===ti;
+if(basket.kind==="turnover"){
+ nextTeam=1-ti;
+}else if(basket.andOne&&basket.scoringType==="fieldGoal"){
+ /* An and-one retains the same live possession through its free throw. */
+ nextTeam=ti;
+}else if(sameFreeThrowTrip){
+ /* Keep a multi-shot free-throw trip together; it is not a new possession. */
+ nextTeam=ti;
+}else if(validReboundTeam&&offensiveRebound){
+ /* An offensive board is the only ordinary missed-shot continuation that
+    legitimately keeps the same team on offense. */
+ nextTeam=ti;
+}else{
+ /* Every completed possession changes teams when the opponent has a
+    pending event. Do not let a stale rebound/queue pointer repeat a team. */
+ nextTeam=queues[1-ti].length?1-ti:ti;
+}
 }
 
 /* Link each animated rebound to the exact missed shot and official rebounder.
@@ -144,9 +159,17 @@ spacedEvents.forEach(function(ev,index){
  if(sameFreeThrowTrip)return;
  var inboundTeam=1-ev.team;
  var inboundCount=Math.max(1,(data.teams[inboundTeam].players||[]).length);
+ var nextPossession=spacedEvents.slice(index+1).find(function(item){return item.kind==="possession"&&item.team===inboundTeam;});
+ var receiverTarget=inboundCount>1?1:0;
+ var handoffTarget=nextPossession&&Number.isInteger(nextPossession.handler)?nextPossession.handler:(receiverTarget+1)%inboundCount;
+ if(handoffTarget===receiverTarget)handoffTarget=(receiverTarget+1)%inboundCount;
+ if(nextPossession){
+  nextPossession.handler=handoffTarget;
+  nextPossession.fromInbound=true;
+ }
  withInbounds.push({
    team:inboundTeam,player:0,kind:"inbound",points:0,
-   receiverTarget:inboundCount>1?1:0,
+   receiverTarget:receiverTarget,handoffTarget:handoffTarget,
    scoredByTeam:ev.team,scoredSequence:ev.sequence,
    scoringType:"inbound",q:q
  });
@@ -155,6 +178,17 @@ spacedEvents=withInbounds;
 /* A defensive rebound can launch a fast break on the next possession.
 Only the team that secured the rebound receives the transition label. */
 var pendingFastBreakTeam=null;
+var timelineWeights=spacedEvents.map(function(ev){
+ /* Give live possessions and inbound sequences more screen time than
+    quick rebound/turnover transitions, keeping the quarter clock continuous. */
+ if(ev.kind==="possession")return 1.5;
+ if(ev.kind==="inbound")return 1.35;
+ if(ev.kind==="rebound")return .58;
+ if(ev.kind==="turnover")return .9;
+ return 1;
+});
+var totalTimelineWeight=timelineWeights.reduce(function(sum,value){return sum+value;},0)||1;
+var elapsedTimelineWeight=0;
 spacedEvents.forEach(function(ev,i){
 if(ev.kind==="rebound"){
 /* Only a defensive rebound starts a transition break. An offensive
@@ -169,7 +203,8 @@ ev.playType="fastBreak";
 }
 pendingFastBreakTeam=null;
 }
-ev.q=q;ev.localTime=(i+1)/(spacedEvents.length+1);plays.push(ev);
+elapsedTimelineWeight+=timelineWeights[i];
+ev.q=q;ev.localTime=elapsedTimelineWeight/totalTimelineWeight;plays.push(ev);
 /* Inbound transitions are visual-only timeline events. They do not
    belong to a player's scoring ledger and must never be dereferenced as
    scoring events (test fixtures and older saves may omit empty quarters). */
