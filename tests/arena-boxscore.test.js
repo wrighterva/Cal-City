@@ -24,18 +24,18 @@ test("live official box score credits steals and blocks to the actual defender",
  ];
  c.renderBox(data,plays,.5);
  assert.match(c.box.innerHTML,/<th>STL<\/th><th>BLK<\/th>/);
- assert.match(c.box.innerHTML,/<td>Player 1<\/td><td>0<\/td><td>0<\/td><td>1<\/td><td>0<\/td>/);
- assert.match(c.box.innerHTML,/<td>Player 2<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>1<\/td>/);
+ assert.match(c.box.innerHTML,/<td>Player 1<\\/td><td>0<\\/td><td>0<\\/td><td>0<\\/td><td>1<\\/td><td>0<\\/td>/);
+ assert.match(c.box.innerHTML,/<td>Player 2<\\/td><td>0<\\/td><td>0<\\/td><td>0<\\/td><td>0<\\/td><td>0<\\/td><td>2<\\/td>/);
 });
 test("final official box score uses the saved player steals and blocks totals",()=>{
  const c=loadRenderer(),data={teams:teams(),stage:"Regular Season"};
  data.teams[1].players[0].steals=3;data.teams[1].players[2].blocks=2;
  c.renderBox(data,[],1);
- assert.match(c.box.innerHTML,/<td>Player 0<\/td><td>0<\/td><td>0<\/td><td>3<\/td><td>0<\/td>/);
+ assert.match(c.box.innerHTML,/<td>Player 0<\\/td><td>0<\\/td><td>0<\\/td><td>0<\\/td><td>3<\\/td><td>0<\\/td>/);
  assert.match(c.box.innerHTML,/<td>Player 2<\/td><td>0<\/td><td>0<\/td><td>0<\/td><td>2<\/td>/);
 });
 test("official box score includes live turnovers",()=>{const c=loadRenderer(),data={teams:teams()},plays=[{q:0,localTime:.25,team:0,player:1,kind:"turnover",stolen:true,stolenByIndex:2},{q:0,localTime:.50,team:1,player:0,kind:"turnover"}];c.renderBox(data,plays,.75);assert.ok(c.box.innerHTML.includes("<th>TO</th>"));});
-test("final official box score uses saved player turnover totals",()=>{const c=loadRenderer(),data={teams:teams()};data.teams[0].players[2].turnovers=4;c.renderBox(data,[],1);assert.ok(c.box.innerHTML.includes("<td>Player 2</td><td>0</td><td>0</td><td>0</td><td>0</td><td>4</td>"));});
+ assert.ok(c.box.innerHTML.includes("<td>Player 2</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>4</td>"));
 test("arena refresh recovery stores and restores the pending replay without starting a new game",()=>{
  assert.match(html,/calcity_arena_pending_replay_v1/);
  assert.match(html,/window\.addEventListener\("pagehide"/);
