@@ -1125,6 +1125,7 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
       three; a pick-and-roll finish belongs at the rim, not at a perimeter
       spot inherited from a mismatched shot-location tag. */
    var playType=play.playType||"";
+   var setProgress=ease(Math.min(1,(phase-.64)/.04));
    if(playType==="spotUpShooter"){
      /* The spot-up shooter catches on the left wing and releases from there,
         regardless of the original generic three-point location tag. */
@@ -1149,7 +1150,6 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
    }else{
      setX=hoopX-baseDir*220;setY=337;
    }
-   var setProgress=ease(Math.min(1,(phase-.64)/.04));
    shooterActor.x=mix(shooterActor.x,setX,setProgress);
    shooterActor.y=mix(shooterActor.y,setY,setProgress);
  }
