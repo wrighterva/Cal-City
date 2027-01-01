@@ -12787,9 +12787,14 @@ function closeSeasonMajorAwardsPopup(){
  const modal=document.getElementById("seasonMajorAwardsModal");if(modal)modal.style.display="none";
  state.majorAwardsPopupSeenSeason=Number(state.year)||0;save();
 }
-/* The modal's inline onclick runs in the page's global scope, while this
-   function is declared inside the deferred game-engine IIFE. */
-window.closeSeasonMajorAwardsPopup=closeSeasonMajorAwardsPopup;
+/* Keep the close action inside this game-engine scope. Safari does not
+   reliably resolve an IIFE-local function from an inline onclick attribute. */
+document.addEventListener("click",function(event){
+ const button=event.target&&event.target.closest?event.target.closest("#seasonMajorAwardsClose"):null;
+ if(!button)return;
+ event.preventDefault();
+ closeSeasonMajorAwardsPopup();
+},true);
 function finishSeason(champ,runnerUp){
  
 /* 4.17.105: Game winner/runner-up are team-game objects. Store team names
@@ -16201,7 +16206,7 @@ calls the existing global openTeamPage() directly. */
 <button class="goodbtn" id="shoeDealNeedsContinue" onclick="return window.continueToOffseasonFromShoePopup(event)" type="button">Continue to Offseason</button>
 </div></div>
 <div class="modal" id="contractVerifyModal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div class="contract-verify-summary" id="contractVerifySummary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button class="goodbtn" id="contractVerifyYes" type="button">Yes — Verify</button><button class="secondary" id="contractVerifyNo" type="button">No</button></div></div></div>
-<div class="modal" id="seasonMajorAwardsModal" style="z-index:160"><div class="modalbox"><h2>🏆 Season Awards — Winners</h2><div class="log" id="seasonMajorAwardsBody"></div><button class="goodbtn" id="seasonMajorAwardsClose" onclick="closeSeasonMajorAwardsPopup()" type="button">Close</button></div></div>
+<div class="modal" id="seasonMajorAwardsModal" style="z-index:160"><div class="modalbox"><h2>🏆 Season Awards — Winners</h2><div class="log" id="seasonMajorAwardsBody"></div><button class="goodbtn" id="seasonMajorAwardsClose" type="button">Close</button></div></div>
 <div class="modal" id="recordsModal"><div class="modalbox"><h2>📚 Cal City Records</h2>
 <div class="record-special-tabs"><button class="goodbtn" id="recordTabChamps" type="button">🏆 CHAMPIONSHIPS</button></div>
 <div class="major-award-tabs"><button id="recordTabOffensivePlayer" type="button">OPOY</button><button id="recordTabDefensivePlayer" type="button">DPOY</button></div>
