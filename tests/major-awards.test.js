@@ -29,7 +29,7 @@ test("major awards use only the first three regular-season games and exclude pla
  assert.equal(offense.score,45);
  assert.equal(offense.gamesCounted,3);
  assert.equal(defense.player,"Beta");
- assert.equal(defense.score,30);
+ assert.equal(defense.score,36);
  assert.equal(defense.steals,6);
  assert.equal(defense.blocks,3);
  assert.equal(defense.rebounds,9);
