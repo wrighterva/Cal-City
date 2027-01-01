@@ -82,7 +82,9 @@ test("defender-caused ball-handling turnover is credited as a steal",()=>{
  assert.equal(result.steals,1);assert.equal(result.turnovers,1);
  assert.equal(offense.turnovers,1);assert.equal(b.players[0].steals,1);
  const event=offense.quarters[0].defensiveEvents[0];
- assert.equal(event.stolen,true);assert.equal(event.stolenBy,"B1");assert.equal(event.stolenByIndex,0);
+ assert.equal(event.stolen,true);assert.equal(event.turnover,true);assert.equal(event.stolenBy,"B1");assert.equal(event.stolenByIndex,0);
+ assert.equal(offense.quarters[0].turnovers,1);
+ assert.equal(offense.turnovers,1);
 });
 test("assigned matchup defender is the primary steal candidate",()=>{
  const values=[0],d=load(()=>values.length?values.shift():0.99);
@@ -167,4 +169,20 @@ test("play timeline retains a turnover without creating a rebound",()=>{
  assert.equal(events.filter(e=>e.kind==="turnover").length,1);
  assert.equal(events.filter(e=>e.kind==="rebound").length,0);
  assert.equal(events.find(e=>e.kind==="turnover").stolenBy,"B1");
+});
+
+test("defensive-event steals flow into the play timeline as a turnover for the player who lost the ball",()=>{
+ const context={window:{}};vm.runInNewContext(fs.readFileSync("plays.js","utf8"),context);
+ const make=(name,defensiveEvents=[])=>({name,quarters:[{scoringEvents:[],defensiveEvents}],overtime:[]});
+ const data={teams:[
+  {players:[make("A1",[{type:"ballHandling",stolen:true,turnover:true,stolenBy:"B2",stolenByIndex:1}]),make("A2"),make("A3")]},
+  {players:[make("B1"),make("B2"),make("B3")]}
+ ]};
+ const events=context.window.CalCityPlays.buildPlays(data);
+ const turnovers=events.filter(e=>e.kind==="turnover");
+ assert.equal(turnovers.length,1);
+ assert.equal(turnovers[0].team,0);
+ assert.equal(turnovers[0].player,0);
+ assert.equal(turnovers[0].stolen,true);
+ assert.equal(turnovers[0].stolenByIndex,1);
 });
