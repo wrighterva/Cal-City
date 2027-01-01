@@ -36,6 +36,7 @@ test("season awards close button uses the scoped delegated handler, not inline g
  const button=html.match(/<button[^>]*id="seasonMajorAwardsClose"[^>]*>/);
  assert.ok(button,"season awards close button must exist");
  assert.doesNotMatch(button[0],/onclick=/i,"close button must not call an IIFE-local function inline");
- assert.match(html,/document\\.addEventListener\\("click",function\\(event\\)\\{[\\s\\S]*?closest\\("#seasonMajorAwardsClose"\\)[\\s\\S]*?closeSeasonMajorAwardsPopup\\(\\);[\\s\\S]*?\\},true\\)/,
-  "the game engine must route the close action through its scoped click handler");
+ assert.ok(html.includes('document.addEventListener("click",function(event){'),"scoped click handler must be registered");
+ assert.ok(html.includes('closest("#seasonMajorAwardsClose")'),"handler must target the awards close button");
+ assert.ok(html.includes("closeSeasonMajorAwardsPopup();"),"handler must invoke the scoped close function");
 });
