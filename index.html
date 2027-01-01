@@ -27128,8 +27128,9 @@ if(a===shooter){
  if(play.scoringType==="freeThrow"&&stage>=.50)actorAction="freeThrow";
  else if(play.scoringType!=="freeThrow"&&a!==handler&&stage>=.64&&stage<.70)actorAction="receive";
  else if(play.scoringType!=="freeThrow"&&stage>=.70&&stage<.78)actorAction="setShot";
- else if(play.scoringType!=="freeThrow"&&stage>=.78)actorAction=play.shot;
+ else if(play.scoringType!=="freeThrow"&&stage>=.78)actorAction=play.noShot?"pass":play.shot;
 }
+if(play.noShot&&a.ti===play.team&&a.index===(play.handler+1)%Math.max(1,(data.teams[play.team].players||[]).length)&&stage>=.78)actorAction="receive";
 if(a.ti!==play.team){
 var creditedBlocker=Number.isInteger(play.blockedByIndex)?play.blockedByIndex:(Number.isInteger(play.defenderIndex)?play.defenderIndex:play.defender);
 var isRecordedBlock=play.blocked===true&&a.index===creditedBlocker;
@@ -27265,6 +27266,14 @@ else if(phase<.78){
    secures the catch, plants both feet, and settles into the set-shot pose. */
 bx=shooterActor.x+teamDir*7;
 by=shooterActor.y-27;
+}
+else if(play.noShot){
+/* Inbound fallback is a live half-court setup, not a fabricated shot.
+   Finish with a visible pass to a teammate and keep official stats untouched. */
+var setupReceiver=actors.find(function(a){return a.ti===play.team&&a.index===(play.handler+1)%Math.max(1,(data.teams[play.team].players||[]).length);})||shooterActor;
+var setupPassT=Math.max(0,Math.min(1,(phase-.78)/.18)),setupPassEase=setupPassT*setupPassT*(3-2*setupPassT);
+bx=shooterActor.x+(setupReceiver.x-shooterActor.x)*setupPassEase;
+by=shooterActor.y-27+(setupReceiver.y-setupReceiver.y*0+27-shooterActor.y)*setupPassEase-24*Math.sin(setupPassEase*Math.PI);
 }
 else{
 var shotT=Math.min(1,(phase-.78)/.14),shotEase=shotT*shotT*(3-2*shotT);
