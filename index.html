@@ -1,4 +1,4 @@
-<!-- Cal City v5.8.507: announces OPOY/DPOY after game three and shows award score breakdowns. -->
+<!-- Cal City v5.8.508: popup shows winner and runner-up statistics only; runner-up stays out of the record books. -->
 <!-- Cal City v5.8.506: fixes 3:35 quarter clock display and credits defender-caused turnovers as steals. -->
 <!-- Cal City v5.8.506: OPOY and DPOY each add +5 temporary CalSims shoe-demand points per win, capped at +10 per award type. -->
 <!-- Cal City v5.8.503: OPOY shooting bonuses award 3 points to the FT% and 3P% leaders in each of the first two player games. -->
@@ -47,7 +47,7 @@ Fast storage compression; CalBank/Federal Reserve integration retained; CalBank 
 <!-- CALVIN'S CITY — VERSION 5.8.45: CalBank centered popup.  Each popup now has a real, dedicated scroll container; restores native pointer/touch interaction for form controls; tax workflow transitions are synchronized to saved state. -->
 <head>
 <!-- CAL CITY BUILD VERSION -->
-<meta content="5.8.507" name="cal-city-build"/>
+<meta content="5.8.508" name="cal-city-build"/>
 <script id="ccTreasuryRepayEarlyCapture">
 /* v5.8.383: register before all app scripts so navigation capture handlers cannot swallow row repayment taps. */
 (function(){
@@ -624,7 +624,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.507</title>
+<title>Cal City 5.8.508</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -12723,6 +12723,7 @@ function recordSeasonMajorAwards(season){
   }},
   {category:categories[1],eligible:r=>r.steals>0&&r.blocks>0&&r.rebounds>0,score:r=>r.steals*3+r.blocks*3+r.rebounds*0.10}
  ];
+ state.majorAwardPopupRunnersUp=state.majorAwardPopupRunnersUp&&typeof state.majorAwardPopupRunnersUp==="object"?state.majorAwardPopupRunnersUp:{};
  defs.forEach(def=>{
   if(existing.has(def.category))return;
   const candidates=rows.filter(def.eligible);
@@ -12730,6 +12731,12 @@ function recordSeasonMajorAwards(season){
   candidates.forEach(r=>r.awardScore=def.score(r));
   const best=Math.max.apply(null,candidates.map(r=>r.awardScore));
   const winners=candidates.filter(r=>Math.abs(r.awardScore-best)<1e-9);
+  const nextBest=candidates.filter(r=>r.awardScore<best-1e-9).reduce((value,r)=>Math.max(value,r.awardScore),-Infinity);
+  const runnerUps=Number.isFinite(nextBest)?candidates.filter(r=>Math.abs(r.awardScore-nextBest)<1e-9):[];
+  state.majorAwardPopupRunnersUp[def.category]=runnerUps.map(r=>({
+   player:r.player,points:r.points,rebounds:r.rebounds,assists:r.assists,steals:r.steals,blocks:r.blocks,
+   ftPct:r.fta>0?(r.ftm/r.fta)*100:0,threePct:r.tpa>0?(r.tpm/r.tpa)*100:0,teams:Array.from(r.teams)
+  }));
   const credit=1/winners.length;
   winners.forEach(r=>{
    const bonus=bonuses.get(r.player)||{ftBonus:0,threeBonus:0,ftRoundWins:0,threeRoundWins:0};
@@ -12748,19 +12755,26 @@ function showSeasonMajorAwardsPopup(){
  const season=Number(state.year)||0;
  if(Number(state.majorAwardsPopupSeenSeason)===season)return;
  const awards=(Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[]).filter(a=>Number(a&&a.season)===season&&(a.category==="Offensive Player of the Year"||a.category==="Defensive Player of the Year"));
+ const runnerUps=state.majorAwardPopupRunnersUp&&typeof state.majorAwardPopupRunnersUp==="object"?state.majorAwardPopupRunnersUp:{};
  const modal=document.getElementById("seasonMajorAwardsModal"),body=document.getElementById("seasonMajorAwardsBody");
  if(!modal||!body)return;
  const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
  const groups=[
-  {category:"Offensive Player of the Year",label:"🏀 Offensive Player of the Year",formula:a=>"PTS "+Number(a.points||0)+" × 1.25 · REB "+Number(a.rebounds||0)+" · AST "+Number(a.assists||0)+" × 1.10 · shooting bonuses +"+(Number(a.ftBonus||0)+Number(a.threeBonus||0))},
-  {category:"Defensive Player of the Year",label:"🛡️ Defensive Player of the Year",formula:a=>"STL "+Number(a.steals||0)+" × 3 · BLK "+Number(a.blocks||0)+" × 3 · REB "+Number(a.rebounds||0)+" × 0.10"}
+  {category:"Offensive Player of the Year",label:"🏀 Offensive Player of the Year",stats:a=>"PTS "+Number(a.points||0)+" · REB "+Number(a.rebounds||0)+" · AST "+Number(a.assists||0)+" · FT% "+Number(a.ftPct||0).toFixed(1)+"% · 3P% "+Number(a.threePct||0).toFixed(1)+"%"},
+  {category:"Defensive Player of the Year",label:"🛡️ Defensive Player of the Year",stats:a=>"STL "+Number(a.steals||0)+" · BLK "+Number(a.blocks||0)+" · REB "+Number(a.rebounds||0)}
  ];
  let html='<p class="tiny">Season '+season+' · Based on the first three regular-season games.</p>';
  groups.forEach(g=>{
   const winners=awards.filter(a=>a.category===g.category);
   html+='<section class="major-award-card"><h3>'+g.label+'</h3>';
   if(!winners.length)html+='<p class="muted">No eligible winner. Required statistics were not recorded.</p>';
-  winners.forEach(a=>html+='<div class="record-rank"><b>'+esc(a.player)+'</b><span class="gold">'+Number(a.score??a.value??0).toFixed(2)+' pts</span></div><p class="tiny">'+g.formula(a)+'</p><p class="tiny">PTS '+Number(a.points||0)+' · REB '+Number(a.rebounds||0)+' · AST '+Number(a.assists||0)+' · STL '+Number(a.steals||0)+' · BLK '+Number(a.blocks||0)+' · FT '+Number(a.ftPct||0).toFixed(1)+'% · 3P '+Number(a.threePct||0).toFixed(1)+'%</p>');
+  winners.forEach(a=>{
+   html+='<div class="record-rank"><b>'+esc(a.player)+'</b></div><p class="tiny">'+g.stats(a)+'</p>';
+  });
+  const runners=Array.isArray(runnerUps[g.category])?runnerUps[g.category]:[];
+  runners.forEach(a=>{
+   html+='<p class="tiny muted major-award-runner-up"><b>Runner-up: '+esc(a.player)+'</b><br>'+g.stats(a)+'</p>';
+  });
   html+='</section>';
  });
  body.innerHTML=html;modal.style.display="flex";
