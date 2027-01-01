@@ -7,11 +7,11 @@
 /* Match choreography to the recorded shot type. Perimeter shots must
    never inherit a drive/cut-to-rim set; those remain available for finishes. */
 function choosePlayType(shot,sequence,period,teamIndex){
-var seed=(sequence+period+teamIndex)%7;
+var seed=(sequence+period+teamIndex)%8;
 /* Match each play family to the kind of ending it is designed to create.
-   Stop-and-Pop is a handler-led pull-up: the official shot remains either
-   a three beyond the arc or a long-range two-point jumper just inside it. */
-if(shot==="three")return ["pickAndRoll","offBallScreen","fiveOutMotion","postUpKick","driveAndKick","isoDrive","stopAndPop"][seed];
+   Stop-and-Pop is a handler-led pull-up. Spot-Up Shooter is a catch-and-shoot
+   three: player 2 screens the middle defender at the free-throw-line area. */
+if(shot==="three")return ["pickAndRoll","offBallScreen","fiveOutMotion","postUpKick","driveAndKick","isoDrive","stopAndPop","spotUpShooter"][seed];
 if(shot==="jumper")return ["pickAndRoll","offBallScreen","postUpKick","driveAndKick","isoDrive","fiveOutMotion","stopAndPop"][seed];
 if(shot==="layup"||shot==="dunk")return ["pickAndRoll","giveAndGo","backdoorCut","isoDrive","driveAndKick","pickAndRoll"][seed];
 return "pickAndRoll";
@@ -388,6 +388,36 @@ var fbFinish=ease((possessionPhase-.48)/.52);
 if(i===handler){x=mix(fbLaneX,fbLaneX-teamDir*105,fbFinish);y=337;}
 else if(i===shooter){x=mix(fbLaneX+teamDir*35,fbFinishX,fbFinish);y=mix(337,337,fbFinish);}
 else{x=mix(fbLaneX-teamDir*95,rimX-teamDir*190,fbFinish);y=mix(fbLaneY,fbLaneY+(i===screener?48:-48),fbFinish);}
+}
+}else if(playType==="spotUpShooter"){
+/* SPOT UP, SHOOTER (3v3):
+   Player 1 holds the ball on the right wing, Player 3 is spaced on the
+   left wing, and Player 2 sets the screen at the top of the free-throw line.
+   The middle defender runs into the screen; Player 3 receives the cross-court
+   pass and shoots. Player 2 rolls after setting the screen. */
+var spotScreenX=rimX-teamDir*260,spotScreenY=337;
+var spotPasserX=rimX-teamDir*470,spotPasserY=244;
+var spotShooterStartX=rimX-teamDir*500,spotShooterStartY=430;
+var spotCatch=shotSpotFor("three","leftWing",rimX,teamDir,wingY);
+if(possessionPhase<.18){
+ var spotSet=ease(possessionPhase/.18);
+ if(i===handler){x=mix(topX,spotPasserX,spotSet);y=mix(337,spotPasserY,spotSet);}
+ else if(i===screener){x=mix(topX-teamDir*105,spotScreenX,spotSet);y=mix(wingY,spotScreenY,spotSet);}
+ else{x=mix(rimX-teamDir*520,spotShooterStartX,spotSet);y=mix(farCornerY,spotShooterStartY,spotSet);}
+}else if(possessionPhase<.48){
+ var spotScreen=ease((possessionPhase-.18)/.30);
+ if(i===handler){x=spotPasserX;y=spotPasserY;}
+ else if(i===screener){x=spotScreenX;y=spotScreenY;}
+ else{x=mix(spotShooterStartX,spotCatch.x,spotScreen*.22);y=mix(spotShooterStartY,spotCatch.y,spotScreen*.22);}
+}else if(possessionPhase<.72){
+ var spotPass=ease((possessionPhase-.48)/.24);
+ if(i===handler){x=spotPasserX;y=spotPasserY;}
+ else if(i===screener){x=mix(spotScreenX,rimX-teamDir*105,spotPass);y=mix(spotScreenY,337,spotPass);}
+ else{x=mix(spotShooterStartX,spotCatch.x,spotPass);y=mix(spotShooterStartY,spotCatch.y,spotPass);}
+}else{
+ if(i===handler){x=spotPasserX;y=spotPasserY;}
+ else if(i===screener){x=rimX-teamDir*105;y=337;}
+ else{x=spotCatch.x;y=spotCatch.y;}
 }
 }else if(playType==="stopAndPop"){
 /* STOP AND POP: the same player who brings the ball up keeps possession,
@@ -804,7 +834,7 @@ if(play.shot==="freeThrow"){
 var ftLine=baseDir>0?800:400;
 x=ftLine+baseDir*(role===0?52:role===1?88:125);
 y=role===0?278:(role===1?396:337);
-}else if(["pickAndRoll","hornsMotion","giveAndGo","postUpKick","driveAndKick","backdoorCut"].indexOf(play.playType)>=0){
+}else if(["pickAndRoll","hornsMotion","giveAndGo","postUpKick","driveAndKick","backdoorCut","spotUpShooter"].indexOf(play.playType)>=0){
 /* Set-aware man defense: defenders stay attached to their assigned
 offensive player, navigate the screen/cut, and help only when the
 action requires it. This changes positioning/animation only. */
@@ -879,6 +909,23 @@ else{x=mix(x,goalSideX,ease(Math.min(1,phase/.35)));y=mix(y,assignedY,ease(Math.
 if(assignedIndex===play.player&&phase>=.30){var cutChase=ease(Math.min(1,(phase-.30)/.58));x=mix(goalSideX,assignedX-teamDir*18,cutChase);y=mix(assignedY,assignedY,cutChase);}
 else if(handlerDef){var denyPass=ease(Math.min(1,phase/.68));x=mix(goalSideX,assignedX-teamDir*30,denyPass);y=mix(assignedY,337,denyPass);}
 else{x=mix(x,goalSideX,ease(Math.min(1,phase/.35)));y=mix(y,assignedY,ease(Math.min(1,phase/.35)));}
+}else if(setType==="spotUpShooter"){
+/* Matchups are index-aligned: defender 1 stays on passer 1;
+   the middle defender (guarding screener 2) runs directly into the screen;
+   defender 3 closes out hard to shooter 3 after the pass. */
+if(handlerDef){
+ x=mix(x,assignedX+baseDir*24,ease(Math.min(1,phase/.32)));
+ y=mix(y,assignedY,ease(Math.min(1,phase/.32)));
+}else if(screenerDef){
+ var runIntoScreen=ease(Math.min(1,Math.max(0,(phase-.12)/.40)));
+ var screenContactX=rimX-teamDir*260;
+ x=mix(x,screenContactX+teamDir*8,runIntoScreen);
+ y=mix(y,337,runIntoScreen);
+}else if(cutterDef){
+ var spotClose=ease(Math.min(1,Math.max(0,(phase-.48)/.42)));
+ x=mix(goalSideX,assignedX+baseDir*24,spotClose);
+ y=mix(assignedY,assignedY,spotClose);
+}
 }
 }else if(play.playType==="isoDrive"){
 var isOnBall=(i===play.defender);
