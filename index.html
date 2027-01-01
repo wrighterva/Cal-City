@@ -27459,7 +27459,8 @@ var k=ev.team+":"+ev.player;if(!totals[k])continue;
 if(ev.blocked===true&&Number.isInteger(ev.blockedByIndex)){var blockKey=(1-Number(ev.team))+":"+ev.blockedByIndex;if(totals[blockKey])totals[blockKey].blocks++;}
 if(ev.kind==="turnover"||ev.stolen===true){totals[k].turnovers++;if(ev.stolen===true&&Number.isInteger(ev.stolenByIndex)){var stealKey=(1-Number(ev.team))+":"+ev.stolenByIndex;if(totals[stealKey])totals[stealKey].steals++;}}
 if(ev.kind==="possession"&&ev.scoringType==="fieldGoal"&&ev.made===true&&Number.isInteger(ev.assistByIndex)){var assistKey=Number(ev.team)+":"+ev.assistByIndex;if(totals[assistKey])totals[assistKey].ast++;}
-if(ev.kind==="rebound"){
+if(ev.kind==="turnover"||ev.stolen===true){/* A steal is a turnover, not a field-goal attempt. */}
+else if(ev.kind==="rebound"){
 if(ev.reboundPlayers&&ev.reboundPlayers.length){ev.reboundPlayers.forEach(function(rb){var rk=rb.team+":"+rb.player;if(totals[rk])totals[rk].reb+=Number(rb.count)||1;});}
 else totals[k].reb++;
 }else{
