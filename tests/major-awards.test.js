@@ -97,6 +97,12 @@ test("game-three popup shows winner and runner-up stats without scoring math or 
  assert.equal(state.majorAwardPopupRunnersUp["Defensive Player of the Year"][0].player,"Alpha");
  assert.equal("score" in state.majorAwardPopupRunnersUp["Offensive Player of the Year"][0],false);
 });
+test("major award popup is triggered after the third regular-season game",()=>{
+ const start=html.indexOf("function playNextGame(){");
+ const flow=html.slice(start,html.indexOf("\nfunction renderGameResult",start));
+ assert.match(flow,/if\(state\.regularGameIndex>=3\)\{recordSeasonMajorAwards\(Number\(state\.year\)\|\|0\);finishRegularSeason\(\);\}/);
+ assert.match(flow,/if\(stage==="Regular Season"&&Number\(state\.regularGameIndex\)>=3\)showSeasonMajorAwardsPopup\(\);/);
+});
 test("OPOY awards FT% and 3P% bonuses independently after each player's first and second game",()=>{
  const games=[
   makeGame("Regular Season",[
