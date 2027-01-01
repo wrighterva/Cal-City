@@ -35,3 +35,16 @@ test("overtime replay event times stay inside their own period",()=>{
  assert.ok(overtime.length>0);
  assert.ok(overtime.every(ev=>ev.localTime>=0&&ev.localTime<=1));
 });
+
+test("scoreboard advances from Q4 to OT without replaying Q4 scoring",()=>{
+ const html=fs.readFileSync("index.html","utf8");
+ const start=html.indexOf("function qPoints(team,q){");
+ const end=html.indexOf("\\nfunction gameClockProgress",start);
+ assert.ok(start>=0&&end>start,"period-aware score functions must exist");
+ const context={};
+ vm.runInNewContext(html.slice(start,end)+"\\nthis.scoreAt=scoreAt;",context);
+ const team={players:[{pts:15,quarters:[1,2,3,4].map((pts)=>({pts,scoringEvents:[{localTime:.5,points:pts}]})),overtime:[{pts:5,scoringEvents:[{localTime:.5,points:5}]}]}]};
+ assert.equal(context.scoreAt(team,.79,5),10);
+ assert.equal(context.scoreAt(team,.8,5),10);
+ assert.equal(context.scoreAt(team,.9,5),15);
+});
