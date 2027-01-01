@@ -65,3 +65,11 @@ test("arena box score credits live and final assists to the official passer",()=
  c.renderBox(data,[],1);
  assert.match(c.box.innerHTML,/<td>Player 1<\/td><td>0<\/td><td>0<\/td><td>2<\/td><td>0<\/td>/);
 });
+
+test("career statistics keep assists aligned with evenly spaced career and season columns",()=>{
+ assert.match(html,/Career Averages[\s\S]*?<th[^>]*>AST\/G<\/th>/);
+ assert.match(html,/<table id="playerCareerSeasonTable"[^>]*style="width:760px;min-width:760px;table-layout:fixed/);
+ assert.match(html,/<colgroup><col style="width:8%"><col style="width:14%">(?:<col style="width:6\.5%">){12}<\/colgroup><tr><th>Season<\/th><th>Team<\/th><th>GP<\/th><th>PTS\/G<\/th><th>REB\/G<\/th><th>AST<\/th><th>AST\/G<\/th>/);
+ assert.match(html,/#playerCareerSeasonTable th,#playerCareerSeasonTable td\{[^}]*text-align:center/);
+ assert.match(html,/<th>Player<\/th><th>PTS<\/th><th>REB<\/th><th>AST<\/th><th>STL<\/th><th>BLK<\/th><th>TO<\/th>/);
+});
