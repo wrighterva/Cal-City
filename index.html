@@ -26890,10 +26890,14 @@ if(play&&play.kind==="inbound"){
  var advanceDir=-scoredDir;
  var t=Math.max(0,Math.min(1,actionPhase));
  var smooth=function(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
- var cut=smooth(t/.43),catchT=smooth((t-.43)/.16),advance=smooth((t-.59)/.41);
+ var cut=smooth(t/.43),catchT=smooth((t-.43)/.16);
+ var advance=smooth((t-.59)/.23),handoffMove=smooth((t-.78)/.12);
  var side=(Number(play.scoredSequence||0)%2===0?-1:1);
  var receiver=actors.find(function(a){return a.ti===play.team&&a.index===play.receiverTarget;});
  var inbounder=actors.find(function(a){return a.ti===play.team&&a.index===play.player;});
+ var handoffTarget=actors.find(function(a){return a.ti===play.team&&a.index===play.handoffTarget;});
+ var halfCourtX=600+advanceDir*18;
+ var handoffX=600+advanceDir*75;
  actors.forEach(function(a){
   if(a.ti!==play.team){
    /* Defenders retreat into their half-court shell after the score.
@@ -26909,20 +26913,25 @@ if(play&&play.kind==="inbound"){
    return;
   }
   if(a.index===play.player){
-   var step=smooth((t-.55)/.45);
+   var step=smooth((t-.55)/.22);
    a.x=baselineX+(courtX-baselineX)*step;
    a.y=414+(337-414)*step;
    a.inboundAction=t<.62?"inbound":"run";
   }else if(a.index===play.receiverTarget){
-   var cutX=courtX+advanceDir*105;
    var openX=courtX+advanceDir*(side<0?190:155);
    var openY=side<0?270:445;
    var catchX=courtX+advanceDir*42;
    var catchY=side<0?300:410;
    if(t<.43){a.x=courtX+(openX-courtX)*cut;a.y=414+(openY-414)*cut;}
    else if(t<.59){a.x=openX+(catchX-openX)*catchT;a.y=openY+(catchY-openY)*catchT;}
-   else{a.x=catchX+(catchX+advanceDir*300-catchX)*advance;a.y=catchY+(337-catchY)*advance;}
-   a.inboundAction=t<.43?"run":(t<.59?"receive":"dribble");
+   else if(t<.82){a.x=catchX+(halfCourtX-catchX)*advance;a.y=catchY+(337-catchY)*advance;}
+   else{a.x=halfCourtX+advanceDir*5*Math.sin((t-.82)*Math.PI*12);a.y=337;}
+   a.inboundAction=t<.43?"run":(t<.59?"receive":(t<.88?"dribble":"pass"));
+  }else if(a.index===play.handoffTarget){
+   var startHandoffX=courtX+advanceDir*235;
+   a.x=startHandoffX+(handoffX-startHandoffX)*handoffMove;
+   a.y=(side<0?245:445)+(337-(side<0?245:445))*handoffMove;
+   a.inboundAction=t<.88?"run":"receive";
   }else{
    var laneT=smooth(t);
    a.x=(scoredDir>0?650:550)+advanceDir*laneT*180;
@@ -27039,17 +27048,28 @@ if(play.kind==="inbound"){
   bx=inboundBase;by=414-24;
  }else if(phase<.59){
   var passT=(phase-.43)/.16,passEase=passT*passT*(3-2*passT);
-  /* The receiver is cutting from the open window to the catch point
-     during this pass. Deliver the ball to the catch point, not the spot
-     the receiver has already left, so it cannot snap into their hands. */
+  /* The inbound pass follows the receiver's moving catch point. */
   var catchX=inboundCourt+(-inboundDir)*42;
   var catchY=inboundSide<0?300:410;
   bx=inboundBase+(catchX-inboundBase)*passEase;
   by=390+(catchY-390)*passEase-38*Math.sin(passEase*Math.PI);
+ }else if(phase<.82){
+  var advanceT=(phase-.59)/.23,advanceEase=advanceT*advanceT*(3-2*advanceT);
+  var halfCourtX=600+(-inboundDir)*18;
+  bx=receiverX+(halfCourtX-receiverX)*advanceEase;
+  by=receiverY+(337-receiverY)*advanceEase+Math.abs(Math.sin(advanceT*Math.PI*4))*8;
+ }else if(phase<.88){
+  var settleT=(phase-.82)/.06;
+  bx=600+(-inboundDir)*18+(-inboundDir)*5*Math.sin(settleT*Math.PI*2);
+  by=329+Math.abs(Math.sin(settleT*Math.PI*2))*9;
  }else{
-  var advanceT=(phase-.59)/.41,advanceEase=advanceT*advanceT*(3-2*advanceT);
-  bx=receiverX+(-inboundDir)*300*advanceEase;
-  by=receiverY+(337-receiverY)*advanceEase+Math.abs(Math.sin(advanceT*Math.PI*4))*9;
+  /* Receiver takes the final step beyond half court, then passes to the
+     designated playmaker. The next possession starts at this catch. */
+  var handoffT=(phase-.88)/.12,handoffEase=handoffT*handoffT*(3-2*handoffT);
+  var handoffStartX=600+(-inboundDir)*18;
+  var handoffX=600+(-inboundDir)*75;
+  bx=handoffStartX+(handoffX-handoffStartX)*handoffEase;
+  by=337-27*Math.sin(handoffEase*Math.PI);
  }
 }
 else if(play.kind==="possession"){
