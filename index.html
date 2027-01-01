@@ -1,3 +1,4 @@
+<!-- Cal City v5.8.514: OPOY/DPOY tables are contained in mobile horizontal scrollers; visible score column removed. -->
 <!-- Cal City v5.8.513: regulation is strictly Q1–Q4; each overtime period has its own clock and replay slot. -->
 <!-- Cal City v5.8.510: adds handler-led Stop and Pop with three-point or long-range two-point pull-up endings. -->
 <!-- Cal City v5.8.509: steals credit a turnover to the ball-handler; award popup verified after game three. -->
@@ -626,7 +627,7 @@ console.error("Cal City compressed storage did not initialize; original storage 
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
-<title>Cal City 5.8.509</title>
+<title>Cal City 5.8.514</title>
 <style>
 /* v4.24.36: ensure Share & Ownership Ledger view controls remain above modal content and receive taps on mobile */
 #shareOwnershipLedgerModal .modalbox{
@@ -1261,6 +1262,11 @@ font-size:13px}
 .major-award-panel .major-award-card{max-width:760px;margin:0 auto 10px;padding:9px;border:1px solid #344255;border-radius:10px;background:rgba(35,48,66,.45);font-size:11px}
 .major-award-panel h3{font-size:14px;margin:2px 0 5px}
 .major-award-panel p.tiny{font-size:10px;margin:3px 0 8px}
+.major-award-panel{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.major-award-panel .major-award-card{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.major-award-table-wrap{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;}
+.major-award-table-wrap table{width:max-content;min-width:100%;border-collapse:collapse;white-space:nowrap;font-size:10px}
+.major-award-table-wrap th,.major-award-table-wrap td{padding:8px 7px}
 .major-award-panel table{font-size:10px}
 .record-tabs{
 display:grid;
@@ -15106,7 +15112,11 @@ function majorSeasonAwardPanel(id,title,category){
  const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||"").localeCompare(String(b.player||"")));
  let h='<div id="'+id+'" class="record-panel major-award-panel"><div class="major-award-card"><h3>'+title+'</h3>';
  if(!rows.length)h+='<p class="muted">No '+title+' awarded yet. The award is recorded when the season ends.</p>';
- else{h+='<table><tr><th>Season</th><th>Player</th><th>Score</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FT%</th><th>3P%</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</b></td><td>'+Number(a.score??a.value??0)+'</td><td>'+Number(a.points||0)+'</td><td>'+Number(a.rebounds||0)+'</td><td>'+Number(a.assists||0)+'</td><td>'+Number(a.steals||0)+'</td><td>'+Number(a.blocks||0)+'</td><td>'+Number(a.ftPct||0).toFixed(1)+'%</td><td>'+Number(a.threePct||0).toFixed(1)+'%</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(", "):"—")+'</td></tr>');h+='</table>';}
+ else{
+  h+='<div class="major-award-table-wrap" role="region" aria-label="'+title+' winner statistics" tabindex="0"><table><thead><tr><th>Season</th><th>Player</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FT%</th><th>3P%</th><th>Team(s)</th></tr></thead><tbody>';
+  rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</b></td><td>'+Number(a.points||0)+'</td><td>'+Number(a.rebounds||0)+'</td><td>'+Number(a.assists||0)+'</td><td>'+Number(a.steals||0)+'</td><td>'+Number(a.blocks||0)+'</td><td>'+Number(a.ftPct||0).toFixed(1)+'%</td><td>'+Number(a.threePct||0).toFixed(1)+'%</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(", "):"—")+'</td></tr>');
+  h+='</tbody></table></div>';
+ }
  return h+'</div></div>';
 }
 function seasonAwardPanel(id,title,category){const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||'').localeCompare(String(b.player||'')));let h='<div id="'+id+'" class="record-panel"><h3>'+title+'</h3><p class="tiny">Official individual award given to the player or players who finish the season leading the league in this category. Ties are shared.</p>';
