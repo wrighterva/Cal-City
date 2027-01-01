@@ -26691,9 +26691,9 @@ return total+Math.floor(currentOT*within);
 }
 function gameClockProgress(progress,plays,periodCount){
 periodCount=Math.max(4,Number(periodCount)||4);
-var position=Math.max(0,Math.min(1,Number(progress)||0)),period=Math.min(periodCount-1,Math.floor(position*periodCount)),within=position*periodCount-period,frozen=0;
-for(var q=0;q<periodCount;q++){var prior=0;for(var i=0;i<plays.length;i++){var ev=plays[i];if(!ev||Number(ev.q)!==q)continue;var end=Math.max(prior,Math.min(1,Number(ev.localTime)||0));if(ev.kind==="possession"&&ev.scoringType==="freeThrow"){var overlap=q<period?end-prior:(q===period?Math.max(0,Math.min(end,within)-prior):0);frozen+=Math.max(0,overlap);}prior=end;}}
-return Math.max(0,position-frozen/periodCount);
+var position=Math.max(0,Math.min(1,Number(progress)||0)),period=Math.min(periodCount-1,Math.floor(position*periodCount)),within=position*periodCount-period,frozen=0,prior=0;
+for(var i=0;i<plays.length;i++){var ev=plays[i];if(!ev||Number(ev.q)!==period)continue;var end=Math.max(prior,Math.min(1,Number(ev.localTime)||0));if(ev.kind==="possession"&&ev.scoringType==="freeThrow")frozen+=Math.max(0,Math.min(end,within)-prior);prior=end;}
+return (period+Math.max(0,within-frozen))/periodCount;
 }
 function drawScore(data,progress,periodLabel,clockProgress){
 var a=data.teams[0],b=data.teams[1],periodCount=gamePeriodCount(data),sa=scoreAt(a,progress,periodCount),sb=scoreAt(b,progress,periodCount);
