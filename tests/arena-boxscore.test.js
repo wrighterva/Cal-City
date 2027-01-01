@@ -51,3 +51,13 @@ test("championship history is a centered prestige tab separate from statistical 
  assert.match(html,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
  assert.match(html,/\.record-tabs button\{\s*width:100%;\s*min-width:0;/);
 });
+
+
+test("arena box score credits live and final assists to the official passer",()=>{
+ const c=loadRenderer(),data={teams:teams(),stage:"Regular Season"};
+ c.renderBox(data,[{q:0,localTime:.25,team:0,player:0,kind:"possession",scoringType:"fieldGoal",made:true,assistByIndex:2}],.5);
+ assert.match(c.box.innerHTML,/<td>Player 2<\\/td><td>0<\\/td><td>0<\\/td><td>1<\\/td><td>0<\\/td>/);
+ data.teams[0].players[1].assists=2;
+ c.renderBox(data,[],1);
+ assert.match(c.box.innerHTML,/<td>Player 1<\\/td><td>0<\\/td><td>0<\\/td><td>2<\\/td><td>0<\\/td>/);
+});
