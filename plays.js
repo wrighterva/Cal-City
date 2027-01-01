@@ -29,7 +29,7 @@ cancelled:ev.cancelled===true,stolen:ev.stolen===true,stolenBy:ev.stolenBy||null
 scoringType:ev.type||"fieldGoal",attempt:ev.attempt||null,trip:ev.trip||null,
 andOne:!!ev.andOne,andOneId:ev.andOneId||null,blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,blockedByIndex:Number.isInteger(ev.blockedByIndex)?ev.blockedByIndex:null,
 defenderIndex:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:null,
-assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,
+assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,playType:ev.playType||null,
 location:ev.location||((ev.shot==="three")?"topKey":"paint"),sequence:seq});
 });
 (Array.isArray(quarter.defensiveEvents)?quarter.defensiveEvents:[]).forEach(function(ev,defenseSequence){
@@ -70,7 +70,7 @@ var basket=queues[ti].splice(chosenIndex,1)[0],shooter=basket.player;
 var handler=(shooter+1)%count,screener=(shooter+2)%count;
 /* Deterministic rotation remains stable, but shot type constrains the set:
    threes stay on perimeter actions; jumpers curl to mid-range. */
-var playType=choosePlayType(basket.shot,basket.sequence,q,ti);
+var playType=basket.playType||choosePlayType(basket.shot,basket.sequence,q,ti);
 quarterEvents.push({team:ti,player:shooter,kind:basket.kind||(basket.cancelled?"turnover":"possession"),shot:basket.shot,points:basket.points,
 made:basket.made,cancelled:!!basket.cancelled,stolen:!!basket.stolen,stolenBy:basket.stolenBy||null,stolenByIndex:basket.stolenByIndex,turnoverBy:basket.turnoverBy||null,turnoverByIndex:basket.turnoverByIndex,
 scoringType:basket.scoringType,attempt:basket.attempt,trip:basket.trip,
@@ -266,7 +266,7 @@ var baseTime=Math.min(.99,.90+(oi*.03)+(ei*.002));
 plays.push({q:3,localTime:baseTime,team:ti,player:pi,kind:"possession",
 shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,scoringType:ev.type||"fieldGoal",
 attempt:ev.attempt||null,trip:ev.trip||null,assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,handler:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
-playType:choosePlayType(ev.shot||"layup",ei,oi,ti),defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:pi,matchups:[0,1,2],
+playType:ev.playType||choosePlayType(ev.shot||"layup",ei,oi,ti),defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:pi,matchups:[0,1,2],
 defenseType:((ei+oi+ti)%3===0?"twoOneZone":"manToMan"),blocked:!!ev.blocked,blockedBy:ev.blockedBy||null,blockedByIndex:Number.isInteger(ev.blockedByIndex)?ev.blockedByIndex:null,overtime:true,overtimePeriod:oi+1});
 if(ev&&!ev.made&&(ev.type!=="freeThrow"||Number(ev.attempt)>=2||!!ev.andOne||!ev.trip)){
 appendOTRebound({team:ti,player:pi,sequence:ei,shot:ev.shot,location:ev.location},0,baseTime);
