@@ -123,3 +123,8 @@ test("OPOY awards FT% and 3P% bonuses independently after each player's first an
  assert.equal(winner.ftRoundWins,1);
  assert.equal(winner.threeRoundWins,2);
 });
+
+test("season awards close button handler is exposed to the global inline onclick",()=>{
+ assert.match(html,/window\.closeSeasonMajorAwardsPopup=closeSeasonMajorAwardsPopup;/);
+ assert.match(html,/id="seasonMajorAwardsClose" onclick="closeSeasonMajorAwardsPopup\(\)"/);
+});
