@@ -194,7 +194,23 @@ for(var inboundIndex=0;inboundIndex<spacedEvents.length;inboundIndex++){
    ownNextIndex=searchIndex;break;
   }
  }
- if(ownNextIndex<0)continue;
+ if(ownNextIndex<0){
+  /* Some generated quarters contain no remaining recorded shot for the
+     inbounding side. Never skip its possession to satisfy the other team's
+     pre-generated scoring queue: insert a non-stat half-court setup instead. */
+  var inboundRoster=data.teams[inboundEvent.team].players||[];
+  var setupHandler=Number.isInteger(inboundEvent.receiverTarget)?inboundEvent.receiverTarget:1;
+  var setupCount=Math.max(1,inboundRoster.length);
+  var setupPlay={team:inboundEvent.team,player:setupHandler,kind:"possession",
+   points:0,made:false,cancelled:false,scoringType:"fieldGoal",shot:"jumper",
+   location:"topKey",sequence:-1,handler:setupHandler,
+   screener:(setupHandler+1)%setupCount,target:setupHandler,
+   defender:setupHandler,matchups:[0,1,2],playType:"fiveOutMotion",
+   defenseType:"manToMan",q:inboundEvent.q,fromInbound:true,
+   visualOnly:true,noShot:true};
+  spacedEvents.splice(inboundIndex+1,0,setupPlay);
+  continue;
+ }
  var ownNext=spacedEvents[ownNextIndex];
  ownNext.fromInbound=true;
  if(ownNextIndex>inboundIndex+1){
