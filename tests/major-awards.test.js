@@ -140,7 +140,7 @@ test("OPOY and DPOY record panels show award winners and stats without descripti
  assert.ok(start>=0&&end>start);
  assert.equal(panel.includes("Calculated from the first three regular-season games"),false);
  assert.equal(panel.includes("Score breakdown"),false);
- assert.equal(panel.includes("<th>Score</th>"),true);
+ assert.equal(panel.includes("<th>Score</th>"),false);
  for(const stat of ["PTS","REB","AST","STL","BLK","FT%","3P%","Team(s)"]) assert.equal(panel.includes("<th>"+stat+"</th>"),true);
- assert.equal(panel.includes("a.score??a.value??0"),true);
+ assert.equal(panel.includes("a.score??a.value??0"),false);
 });
