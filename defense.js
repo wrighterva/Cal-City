@@ -115,7 +115,7 @@ function resolveGameDefense(teamA,teamB,options){
      var defenderIndex=(defense.players||[]).indexOf(defender);
      var stealBonus=awardBonus(awards,"Steals Title",defender.name);
      if(Math.random()<Math.min(0.30,weightedChance(0.025,stealBonus)*(event.doubleTeam?1.22:1))){
-      event.stolen=true;event.outcome="steal";
+      event.stolen=true;event.turnover=true;event.outcome="steal";
       event.stolenBy=defender.name;event.stolenByIndex=defenderIndex;
       shooter.turnovers=(Number(shooter.turnovers)||0)+1;
       period.turnovers=(Number(period.turnovers)||0)+1;
@@ -177,6 +177,32 @@ function resolveGameDefense(teamA,teamB,options){
   return Math.max.apply(null,(t.players||[]).map(function(p){return (p.overtime||[]).length;}));
  }).concat([0]));
  for(var ot=0;ot<maxOT;ot++)resolvePeriod(ot,true);
+ /* v5.8.515 — Reconcile official turnover totals from the authoritative
+    ball-handling event ledger after defense resolution. A steal must always
+    create exactly one turnover for the player who lost possession, including
+    when the replay/box-score path is rebuilt independently. */
+ teams.forEach(function(team){
+  (team.players||[]).forEach(function(player){
+   var playerTurnovers=0;
+   ["quarters","overtime"].forEach(function(bucket){
+    (player[bucket]||[]).forEach(function(period){
+     var periodTurnovers=0;
+     (Array.isArray(period.defensiveEvents)?period.defensiveEvents:[]).forEach(function(event){
+      if(event&&(event.stolen===true||event.turnover===true))periodTurnovers++;
+     });
+     /* Legacy saves may contain a stolen scoring event. Count it only when
+        it is not the same event object already present in defensiveEvents. */
+     (Array.isArray(period.scoringEvents)?period.scoringEvents:[]).forEach(function(event){
+      if(event&&(event.stolen===true||event.turnover===true)&&
+         !(Array.isArray(period.defensiveEvents)&&period.defensiveEvents.indexOf(event)>=0))periodTurnovers++;
+     });
+     period.turnovers=periodTurnovers;
+     playerTurnovers+=periodTurnovers;
+    });
+   });
+   player.turnovers=playerTurnovers;
+  });
+ });
  teams.forEach(function(team){team.score=(team.players||[]).reduce(function(n,p){return n+(Number(p.pts)||0);},0);});
  return totals;
 }
