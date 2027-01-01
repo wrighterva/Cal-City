@@ -350,7 +350,9 @@ var spotX,spotY;
 var possessionPhase=playType==="fastBreak"?phase:Math.max(0,Math.min(1,(phase-.22)/.78));
 if(play.shot!=="freeThrow"&&playType!=="fastBreak"&&phase<.22){
 var bringProgress=ease(phase/.22);
-var backcourtX=teamDir>0?180:1020;
+/* A possession immediately following an inbound starts where the
+   visible inbound pass was caught, not back in the backcourt. */
+var backcourtX=play.fromInbound?600+teamDir*75:(teamDir>0?180:1020);
 var entryX=topX;
 if(i===handler){
 x=mix(backcourtX,entryX,bringProgress);y=337;
