@@ -322,3 +322,21 @@ test("inbound pass targets the receiver's moving catch point",()=>{
  assert.match(html,/bx=inboundBase\+\(catchX-inboundBase\)\*passEase/);
  assert.match(html,/by=390\+\(catchY-390\)\*passEase/);
 });
+
+test("inbounding team gets a non-scoring half-court setup when it has no queued shot event",()=>{
+ const api=engine(),g=game();
+ g.teams[0].players[0].quarters=[{scoringEvents:[
+  {type:"fieldGoal",shot:"jumper",points:2,made:true}
+ ]}];
+ const events=api.buildPlays(g);
+ const inboundIndex=events.findIndex(e=>e.kind==="inbound"&&e.team===1);
+ assert.ok(inboundIndex>=0,"the team that conceded the basket should inbound");
+ const setup=events[inboundIndex+1];
+ assert.ok(setup&&setup.team===1&&setup.kind==="possession",
+  "the inbounding team must keep the ball for its own play");
+ assert.equal(setup.visualOnly,true);
+ assert.equal(setup.noShot,true);
+ assert.equal(setup.points,0);
+ assert.equal(g.teams[0].players[0].quarters[0].scoringEvents[0].points,2,
+  "the setup must not create or alter official scoring");
+});
