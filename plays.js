@@ -283,9 +283,9 @@ if(!data.teams[rt]||!data.teams[rt].players||!data.teams[rt].players[rp])return;
 /* Reserve a small sub-slot before the next original overtime event.
    Deeper rebound chains approach the end of this slot without overtaking it. */
 var reboundTime=Math.min(.999,baseTime+(0.001*(1-Math.pow(0.5,depth+1))));
-plays.push({q:3,localTime:reboundTime,team:rt,player:rp,kind:"rebound",points:0,
+plays.push({q:4+oi,localTime:reboundTime,team:rt,player:rp,kind:"rebound",points:0,
 reboundPlayers:[{team:rt,player:rp}],shotTeam:miss.team,shotPlayer:miss.player,shotSequence:miss.sequence,
-shotStyle:miss.shot||"layup",shotLocation:miss.location||"paint",shotQ:3,overtime:true,overtimePeriod:oi+1,
+shotStyle:miss.shot||"layup",shotLocation:miss.location||"paint",shotQ:4+oi,overtime:true,overtimePeriod:oi+1,
 outletTarget:(rp+1+Number(miss.sequence||0)%2)%Math.max(1,data.teams[rt].players.length),
 outletMode:rt===miss.team?"pass":"dribble",
 outletX:rt===miss.team?600-((miss.team===0?1:-1))*70:null,
@@ -293,7 +293,7 @@ reboundDefender:(Number(miss.sequence||0)+oi+miss.team)%Math.max(1,data.teams[1-
 var follow=record.secondChance;
 if(!follow)return;
 var followTime=Math.min(.999,baseTime+(0.001*(1-Math.pow(0.5,depth+2))));
-plays.push({q:3,localTime:followTime,team:Number(follow.team),player:Number(follow.player),kind:"possession",
+plays.push({q:4+oi,localTime:followTime,team:Number(follow.team),player:Number(follow.player),kind:"possession",
 shot:follow.shot||"layup",points:Number(follow.points)||0,made:!!follow.made,scoringType:"fieldGoal",
 location:follow.location||"paint",sequence:Number(follow.sequence),handler:(Number(follow.player)+1)%3,
 screener:(Number(follow.player)+2)%3,target:Number(follow.player),defender:Number.isInteger(follow.defenderIndex)?Number(follow.defenderIndex):Number(follow.player),
@@ -305,8 +305,8 @@ data.teams.forEach(function(team,ti){
 var ot=(player.overtime||[])[oi];
 (ot&&Array.isArray(ot.scoringEvents)?ot.scoringEvents:[]).forEach(function(ev,ei){
 if(ev&&ev.syntheticSecondChance)return;
-var baseTime=Math.min(.99,.90+(oi*.03)+(ei*.002));
-plays.push({q:3,localTime:baseTime,team:ti,player:pi,kind:(ev.cancelled===true||ev.stolen===true)?"turnover":"possession",
+var baseTime=Math.min(.99,(ei+1)/((ot&&Array.isArray(ot.scoringEvents)?ot.scoringEvents.length:0)+(ot&&Array.isArray(ot.defensiveEvents)?ot.defensiveEvents.length:0)+1));
+plays.push({q:4+oi,localTime:baseTime,team:ti,player:pi,kind:(ev.cancelled===true||ev.stolen===true)?"turnover":"possession",
 shot:ev.shot||"layup",points:Number(ev.points)||0,made:!!ev.made,cancelled:ev.cancelled===true,stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,stolenByIndex:Number.isInteger(ev.stolenByIndex)?ev.stolenByIndex:null,scoringType:ev.type||"fieldGoal",
 attempt:ev.attempt||null,trip:ev.trip||null,assistByIndex:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:null,assistBy:ev.assistBy||null,handler:Number.isInteger(ev.assistByIndex)?ev.assistByIndex:(pi+1)%3,screener:(pi+2)%3,sequence:ei,
 playType:ev.playType||choosePlayType(ev.shot||"layup",ei,oi,ti),defender:Number.isInteger(ev.defenderIndex)?ev.defenderIndex:pi,matchups:[0,1,2],
@@ -317,7 +317,7 @@ appendOTRebound({team:ti,player:pi,sequence:ei,shot:ev.shot,location:ev.location
 });
 (ot&&Array.isArray(ot.defensiveEvents)?ot.defensiveEvents:[]).forEach(function(ev,defenseSequence){
 if(!ev||(!ev.stolen&&!ev.turnover))return;
-plays.push({q:3,localTime:Math.min(.999,.91+(oi*.03)+(defenseSequence*.002)),
+plays.push({q:4+oi,localTime:Math.min(.999,(defenseSequence+1)/((ot&&Array.isArray(ot.scoringEvents)?ot.scoringEvents.length:0)+(ot&&Array.isArray(ot.defensiveEvents)?ot.defensiveEvents.length:0)+1)),
 team:ti,player:pi,kind:"turnover",shot:"layup",points:0,made:false,cancelled:true,
 stolen:ev.stolen===true,stolenBy:ev.stolenBy||null,
 stolenByIndex:Number.isInteger(ev.stolenByIndex)?ev.stolenByIndex:null,
@@ -333,7 +333,8 @@ return plays;
 }
 function formations(data,t,progress,play,actionPhase){
 var result=[],seconds=t/1000,phase=Math.max(0,Math.min(1,actionPhase||0));
-var period=play&&play.q!=null?play.q:Math.min(3,Math.floor(progress*4));
+var overtimePeriods=Math.max(0,...data.teams.map(function(team){return Math.max(0,...(team.players||[]).map(function(player){return (player.overtime||[]).length;}));}));
+var period=play&&play.q!=null?play.q:Math.min(3+overtimePeriods,Math.floor(progress*(4+overtimePeriods)));
 var firstHalf=period<2,attack=play?play.team:Math.floor(t/14000)%2;
 var baseDir=(attack===0?1:-1)*(firstHalf?1:-1);
 var ease=function(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
