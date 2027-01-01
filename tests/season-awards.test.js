@@ -31,3 +31,11 @@ test("previous shared title credit does not create a sole-titleholder advantage"
  assert.equal(awards.length,2);
  assert.equal(awards[0].credit,.5);assert.equal(awards[1].credit,.5);
 });
+
+test("season awards close button uses the scoped delegated handler, not inline global lookup",()=>{
+ const button=html.match(/<button[^>]*id="seasonMajorAwardsClose"[^>]*>/);
+ assert.ok(button,"season awards close button must exist");
+ assert.doesNotMatch(button[0],/onclick=/i,"close button must not call an IIFE-local function inline");
+ assert.match(html,/document\\.addEventListener\\("click",function\\(event\\)\\{[\\s\\S]*?closest\\("#seasonMajorAwardsClose"\\)[\\s\\S]*?closeSeasonMajorAwardsPopup\\(\\);[\\s\\S]*?\\},true\\)/,
+  "the game engine must route the close action through its scoped click handler");
+});
