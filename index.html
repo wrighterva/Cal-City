@@ -12127,7 +12127,7 @@ if(event&&event.type==="ballHandling"){event.defenderIndex=defenderIndex;event.h
    missed shots, free throws, and putbacks do not receive an assist. */
 function assignGameAssists(teamGame,teamIndex){
 const players=teamGame&&Array.isArray(teamGame.players)?teamGame.players:[];
-function assistPlayType(shot,sequence,period,teamIndex){const seed=(sequence+period+teamIndex)%6;if(shot==="three")return ["pickAndRoll","offBallScreen","fiveOutMotion","postUpKick","driveAndKick","isoDrive"][seed];if(shot==="jumper")return ["pickAndRoll","offBallScreen","postUpKick","driveAndKick","isoDrive","fiveOutMotion"][seed];if(shot==="layup"||shot==="dunk")return ["pickAndRoll","giveAndGo","backdoorCut","isoDrive","driveAndKick","pickAndRoll"][seed];return "pickAndRoll";}
+function assistPlayType(shot,sequence,period,teamIndex){const playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];const playIndex=sequence+period+teamIndex;if(shot==="layup"&&playIndex%4===0)return "isoDrive";return playTypes[playIndex%playTypes.length];}
 players.forEach(player=>{
  player.assists=0;
  ["quarters","overtime"].forEach(bucket=>(player[bucket]||[]).forEach(period=>{period.assists=0;}));
