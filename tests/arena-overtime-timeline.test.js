@@ -21,7 +21,7 @@ function build(){
 test("regulation timeline contains exactly Q1 through Q4 and never maps overtime to Q4",()=>{
  const plays=build();
  const regulation=plays.filter(ev=>!ev.overtime);
- assert.deepEqual(Array.from(new Set(regulation.map(ev=>ev.q))).sort(),[]);
+ assert.deepEqual(Array.from(new Set(regulation.map(ev=>ev.q))).sort(),[0,1,2,3]);
  assert.ok(plays.filter(ev=>ev.overtime).every(ev=>ev.q>=4));
 });
 test("each recorded overtime period receives its own sequential replay period",()=>{
