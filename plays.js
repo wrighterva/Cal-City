@@ -918,8 +918,8 @@ if(handlerDef){
  y=mix(y,assignedY,ease(Math.min(1,phase/.32)));
 }else if(screenerDef){
  var runIntoScreen=ease(Math.min(1,Math.max(0,(phase-.12)/.40)));
- var screenContactX=rimX-teamDir*260;
- x=mix(x,screenContactX+teamDir*8,runIntoScreen);
+ var screenContactX=rimX-baseDir*260;
+ x=mix(x,screenContactX-baseDir*8,runIntoScreen);
  y=mix(y,337,runIntoScreen);
 }else if(cutterDef){
  var spotClose=ease(Math.min(1,Math.max(0,(phase-.48)/.42)));
