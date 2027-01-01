@@ -48,3 +48,9 @@ test("scoreboard advances from Q4 to OT without replaying Q4 scoring",()=>{
  assert.equal(context.scoreAt(team,.8,5),10);
  assert.equal(context.scoreAt(team,.9,5),15);
 });
+
+test("all regulation and overtime events are sorted by period and local clock time",()=>{
+ const plays=build();
+ assert.ok(plays.every((ev,index)=>index===0||Number(plays[index-1].q)<Number(ev.q)||
+  (Number(plays[index-1].q)===Number(ev.q)&&Number(plays[index-1].localTime)<=Number(ev.localTime))));
+});
