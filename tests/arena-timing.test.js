@@ -17,4 +17,6 @@ test("arena replay uses four equal 3:35 quarters and synchronized 14:20 timing",
   assert.match(html, /\(elapsed-3600\)\/860000/);
   assert.match(html, /target\*860000/);
   assert.doesNotMatch(html, /864000/);
+  assert.match(html, /quarterSeconds=Math\.max\(0,215\*\(1-quarterProgress\)\)/);
+  assert.doesNotMatch(html, /quarterSeconds=Math\.max\(0,180\*\(1-quarterProgress\)\)/);
 });
