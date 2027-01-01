@@ -74,13 +74,15 @@ test("defensive-only periods resolve even when no scoringEvents array exists",()
  assert.equal(result.steals,1);assert.equal(offense.turnovers,1);
  assert.equal(b.players[0].steals,1);
 });
-test("ordinary ball-handling turnover is not credited as a steal",()=>{
+test("defender-caused ball-handling turnover is credited as a steal",()=>{
  const values=[0.03,0],d=load(()=>values.length?values.shift():0.99),offense=player("A1",[]);
  offense.quarters[0].defensiveEvents=[{type:"ballHandling"}];
  const a={team:"A",players:[offense]},b={team:"B",players:[player("B1",[])]};
  const result=d.resolveGameDefense(a,b,{awards:[]});
- assert.equal(result.steals,0);assert.equal(result.turnovers,1);
- assert.equal(offense.turnovers,1);assert.equal(b.players[0].steals,0);
+ assert.equal(result.steals,1);assert.equal(result.turnovers,1);
+ assert.equal(offense.turnovers,1);assert.equal(b.players[0].steals,1);
+ const event=offense.quarters[0].defensiveEvents[0];
+ assert.equal(event.stolen,true);assert.equal(event.stolenBy,"B1");assert.equal(event.stolenByIndex,0);
 });
 test("assigned matchup defender is the primary steal candidate",()=>{
  const values=[0],d=load(()=>values.length?values.shift():0.99);
