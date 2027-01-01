@@ -1153,7 +1153,7 @@ if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&
    reaches the catch window. Then settle at the shot-type-specific court
    spot: threes outside the arc, jumpers in mid-range, and layups/dunks at
    the rim. The catch-set transition completes before release at .78. */
-if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&phase>=.64){
+if(play&&play.kind==="possession"&&play.scoringType==="fieldGoal"&&!play.noShot&&phase>=.64){
  var shooterActor=result.find(function(a){return a.ti===play.team&&a.index===play.player;});
  if(shooterActor){
    var hoopX=baseDir>0?1075:125;
