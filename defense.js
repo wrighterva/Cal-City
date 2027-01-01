@@ -126,11 +126,16 @@ function resolveGameDefense(teamA,teamB,options){
       return;
      }
      if(Math.random()<0.012){
-      event.turnover=true;event.outcome="turnover";
-      event.turnoverBy=defender.name;event.turnoverByIndex=defenderIndex;
+      /* This turnover is caused by the selected defender, so it is a steal.
+         Cal City has no separate bad-pass/out-of-bounds turnover pathway. */
+      event.turnover=true;event.stolen=true;event.outcome="steal";
+      event.stolenBy=defender.name;event.stolenByIndex=defenderIndex;
       shooter.turnovers=(Number(shooter.turnovers)||0)+1;
       period.turnovers=(Number(period.turnovers)||0)+1;
-      totals.turnovers++;
+      defender.steals=(Number(defender.steals)||0)+1;
+      var dp=(defender[overtime?"overtime":"quarters"]||[])[periodIndex];
+      if(dp)dp.steals=(Number(dp.steals)||0)+1;
+      totals.steals++;totals.turnovers++;
      }
     });
     var scoringEvents=Array.isArray(period.scoringEvents)?period.scoringEvents:[];
