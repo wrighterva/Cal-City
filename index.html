@@ -12675,15 +12675,16 @@ function recordSeasonMajorAwards(season){
  games.forEach(g=>(Array.isArray(g.playerGameStats)?g.playerGameStats:[]).forEach(p=>{
   if(!p||!String(p.name||"").trim())return;
   const name=String(p.name).trim();
-  const row=totals.get(name)||{player:name,points:0,rebounds:0,assists:0,steals:0,blocks:0,teams:new Set()};
+  const row=totals.get(name)||{player:name,points:0,rebounds:0,assists:0,steals:0,blocks:0,tpm:0,tpa:0,ftm:0,fta:0,teams:new Set()};
   row.points+=Number(p.points)||0;row.rebounds+=Number(p.rebounds)||0;row.assists+=Number(p.assists)||0;
   row.steals+=Number(p.steals)||0;row.blocks+=Number(p.blocks)||0;
+  row.tpm+=Number(p.tpm)||0;row.tpa+=Number(p.tpa)||0;row.ftm+=Number(p.ftm)||0;row.fta+=Number(p.fta)||0;
   if(p.team)row.teams.add(String(p.team));
   totals.set(name,row);
  }));
  const rows=Array.from(totals.values());
  const defs=[
-  {category:categories[0],eligible:r=>r.points>0&&r.rebounds>0&&r.assists>0,score:r=>r.points+r.rebounds+r.assists},
+  {category:categories[0],eligible:r=>r.points>0&&r.rebounds>0&&r.assists>0,score:r=>r.points+r.rebounds+r.assists+(r.fta>0?(r.ftm/r.fta)*10:0)+(r.tpa>0?(r.tpm/r.tpa)*10:0)},
   {category:categories[1],eligible:r=>r.steals>0&&r.blocks>0&&r.rebounds>0,score:r=>r.steals*3+r.blocks*3+r.rebounds}
  ];
  defs.forEach(def=>{
@@ -12695,8 +12696,9 @@ function recordSeasonMajorAwards(season){
   const winners=candidates.filter(r=>r.awardScore===best);
   const credit=1/winners.length;
   winners.forEach(r=>state.individualSeasonAwards.push({
-   season:y,category:def.category,player:r.player,value:r.awardScore,score:r.awardScore,credit,
-   points:r.points,rebounds:r.rebounds,assists:r.assists,steals:r.steals,blocks:r.blocks,teams:Array.from(r.teams),
+   season:y,category:def.category,player:r.player,value:r.awardScore,score:Number(r.awardScore.toFixed(2)),credit,
+   points:r.points,rebounds:r.rebounds,assists:r.assists,steals:r.steals,blocks:r.blocks,
+   ftm:r.ftm,fta:r.fta,tpm:r.tpm,tpa:r.tpa,ftPct:r.fta>0?(r.ftm/r.fta)*100:0,threePct:r.tpa>0?(r.tpm/r.tpa)*100:0,teams:Array.from(r.teams),
    gamesCounted:3,scope:"First three regular-season games only"
   }));
  });
@@ -15009,9 +15011,9 @@ const seasonLeadersHtml='<div id="recordSeasonLeaders" class="record-panel"><h3>
 const seasonAwards=Array.isArray(state.individualSeasonAwards)?state.individualSeasonAwards:[];
 function majorSeasonAwardPanel(id,title,category){
  const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||"").localeCompare(String(b.player||"")));
- let h='<div id="'+id+'" class="record-panel major-award-panel"><div class="major-award-card"><h3>'+title+'</h3><p class="tiny">Calculated from the first three regular-season games only. Playoffs and the championship game do not count. '+(category==="Defensive Player of the Year"?"Steals and blocks are each worth 3 points; rebounds are worth 1 point. All three statistics are required.":"Points, rebounds, and assists each contribute equally. All three statistics are required.")+'</p>';
+ let h='<div id="'+id+'" class="record-panel major-award-panel"><div class="major-award-card"><h3>'+title+'</h3><p class="tiny">Calculated from the first three regular-season games only. Playoffs and the championship game do not count. '+(category==="Defensive Player of the Year"?"Steals and blocks are each worth 3 points; rebounds are worth 1 point. All three statistics are required.":"Points, rebounds, and assists each contribute equally. Free-throw and three-point percentages each add up to 10 bonus points (percentage × 0.10). All three core statistics are required.")+'</p>';
  if(!rows.length)h+='<p class="muted">No '+title+' awarded yet. The award is recorded when the season ends.</p>';
- else{h+='<table><tr><th>Season</th><th>Player</th><th>Score</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</b></td><td>'+Number(a.score??a.value??0)+'</td><td>'+Number(a.points||0)+'</td><td>'+Number(a.rebounds||0)+'</td><td>'+Number(a.assists||0)+'</td><td>'+Number(a.steals||0)+'</td><td>'+Number(a.blocks||0)+'</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(", "):"—")+'</td></tr>');h+='</table>';}
+ else{h+='<table><tr><th>Season</th><th>Player</th><th>Score</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FT%</th><th>3P%</th><th>Team(s)</th></tr>';rows.forEach(a=>h+='<tr><td>'+Number(a.season||0)+'</td><td><b>'+String(a.player||"").replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</b></td><td>'+Number(a.score??a.value??0)+'</td><td>'+Number(a.points||0)+'</td><td>'+Number(a.rebounds||0)+'</td><td>'+Number(a.assists||0)+'</td><td>'+Number(a.steals||0)+'</td><td>'+Number(a.blocks||0)+'</td><td>'+Number(a.ftPct||0).toFixed(1)+'%</td><td>'+Number(a.threePct||0).toFixed(1)+'%</td><td>'+((Array.isArray(a.teams)&&a.teams.length)?a.teams.join(", "):"—")+'</td></tr>');h+='</table>';}
  return h+'</div></div>';
 }
 function seasonAwardPanel(id,title,category){const rows=seasonAwards.filter(a=>a&&a.category===category).sort((a,b)=>(Number(b.season)||0)-(Number(a.season)||0)||String(a.player||'').localeCompare(String(b.player||'')));let h='<div id="'+id+'" class="record-panel"><h3>'+title+'</h3><p class="tiny">Official individual award given to the player or players who finish the season leading the league in this category. Ties are shared.</p>';
@@ -15204,8 +15206,8 @@ singleGameHtml+='</div>';
  
 panel was intentionally removed; its stale variable reference caused a
 ReferenceError and prevented every Records/HOF panel from rendering. */
-body.innerHTML=majorSeasonAwardPanel("recordOffensivePlayer","Offensive Player of the Year","Offensive Player of the Year")+
-majorSeasonAwardPanel("recordDefensivePlayer","Defensive Player of the Year","Defensive Player of the Year")+
+body.innerHTML=majorSeasonAwardPanel("recordOffensivePlayer","OPOY","Offensive Player of the Year")+
+majorSeasonAwardPanel("recordDefensivePlayer","DPOY","Defensive Player of the Year")+
 seasonLeadersHtml+
 playoffPointsHtml+
 seasonAwardPanel("recordScoringTitles","Scoring Titles","Scoring Title")+
@@ -16113,7 +16115,7 @@ calls the existing global openTeamPage() directly. */
 <div class="modal" id="contractVerifyModal"><div class="modalbox"><h2>🔒 Verify Contract</h2><p>Are you sure you want to Verify this Contract?</p><div class="contract-verify-summary" id="contractVerifySummary"></div><p class="tiny">Once verified, this player and contract will be locked for this offseason so the contract cannot be duplicated.</p><div class="contract-confirm-actions"><button class="goodbtn" id="contractVerifyYes" type="button">Yes — Verify</button><button class="secondary" id="contractVerifyNo" type="button">No</button></div></div></div>
 <div class="modal" id="recordsModal"><div class="modalbox"><h2>📚 Cal City Records</h2>
 <div class="record-special-tabs"><button class="goodbtn" id="recordTabChamps" type="button">🏆 CHAMPIONSHIPS</button></div>
-<div class="major-award-tabs"><button id="recordTabOffensivePlayer" type="button">OFFENSIVE PLAYER</button><button id="recordTabDefensivePlayer" type="button">DEFENSIVE PLAYER</button></div>
+<div class="major-award-tabs"><button id="recordTabOffensivePlayer" type="button">OPOY</button><button id="recordTabDefensivePlayer" type="button">DPOY</button></div>
 <div class="record-tabs">
 <button id="recordTabSingleGame" type="button">GAME PTS</button><button id="recordTabPPL" type="button">PPL</button><button class="active" id="recordTabPoints" type="button">PTS</button><button id="recordTabRebounds" type="button">REB</button><button id="recordTabAssists" type="button">AST</button><button id="recordTabSteals" type="button">STL</button><button id="recordTabBlocks" type="button">BLK</button><button id="recordTabTurnovers" type="button">TO</button><button id="recordTabTitles" type="button">TITLES</button><button id="recordTabMVP" type="button">MVP</button><button id="recordTabFGM" type="button">FGM</button><button id="recordTabFGPCT" type="button">FG%</button><button id="recordTabPOTG" type="button">POTG</button><button id="recordTab3PM" type="button">3PM</button><button id="recordTab3PCT" type="button">3P%</button><button id="recordTabFTM" type="button">FTM</button><button id="recordTabFTPCT" type="button">FT%</button>
 </div>
