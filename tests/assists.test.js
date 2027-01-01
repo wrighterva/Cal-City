@@ -67,7 +67,7 @@ test("drive-and-kick threes credit the handler, while drive finishes do not crea
 test("career profiles and record books expose official assist totals and leaders",()=>{
  assert.match(html,/careerAssists/);
  assert.match(html,/AST\/G/);
- assert.match(html,/<th>AST<\\/th><th>AST\/G<\\/th>/);
+ assert.match(html,/<th>AST<\/th><th>AST\/G<\/th>/);
  assert.match(html,/All-Time Assists Leaders/);
  assert.match(html,/Assist Leaders/);
 });
