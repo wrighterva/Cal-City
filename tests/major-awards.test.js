@@ -11,7 +11,7 @@ const awardSource=html.slice(start,end);
 function makeGame(stage,players){return{year:1,stage,playerGameStats:players};}
 function makePlayer(name,stats){return{name,team:"Lions",points:stats.points||0,rebounds:stats.rebounds||0,assists:stats.assists||0,steals:stats.steals||0,blocks:stats.blocks||0};}
 function awardState(games){return{individualSeasonAwards:[],records:{gameRecords:games}};}
-function calculate(state){vm.runInNewContext(awardSource+"\nrecordSeasonMajorAwards(1);",{state});return state.individualSeasonAwards;}
+function calculate(state){vm.runInNewContext(awardSource+"\nrecordSeasonMajorAwards(1);",{state,document:{addEventListener(){}}});return state.individualSeasonAwards;}
 test("major awards use only the first three regular-season games and exclude playoffs and championship",()=>{
  const regular=[
   makeGame("Regular Season",[makePlayer("Alpha",{points:10,rebounds:2,assists:3,steals:1,blocks:1}),makePlayer("Beta",{points:9,rebounds:3,assists:2,steals:2,blocks:1})]),
@@ -77,7 +77,7 @@ test("game-three popup shows winner and runner-up stats without scoring math or 
  ]));
  const state=awardState(games);state.year=1;
  const body={innerHTML:""},modal={style:{display:"none"}};
- const context={state,document:{getElementById:id=>id==="seasonMajorAwardsBody"?body:id==="seasonMajorAwardsModal"?modal:null}};
+ const context={state,document:{addEventListener(){},getElementById:id=>id==="seasonMajorAwardsBody"?body:id==="seasonMajorAwardsModal"?modal:null}};
  vm.runInNewContext(awardSource+"\nrecordSeasonMajorAwards(1);\nshowSeasonMajorAwardsPopup();",context);
  assert.equal(modal.style.display,"flex");
  assert.match(body.innerHTML,/Alpha/);
@@ -124,7 +124,11 @@ test("OPOY awards FT% and 3P% bonuses independently after each player's first an
  assert.equal(winner.threeRoundWins,2);
 });
 
-test("season awards close button handler is exposed to the global inline onclick",()=>{
- assert.match(html,/window\.closeSeasonMajorAwardsPopup=closeSeasonMajorAwardsPopup;/);
- assert.match(html,/id="seasonMajorAwardsClose" onclick="closeSeasonMajorAwardsPopup\(\)"/);
+test("season awards close button uses the scoped delegated handler",()=>{
+ const button=html.match(/<button[^>]*id="seasonMajorAwardsClose"[^>]*>/);
+ assert.ok(button);
+ assert.doesNotMatch(button[0],/onclick=/i);
+ assert.match(html,/document\.addEventListener\("click",function\(event\)\{/);
+ assert.match(html,/closest\("#seasonMajorAwardsClose"\)/);
+ assert.match(html,/closeSeasonMajorAwardsPopup\(\);/);
 });
