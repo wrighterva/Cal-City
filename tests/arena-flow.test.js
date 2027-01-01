@@ -194,7 +194,7 @@ test("drive and cut actions remain available for rim finishes",()=>{
 test("official box score uses compact player column and equal-width stat columns",()=>{
  const html=fs.readFileSync("index.html","utf8");
  assert.match(html,/#ccArenaBoxScore table\{\s*width:520px;\s*min-width:520px;/);
- assert.match(html,/<col style="width:22%"><col style="width:9\.75%">(?:<col style="width:9\.75%">){7}/);
+ assert.match(html,/<col style="width:20%"><col style="width:8\\.888%">(?:<col style="width:8\\.888%">){8}/);
 });
 
 test("drive-and-kick catches and releases a mid-range jumper, while pick-and-roll finishes at the rim",()=>{
