@@ -68,6 +68,23 @@ test("ball-handling steals and turnovers enter the play timeline with defender a
 });
 
 
+test("stolen scoring events are normalized to turnovers in regulation and overtime",()=>{
+ const context={window:{}};vm.runInNewContext(fs.readFileSync("plays.js","utf8"),context);
+ const stolen={type:"fieldGoal",shot:"layup",made:false,points:0,cancelled:true,stolen:true,stolenBy:"B3",stolenByIndex:2};
+ const makePlayer=(events=[],overtime=[])=>({quarters:[{scoringEvents:events,reboundEvents:[]}],overtime});
+ const teams=[{players:[makePlayer([stolen]),makePlayer(),makePlayer()]},{players:[makePlayer(),makePlayer(),makePlayer()]}];
+ const events=context.window.CalCityPlays.buildPlays({teams});
+ const turnover=events.find(e=>e.team===0&&e.player===0&&e.kind==="turnover");
+ assert.ok(turnover);
+ assert.equal(turnover.stolen,true);
+ assert.equal(turnover.stolenByIndex,2);
+ const otTeams=[{players:[{quarters:[],overtime:[{scoringEvents:[stolen],reboundEvents:[]}]},makePlayer(),makePlayer()]},{players:[makePlayer(),makePlayer(),makePlayer()]}];
+ const otEvents=context.window.CalCityPlays.buildPlays({teams:otTeams});
+ const otTurnover=otEvents.find(e=>e.team===0&&e.player===0&&e.kind==="turnover"&&e.overtime===true);
+ assert.ok(otTurnover);
+ assert.equal(otTurnover.stolen,true);
+ assert.equal(otTurnover.stolenByIndex,2);
+});
 test("overtime ball-handling turnovers enter the play timeline with defender attribution", () => {
   const context = { window: {} };
   vm.runInNewContext(fs.readFileSync("plays.js", "utf8"), context);
