@@ -9,8 +9,8 @@ test("completed free throws in earlier quarters remain excluded",()=>{const play
 test("ordinary possessions and turnovers do not stop the clock",()=>{const plays=[{q:0,localTime:.4,kind:"possession",scoringType:"fieldGoal"},{q:0,localTime:.7,kind:"turnover"}];assert.equal(c.gameClockProgress(.5,plays),.5);});
 
 test("overtime free throws freeze only the overtime clock",()=>{
- const plays=[{q:4,localTime:.2,kind:"possession",scoringType:"freeThrow"}];
- assert.equal(c.gameClockProgress(.85,plays,5),.85);
- assert.equal(c.gameClockProgress(.875,plays,5),.87);
- assert.equal(c.gameClockProgress(.90,plays,5),.89);
+ const plays=[{q:4,localTime:.4,kind:"possession",scoringType:"freeThrow"}];
+ assert.equal(c.gameClockProgress(.85,plays,5),.80);
+ assert.equal(c.gameClockProgress(.875,plays,5),.80);
+ assert.equal(c.gameClockProgress(.90,plays,5),.82);
 });
