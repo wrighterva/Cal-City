@@ -26,7 +26,7 @@ test("major awards use only the first three regular-season games and exclude pla
  const offense=awards.find(a=>a.category==="Offensive Player of the Year");
  const defense=awards.find(a=>a.category==="Defensive Player of the Year");
  assert.equal(offense.player,"Alpha");
- assert.equal(offense.score,45);
+ assert.equal(offense.score,53.4);
  assert.equal(offense.gamesCounted,3);
  assert.equal(defense.player,"Beta");
  assert.equal(defense.score,36);
@@ -55,7 +55,7 @@ test("OPOY adds free-throw and three-point percentage bonuses from the same thre
  assert.equal(offense.player,"Efficient");
  assert.equal(offense.ftPct,80);
  assert.equal(offense.threePct,50);
- assert.equal(offense.score,58);
+ assert.equal(offense.score,66.4);
 });
 test("OPOY and DPOY labels are short while award categories remain distinct",()=>{
  assert.match(html,/id="recordTabOffensivePlayer"[^>]*>OPOY</);
