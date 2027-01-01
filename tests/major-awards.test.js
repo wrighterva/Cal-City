@@ -55,7 +55,9 @@ test("OPOY adds free-throw and three-point percentage bonuses from the same thre
  assert.equal(offense.player,"Efficient");
  assert.equal(offense.ftPct,80);
  assert.equal(offense.threePct,50);
- assert.equal(offense.score,66.4);
+ assert.equal(offense.score,65.4);
+ assert.equal(offense.ftBonus,6);
+ assert.equal(offense.threeBonus,6);
 });
 test("OPOY and DPOY labels are short while award categories remain distinct",()=>{
  assert.match(html,/id="recordTabOffensivePlayer"[^>]*>OPOY</);
@@ -66,4 +68,28 @@ test("OPOY and DPOY labels are short while award categories remain distinct",()=
 test("major season awards are not created until all three regular-season games are recorded",()=>{
  const games=[0,1].map(()=>makeGame("Regular Season",[makePlayer("Player",{points:10,rebounds:2,assists:1,steals:1,blocks:1})]));
  assert.deepEqual(calculate(awardState(games)),[]);
+});
+
+test("OPOY awards FT% and 3P% bonuses independently after each player's first and second game",()=>{
+ const games=[
+  makeGame("Regular Season",[
+   {...makePlayer("Round One FT",{points:10,rebounds:2,assists:1}),ftm:9,fta:10,tpm:3,tpa:10},
+   {...makePlayer("Round Two FT",{points:10,rebounds:2,assists:1}),ftm:8,fta:10,tpm:4,tpa:10}
+  ]),
+  makeGame("Regular Season",[
+   {...makePlayer("Round One FT",{points:10,rebounds:2,assists:1}),ftm:6,fta:10,tpm:4,tpa:10},
+   {...makePlayer("Round Two FT",{points:10,rebounds:2,assists:1}),ftm:10,fta:10,tpm:6,tpa:10}
+  ]),
+  makeGame("Regular Season",[])
+ ];
+ const awards=calculate(awardState(games));
+ const winner=awards.find(a=>a.category==="Offensive Player of the Year"&&a.player==="Round One FT");
+ const runner=awards.find(a=>a.category==="Offensive Player of the Year"&&a.player==="Round Two FT");
+ assert.equal(winner.ftBonus,3);
+ assert.equal(winner.threeBonus,0);
+ assert.equal(winner.ftRoundWins,1);
+ assert.equal(runner.ftBonus,3);
+ assert.equal(runner.threeBonus,6);
+ assert.equal(runner.ftRoundWins,1);
+ assert.equal(runner.threeRoundWins,2);
 });
