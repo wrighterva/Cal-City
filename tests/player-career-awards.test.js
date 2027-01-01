@@ -6,9 +6,9 @@ const vm=require("node:vm");
 const html=fs.readFileSync("index.html","utf8");
 test("player career season history includes award column beside team",()=>{
  assert.match(html,/<th>Season<\/th><th>Team<\/th><th>Awards<\/th>/);
- assert.match(html,/Scoring Title":"🏆 Scoring"/);
- assert.match(html,/Rebound Title":"🏆 Rebounds"/);
- assert.match(html,/3PT Title":"🏆 3PT"/);
+ assert.match(html,/Scoring Title":"🏀 ST"/);
+ assert.match(html,/Rebound Title":"💪 RT"/);
+ assert.match(html,/3PT Title":"🎯 3PT"/);
 });
 test("season title awards attach to the correct player, season, and team",()=>{
  const start=html.indexOf("var playerSeasonAwards=Array.isArray(db.individualSeasonAwards)?db.individualSeasonAwards:[];");
