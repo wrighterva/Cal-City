@@ -10,9 +10,9 @@ test("ordinary possessions and turnovers do not stop the clock",()=>{const plays
 
 test("overtime free throws freeze only the overtime clock",()=>{
  const plays=[{q:4,localTime:.4,kind:"possession",scoringType:"freeThrow"}];
- assert.equal(c.gameClockProgress(.85,plays,5),.80);
- assert.equal(c.gameClockProgress(.875,plays,5),.80);
- assert.equal(c.gameClockProgress(.90,plays,5),.82);
+ assert.ok(Math.abs(c.gameClockProgress(.85,plays,5)-.80)<1e-9);
+ assert.ok(Math.abs(c.gameClockProgress(.875,plays,5)-.80)<1e-9);
+ assert.ok(Math.abs(c.gameClockProgress(.90,plays,5)-.82)<1e-9);
 });
 
 test("completed regulation free throws cannot pull the overtime clock back into Q4",()=>{
