@@ -78,7 +78,7 @@ test("game-three popup shows winner and runner-up stats without scoring math or 
  const state=awardState(games);
  const body={innerHTML:""},modal={style:{display:"none"}};
  const context={state,document:{getElementById:id=>id==="seasonMajorAwardsBody"?body:id==="seasonMajorAwardsModal"?modal:null}};
- vm.runInNewContext(awardSource+"\\nrecordSeasonMajorAwards(1);\\nshowSeasonMajorAwardsPopup();",context);
+ vm.runInNewContext(awardSource+"\nrecordSeasonMajorAwards(1);\nshowSeasonMajorAwardsPopup();",context);
  assert.equal(modal.style.display,"flex");
  assert.match(body.innerHTML,/Alpha/);
  assert.match(body.innerHTML,/Beta/);
@@ -86,7 +86,7 @@ test("game-three popup shows winner and runner-up stats without scoring math or 
  assert.match(body.innerHTML,/Runner-up: Alpha/);
  assert.match(body.innerHTML,/PTS 60 · REB 6 · AST 15/);
  assert.match(body.innerHTML,/STL 9 · BLK 9 · REB 9/);
- assert.doesNotMatch(body.innerHTML,/×|shooting bonuses|\\d+\\.\\d+ pts/);
+ assert.doesNotMatch(body.innerHTML,/×|shooting bonuses|pts/);
  const offense=state.individualSeasonAwards.filter(a=>a.category==="Offensive Player of the Year");
  const defense=state.individualSeasonAwards.filter(a=>a.category==="Defensive Player of the Year");
  assert.equal(offense.length,1);
