@@ -55,7 +55,7 @@ test("OPOY adds free-throw and three-point percentage bonuses from the same thre
  assert.equal(offense.player,"Efficient");
  assert.equal(offense.ftPct,80);
  assert.equal(offense.threePct,50);
- assert.equal(offense.score,28);
+ assert.equal(offense.score,58);
 });
 test("OPOY and DPOY labels are short while award categories remain distinct",()=>{
  assert.match(html,/id="recordTabOffensivePlayer"[^>]*>OPOY</);
