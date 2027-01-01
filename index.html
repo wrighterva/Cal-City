@@ -12143,7 +12143,7 @@ if(event&&event.type==="ballHandling"){event.defenderIndex=defenderIndex;event.h
    missed shots, free throws, and putbacks do not receive an assist. */
 function assignGameAssists(teamGame,teamIndex){
 const players=teamGame&&Array.isArray(teamGame.players)?teamGame.players:[];
-function assistPlayType(shot,sequence,period,teamIndex){const playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut"];const playIndex=sequence+period+teamIndex;if(shot==="layup"&&playIndex%4===0)return "isoDrive";return playTypes[playIndex%playTypes.length];}
+function assistPlayType(shot,sequence,period,teamIndex){const playTypes=["pickAndRoll","giveAndGo","offBallScreen","hornsMotion","fiveOutMotion","postUpKick","driveAndKick","backdoorCut","stopAndPop"];const playIndex=sequence+period+teamIndex;if(shot==="layup"&&playIndex%4===0)return "isoDrive";return playTypes[playIndex%playTypes.length];}
 players.forEach(player=>{
  player.assists=0;
  ["quarters","overtime"].forEach(bucket=>(player[bucket]||[]).forEach(period=>{period.assists=0;}));
@@ -12158,7 +12158,7 @@ players.forEach((shooter,shooterIndex)=>{
     /* A drive-and-kick three is assisted by the handler who penetrates
        and delivers the kick-out. A drive-ending layup/dunk is the scorer's
        own rim attack, not a kick-out pass, so it earns no assist here. */
-    if(playType==="isoDrive"||(playType==="driveAndKick"&&event.shot!=="three"))return;
+    if(playType==="isoDrive"||playType==="stopAndPop"||(playType==="driveAndKick"&&event.shot!=="three"))return;
     const candidates=players.map((p,i)=>i).filter(i=>i!==shooterIndex);
     if(!candidates.length)return;
     const passerIndex=candidates[(sequence+periodIndex+teamIndex)%candidates.length];
@@ -27363,7 +27363,7 @@ drawGameBall(arenaX(bx),arenaY(by),Math.sin(elapsed/95)*.22);
 drawRimForeground(bx,by,play,actionPhase,teamDir);
 var labels={possession:"POSSESSION",rebound:"REBOUND",turnover:"TURNOVER • CHANGE OF POSSESSION",overtime:"FINAL WHISTLE"};
 if(play&&play.kind==="possession"){
-var playLabels={pickAndRoll:"PICK • ROLL • FINISH",giveAndGo:"PASS • CUT • RETURN",offBallScreen:"SCREEN • CURL • THREE",hornsMotion:"HORNS • READ • ATTACK",fiveOutMotion:"FIVE OUT • SPACE • DRIVE",postUpKick:"POST UP • KICK OUT",driveAndKick:"DRIVE • DRAW • KICK",backdoorCut:"BACKDOOR • CUT • FINISH"};
+var playLabels={pickAndRoll:"PICK • ROLL • FINISH",giveAndGo:"PASS • CUT • RETURN",offBallScreen:"SCREEN • CURL • THREE",hornsMotion:"HORNS • READ • ATTACK",fiveOutMotion:"FIVE OUT • SPACE • DRIVE",postUpKick:"POST UP • KICK OUT",driveAndKick:"DRIVE • DRAW • KICK",backdoorCut:"BACKDOOR • CUT • FINISH",stopAndPop:"STOP AND POP • PULL UP"};
 if(play.blocked)labels.possession="SHOT BLOCKED • DEFENSIVE STOP";
 else if(play.andOne&&play.scoringType==="freeThrow")labels.possession="AND-1 • ONE FREE THROW";
 else if(play.andOne&&play.scoringType==="fieldGoal")labels.possession="AND-1 • BASKET + FOUL";
