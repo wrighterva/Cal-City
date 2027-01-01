@@ -70,6 +70,33 @@ test("major season awards are not created until all three regular-season games a
  assert.deepEqual(calculate(awardState(games)),[]);
 });
 
+test("game-three popup shows winner and runner-up stats without scoring math or recording runner-ups",()=>{
+ const games=[0,1,2].map(()=>makeGame("Regular Season",[
+  {...makePlayer("Alpha",{points:20,rebounds:2,assists:5,steals:1,blocks:1}),ftm:8,fta:10,tpm:4,tpa:10},
+  {...makePlayer("Beta",{points:10,rebounds:3,assists:3,steals:3,blocks:3}),ftm:7,fta:10,tpm:3,tpa:10}
+ ]));
+ const state=awardState(games);
+ const body={innerHTML:""},modal={style:{display:"none"}};
+ const context={state,document:{getElementById:id=>id==="seasonMajorAwardsBody"?body:id==="seasonMajorAwardsModal"?modal:null}};
+ vm.runInNewContext(awardSource+"\\nrecordSeasonMajorAwards(1);\\nshowSeasonMajorAwardsPopup();",context);
+ assert.equal(modal.style.display,"flex");
+ assert.match(body.innerHTML,/Alpha/);
+ assert.match(body.innerHTML,/Beta/);
+ assert.match(body.innerHTML,/Runner-up: Beta/);
+ assert.match(body.innerHTML,/Runner-up: Alpha/);
+ assert.match(body.innerHTML,/PTS 60 · REB 6 · AST 15/);
+ assert.match(body.innerHTML,/STL 9 · BLK 9 · REB 9/);
+ assert.doesNotMatch(body.innerHTML,/×|shooting bonuses|\\d+\\.\\d+ pts/);
+ const offense=state.individualSeasonAwards.filter(a=>a.category==="Offensive Player of the Year");
+ const defense=state.individualSeasonAwards.filter(a=>a.category==="Defensive Player of the Year");
+ assert.equal(offense.length,1);
+ assert.equal(offense[0].player,"Alpha");
+ assert.equal(defense.length,1);
+ assert.equal(defense[0].player,"Beta");
+ assert.equal(state.majorAwardPopupRunnersUp["Offensive Player of the Year"][0].player,"Beta");
+ assert.equal(state.majorAwardPopupRunnersUp["Defensive Player of the Year"][0].player,"Alpha");
+ assert.equal("score" in state.majorAwardPopupRunnersUp["Offensive Player of the Year"][0],false);
+});
 test("OPOY awards FT% and 3P% bonuses independently after each player's first and second game",()=>{
  const games=[
   makeGame("Regular Season",[
