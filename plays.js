@@ -1,4 +1,4 @@
-/* Cal City play engine — v5.8.495 balances scoring targets and screen choreography.
+/* Cal City play engine — v5.8.500 balances possession turns and smooth inbound/play transitions.
 * Extracted from the arena engine. Keep gameplay logic here so index.html
 * only coordinates the play engine with the arena renderer.
 */
