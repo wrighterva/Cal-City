@@ -50,7 +50,7 @@ sequence:events.length+defenseSequence,location:"topKey"});
 });
 });
 var teamTargets=[0,1].map(function(ti){var totals=[0,0,0];queues[ti].forEach(function(item){if(item.player>=0&&item.player<3)totals[item.player]+=Math.max(0,Number(item.points)||0);});return totals;});
-var nextTeam=q%2,quarterEvents=[],guard=0;
+var nextTeam=q%2,quarterEvents=[],guard=0,forcedFreeThrow=null;
 while((queues[0].length||queues[1].length)&&guard++<600){
 if(!queues[nextTeam].length)nextTeam=1-nextTeam;
 if(!queues[nextTeam].length)break;
@@ -60,13 +60,25 @@ quarterEvents.filter(function(item){return item.team===ti;}).forEach(function(it
 /* Preserve each player's original event order, but choose the next player's
    pending event by progress toward that player's generated quarter target. */
 var firstByPlayer={},chosenIndex=-1,bestProgress=Infinity;
-queues[ti].forEach(function(item,index){
- if(firstByPlayer[item.player]!==undefined)return;
- firstByPlayer[item.player]=index;
- var target=targetPoints[item.player]||0;
- var progress=target>0?scoredPoints[item.player]/target:1;
- if(progress<bestProgress){bestProgress=progress;chosenIndex=index;}
-});
+/* A standard two-shot free-throw trip is one continuous sequence. Once
+   attempt 1 is selected, force that shooter's attempt 2 next, ahead of
+   the normal player-balancing scheduler. */
+if(forcedFreeThrow&&forcedFreeThrow.team===ti){
+ chosenIndex=queues[ti].findIndex(function(item){
+  return item.player===forcedFreeThrow.player&&item.scoringType==="freeThrow"&&
+   item.trip===forcedFreeThrow.trip&&Number(item.attempt)===2;
+ });
+ forcedFreeThrow=null;
+}
+if(chosenIndex<0){
+ queues[ti].forEach(function(item,index){
+  if(firstByPlayer[item.player]!==undefined)return;
+  firstByPlayer[item.player]=index;
+  var target=targetPoints[item.player]||0;
+  var progress=target>0?scoredPoints[item.player]/target:1;
+  if(progress<bestProgress){bestProgress=progress;chosenIndex=index;}
+ });
+}
 if(chosenIndex<0)chosenIndex=0;
 var basket=queues[ti].splice(chosenIndex,1)[0],shooter=basket.player;
 var handler=(shooter+1)%count,screener=(shooter+2)%count;
@@ -81,11 +93,17 @@ assistByIndex:basket.assistByIndex,assistBy:basket.assistBy||null,
 location:basket.location,handler:(playType==="stopAndPop"?shooter:(Number.isInteger(basket.assistByIndex)?basket.assistByIndex:(playType==="isoDrive"?shooter:handler))),screener:screener,target:shooter,
 defender:Number.isInteger(basket.defenderIndex)?basket.defenderIndex:shooter,matchups:[0,1,2],sequence:basket.sequence,playType:playType,
 defenseType:((basket.sequence+q+ti)%3===0?"twoOneZone":"manToMan")});
-var nextBasket=queues[ti][0];
 var missedAttempt=!basket.cancelled&&!basket.made&&(basket.scoringType!=="freeThrow"||Number(basket.attempt)>=2||!!basket.andOne||!basket.trip);
 var reboundRecord=missedAttempt?reboundLookup.get(String(ti)+":"+String(basket.player)+":"+String(basket.sequence)):null;
-var sameFreeThrowTrip=basket.scoringType==="freeThrow"&&nextBasket&&
- nextBasket.scoringType==="freeThrow"&&nextBasket.trip===basket.trip;
+var nextFreeThrowIndex=-1;
+if(basket.scoringType==="freeThrow"&&basket.trip!=null&&Number(basket.attempt)===1){
+ nextFreeThrowIndex=queues[ti].findIndex(function(item){
+  return item.player===basket.player&&item.scoringType==="freeThrow"&&
+   item.trip===basket.trip&&Number(item.attempt)===2;
+ });
+ if(nextFreeThrowIndex>=0)forcedFreeThrow={team:ti,player:basket.player,trip:basket.trip};
+}
+var sameFreeThrowTrip=nextFreeThrowIndex>=0;
 var reboundTeam=reboundRecord&&Number(reboundRecord.team);
 var validReboundTeam=Number.isInteger(reboundTeam)&&(reboundTeam===0||reboundTeam===1);
 var offensiveRebound=validReboundTeam&&reboundTeam===ti;
