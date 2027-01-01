@@ -8,7 +8,7 @@ const start=html.indexOf("function recordSeasonStatTitles(season){");
 const end=html.indexOf("\nfunction finishSeason",start);
 assert.ok(start>=0&&end>start,"season award resolver must exist");
 const source=html.slice(start,end);
-function run(records,priorAwards=[]){const state={individualSeasonAwards:priorAwards.slice(),records:{gameRecords:records}};vm.runInNewContext(source+"\nrecordSeasonStatTitles(1);",{state});return state.individualSeasonAwards;}
+function run(records,priorAwards=[]){const state={individualSeasonAwards:priorAwards.slice(),records:{gameRecords:records}};vm.runInNewContext(source+"\nrecordSeasonStatTitles(1);",{state,document:{addEventListener(){}}});return state.individualSeasonAwards;}
 function game(rows){return{year:1,playerGameStats:rows};}
 test("steals title uses rebounds then blocks as statistical tiebreakers",()=>{const awards=run([game([{name:"A",steals:10,rebounds:8,blocks:1},{name:"B",steals:10,rebounds:9,blocks:0}])]).filter(a=>a.category==="Steals Title");assert.equal(awards.length,1);assert.equal(awards[0].player,"B");assert.equal(awards[0].credit,1);});
 test("fully tied leaders split award credit evenly",()=>{const awards=run([game([{name:"A",blocks:7,rebounds:4,steals:2},{name:"B",blocks:7,rebounds:4,steals:2}])]).filter(a=>a.category==="Blocks Title");assert.equal(awards.length,2);assert.equal(awards[0].credit,.5);assert.equal(awards[1].credit,.5);});
