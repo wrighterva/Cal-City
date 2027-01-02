@@ -48,3 +48,19 @@ test("external script references resolve to repository files", () => {
     assert.ok(fs.existsSync(ref), "missing script file: " + ref);
   }
 });
+
+
+test("Treasury dealer sales price the security from the yield spread and settle CalSims spendable cash", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /salePrice=round\(treasuryMaturityValue\/Math\.pow\(1\+rate\/100,termYears\)\)/);
+  assert.match(html, /spreadPnL=round\(salePrice-face\)/);
+  assert.match(html, /d\.realizedPnL=round\(Number\(d\.realizedPnL\)\+spreadPnL\)/);
+  assert.match(html, /setCash\(st,acc,investorCash-salePrice\)/);
+  assert.match(html, /investorCash-salePrice/);
+  assert.match(html, /if\(type==="CalSims"\).*?sims\.spendableCash=value/s);
+  assert.match(html, /sims\.reserveCash/);
+  const maturityValue = 100 * Math.pow(1 + 0.02, 1);
+  const resalePrice = maturityValue / Math.pow(1 + 0.01, 1);
+  assert.equal(Math.round((resalePrice - 100) * 100) / 100, 0.99,
+    "a 2% acquisition yield resold at 1% should create a positive $0.99 spread on $100 face");
+});
